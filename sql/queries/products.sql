@@ -7,6 +7,17 @@ RETURNING id, user_id, name, description;
 DELETE FROM products
 WHERE id = :id AND user_id = :user_id;
 
+--! count_products_by_owner
+-- Recorre solo el índice products_user_id_id_idx del propietario.
+SELECT count(*) AS product_count
+FROM products
+WHERE user_id = :user_id;
+
+--! delete_products_by_owner
+-- Idempotente: sin productos borra cero filas. Es el primer paso de la baja de una cuenta.
+DELETE FROM products
+WHERE user_id = :user_id;
+
 --! list_products_by_id_asc
 WITH filtered AS NOT MATERIALIZED (
     SELECT id, user_id, name, description FROM products

@@ -1,6 +1,4 @@
-pub mod account_summary;
 pub mod create_user;
-pub mod delete_me;
 pub mod delete_user;
 pub mod get_user;
 pub mod list_users;
@@ -23,7 +21,7 @@ mod tests {
     const USER_ID: Uuid = Uuid::from_u128(0x019535d9_3df7_79fb_b466_fa907fa17f9e);
     const USER_PATH: &str = "/users/019535d9-3df7-79fb-b466-fa907fa17f9e";
     const MISSING_USER_PATH: &str = "/users/019535d9-3df7-79fb-b466-fa907fa17f9f";
-    /// Usuario con productos: el repositorio simula la FK `ON DELETE RESTRICT`.
+    /// Usuario referenciado por otro módulo: el repositorio simula la FK `ON DELETE RESTRICT`.
     const OWNER_ID: Uuid = Uuid::from_u128(0x019535d9_3df7_79fb_b466_fa907fa17fa0);
     const OWNER_PATH: &str = "/users/019535d9-3df7-79fb-b466-fa907fa17fa0";
 
@@ -41,8 +39,6 @@ mod tests {
         requested_ids: Arc<Mutex<Vec<Uuid>>>,
         delete_requests: Arc<Mutex<Vec<Uuid>>>,
         deleted_ids: Arc<Mutex<Vec<Uuid>>>,
-        deleted_accounts: Arc<Mutex<Vec<Uuid>>>,
-        counted_owners: Arc<Mutex<Vec<Uuid>>>,
         list_queries: Arc<Mutex<Vec<UserListQuery>>>,
         list_rows: Arc<Mutex<Option<Vec<UserRecord>>>>,
         fail: bool,
@@ -53,7 +49,7 @@ mod tests {
             self.delete_requests.lock().unwrap().push(id);
             anyhow::ensure!(!self.fail, "Repositorio no disponible");
             if id == OWNER_ID {
-                return Ok(UserDeletion::HasProducts);
+                return Ok(UserDeletion::InUse);
             }
             let mut deleted = self.deleted_ids.lock().unwrap();
             if id != USER_ID || deleted.contains(&id) {
@@ -61,22 +57,6 @@ mod tests {
             }
             deleted.push(id);
             Ok(UserDeletion::Deleted)
-        }
-
-        async fn product_count(&self, user_id: Uuid) -> anyhow::Result<i64> {
-            self.counted_owners.lock().unwrap().push(user_id);
-            anyhow::ensure!(!self.fail, "Repositorio no disponible");
-            Ok(if user_id == USER_ID { 3 } else { 0 })
-        }
-
-        async fn delete_account(&self, id: Uuid) -> anyhow::Result<bool> {
-            anyhow::ensure!(!self.fail, "Repositorio no disponible");
-            let mut deleted = self.deleted_accounts.lock().unwrap();
-            if id != USER_ID || deleted.contains(&id) {
-                return Ok(false);
-            }
-            deleted.push(id);
-            Ok(true)
         }
 
         async fn find_by_id(&self, id: Uuid) -> anyhow::Result<Option<User>> {
@@ -135,15 +115,6 @@ mod tests {
 
     /// Router con autenticación simulada: `authenticated` decide si hay identidad.
     async fn send_as(repository: &FakeRepository, authenticated: bool, method: Method) -> Response {
-        send_as_to(repository, authenticated, method, "/me").await
-    }
-
-    async fn send_as_to(
-        repository: &FakeRepository,
-        authenticated: bool,
-        method: Method,
-        uri: &str,
-    ) -> Response {
         use crate::modules::users::domain::model::AppUser;
         use wx_api::auth::testing;
 
@@ -165,7 +136,7 @@ mod tests {
         app.oneshot(
             Request::builder()
                 .method(method)
-                .uri(uri)
+                .uri("/me")
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -174,70 +145,20 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn delete_me_removes_authenticated_account_only() {
+    async fn me_returns_the_authenticated_user() {
         let repository = FakeRepository::default();
-        let response = send_as(&repository, false, Method::DELETE).await;
+        let response = send_as(&repository, false, Method::GET).await;
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
-        assert!(repository.deleted_accounts.lock().unwrap().is_empty());
 
-        let response = send_as(&repository, true, Method::DELETE).await;
-        assert_eq!(response.status(), StatusCode::NO_CONTENT);
-        assert!(
-            to_bytes(response.into_body(), 1024)
-                .await
-                .unwrap()
-                .is_empty()
-        );
-        // El propietario sale del usuario hidratado, no de la petición.
-        assert_eq!(*repository.deleted_accounts.lock().unwrap(), vec![USER_ID]);
-        assert!(repository.deleted_ids.lock().unwrap().is_empty());
-
-        let response = send_as(&repository, true, Method::DELETE).await;
-        assert_eq!(response.status(), StatusCode::NOT_FOUND);
-        assert_eq!(response_json(response).await["code"], "not_found");
-    }
-
-    #[tokio::test]
-    async fn delete_me_hides_repository_errors() {
-        let repository = FakeRepository {
-            fail: true,
-            ..Default::default()
-        };
-        let response = send_as(&repository, true, Method::DELETE).await;
-        assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
-        let body = response_json(response).await;
-        assert_eq!(body["code"], "internal_error");
-        assert!(!body.to_string().contains("Repositorio no disponible"));
-    }
-
-    #[tokio::test]
-    async fn account_summary_counts_the_products_of_the_authenticated_user() {
-        let repository = FakeRepository::default();
-        let response = send_as_to(&repository, false, Method::GET, "/me/summary").await;
-        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
-        assert!(repository.counted_owners.lock().unwrap().is_empty());
-
-        let response = send_as_to(&repository, true, Method::GET, "/me/summary").await;
+        let response = send_as(&repository, true, Method::GET).await;
         assert_eq!(response.status(), StatusCode::OK);
         let body = response_json(response).await;
-        assert_eq!(body["user"]["id"], USER_ID.to_string());
-        assert_eq!(body["user"]["email"], "ana@example.test");
-        assert_eq!(body["product_count"], 3);
-        // El recuento usa el usuario hidratado y el puerto de `users`, no el módulo `products`.
-        assert_eq!(*repository.counted_owners.lock().unwrap(), vec![USER_ID]);
-    }
-
-    #[tokio::test]
-    async fn account_summary_hides_repository_errors() {
-        let repository = FakeRepository {
-            fail: true,
-            ..Default::default()
-        };
-        let response = send_as_to(&repository, true, Method::GET, "/me/summary").await;
-        assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
-        let body = response_json(response).await;
-        assert_eq!(body["code"], "internal_error");
-        assert!(!body.to_string().contains("Repositorio no disponible"));
+        assert_eq!(body["id"], USER_ID.to_string());
+        assert_eq!(body["email"], "ana@example.test");
+        // La baja de la cuenta es del proceso `account`, no de este módulo.
+        let response = send_as(&repository, true, Method::DELETE).await;
+        assert_eq!(response.status(), StatusCode::METHOD_NOT_ALLOWED);
+        assert!(repository.delete_requests.lock().unwrap().is_empty());
     }
 
     fn mcp_client() -> wx_api::mcp::testing::McpTestClient {
@@ -342,12 +263,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn delete_user_with_products_returns_conflict() {
+    async fn delete_user_in_use_returns_conflict() {
         let repository = FakeRepository::default();
         let response = send(&repository, Method::DELETE, OWNER_PATH, None).await;
         assert_eq!(response.status(), StatusCode::CONFLICT);
         let body = response_json(response).await;
-        assert_eq!(body["code"], "user_has_products");
+        assert_eq!(body["code"], "user_in_use");
         assert!(body["message"].is_string());
         assert!(body.get("errors").is_none());
         assert!(repository.deleted_ids.lock().unwrap().is_empty());
@@ -768,15 +689,9 @@ mod tests {
         assert!(matches!(
             cases.delete_user(OWNER_ID).await,
             Err(ApplicationError::Conflict {
-                code: "user_has_products",
+                code: "user_in_use",
                 ..
             })
-        ));
-        cases.delete_account(USER_ID).await.unwrap();
-        assert_eq!(*repository.deleted_accounts.lock().unwrap(), vec![USER_ID]);
-        assert!(matches!(
-            cases.delete_account(USER_ID).await,
-            Err(ApplicationError::NotFound)
         ));
 
         let page = cases

@@ -245,14 +245,6 @@ WHERE id = :id;
 DELETE FROM users
 WHERE id = :id;
 
---! count_products_by_owner
--- Lo que `users` necesita saber de los productos se consulta en su propio SQL, no
--- llamando al módulo `products` (ver «Entre módulos» en AGENTS.md). Recorre solo el
--- índice products_user_id_id_idx del propietario.
-SELECT count(*) AS product_count
-FROM products
-WHERE user_id = :user_id;
-
 --! get_user_by_identity
 SELECT id, email, first_name, last_name
 FROM users
@@ -268,14 +260,3 @@ VALUES (:name, '', :email, :issuer, :subject)
 ON CONFLICT (auth_issuer, auth_subject)
 DO UPDATE SET auth_subject = EXCLUDED.auth_subject
 RETURNING id, email, first_name, last_name, (xmax = 0) AS inserted;
-
---! delete_account
--- Baja de la cuenta y de sus productos en una sola sentencia atómica. La FK
--- ON DELETE RESTRICT se comprueba al final de la sentencia completa, cuando el
--- CTE ya ha borrado los productos; no hace falta una transacción explícita.
-WITH deleted_products AS (
-    DELETE FROM products
-    WHERE user_id = :id
-)
-DELETE FROM users
-WHERE id = :id;

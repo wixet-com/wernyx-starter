@@ -17,8 +17,6 @@ use wx_api::pagination::CursorSigner;
     features::create_user::handler,
     features::delete_user::handler,
     features::me::handler,
-    features::delete_me::handler,
-    features::account_summary::handler,
 ), modifiers(&BearerAuth))]
 struct UsersApi;
 
@@ -55,11 +53,7 @@ pub fn router<R: UserRepository>(
             "/users",
             get(features::list_users::handler::<R>).post(features::create_user::handler::<R>),
         )
-        .route(
-            "/me",
-            get(features::me::handler::<R>).delete(features::delete_me::handler::<R>),
-        )
-        .route("/me/summary", get(features::account_summary::handler::<R>))
+        .route("/me", get(features::me::handler::<R>))
         .with_state(UsersState {
             use_cases: UseCases::new(repository, signer),
             auth,
@@ -86,25 +80,6 @@ mod tests {
         for status in ["401", "403", "500", "503"] {
             assert!(document["paths"]["/me"]["get"]["responses"][status].is_object());
         }
-        let summary = &document["paths"]["/me/summary"]["get"];
-        assert_eq!(summary["security"][0]["bearerAuth"], serde_json::json!([]));
-        for status in ["200", "401", "403", "500", "503"] {
-            assert!(
-                summary["responses"][status].is_object(),
-                "GET /me/summary {status}"
-            );
-        }
-        let delete_me = &document["paths"]["/me"]["delete"];
-        assert_eq!(
-            delete_me["security"][0]["bearerAuth"],
-            serde_json::json!([])
-        );
-        for status in ["204", "401", "403", "404", "500", "503"] {
-            assert!(
-                delete_me["responses"][status].is_object(),
-                "DELETE /me {status}"
-            );
-        }
 
         for path in ["/users/{id}", "/users"] {
             let operation = &document["paths"][path]["get"];
@@ -115,7 +90,7 @@ mod tests {
 
         let create = &document["paths"]["/users"]["post"];
         let delete = &document["paths"]["/users/{id}"]["delete"];
-        for status in ["204", "404", "500"] {
+        for status in ["204", "404", "409", "500"] {
             assert!(delete["responses"][status].is_object());
         }
         for method in ["get", "delete"] {
@@ -160,7 +135,6 @@ mod tests {
         for schema in [
             "User",
             "UserRecord",
-            "AccountSummary",
             "UserCreateRequest",
             "ApiErrorResponse",
             "ValidationIssue",

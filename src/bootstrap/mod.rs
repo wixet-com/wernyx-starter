@@ -1,5 +1,5 @@
 use crate::modules::{
-    products,
+    account, products,
     products::infrastructure::PostgresProductRepository,
     users,
     users::infrastructure::{PostgresUserRepository, UserMetrics},
@@ -25,10 +25,18 @@ pub async fn build_app(resources: AppResources) -> anyhow::Result<Application> {
         .mcp(user_repository.clone(), tools)
         .await?
         .named(env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
+    let product_repository = PostgresProductRepository::new(pool);
+    // `account` coordina los otros dos módulos a través de sus interfaces públicas.
+    let (account_router, account_api) = account::router::router(
+        users::api::service(user_repository.clone(), signer.clone()),
+        products::api::service(product_repository.clone(), signer.clone()),
+        auth.clone(),
+    );
     let (user_router, mut openapi) =
         users::router::router(user_repository, signer.clone(), auth.clone());
-    let (product_router, product_api) =
-        products::router::router(PostgresProductRepository::new(pool), signer, auth);
+    let (product_router, product_api) = products::router::router(product_repository, signer, auth);
     openapi.merge(product_api);
-    Ok(Application::new(user_router.merge(product_router), openapi).with_mcp(mcp))
+    openapi.merge(account_api);
+    let router = user_router.merge(product_router).merge(account_router);
+    Ok(Application::new(router, openapi).with_mcp(mcp))
 }

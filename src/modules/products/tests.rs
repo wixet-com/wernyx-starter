@@ -15,7 +15,7 @@ use super::{
     },
     router,
 };
-use crate::modules::users::domain::model::AppUser;
+use crate::modules::users::api::AppUser;
 use wx_api::{
     auth::{AuthIdentity, AuthService, AuthenticationProvider, UserResolver},
     http::ApiError,
@@ -115,6 +115,18 @@ impl ProductRepository for FakeRepository {
         };
         rows.remove(index);
         Ok(true)
+    }
+
+    async fn count_by_owner(&self, user_id: Uuid) -> anyhow::Result<i64> {
+        let rows = self.0.lock().unwrap();
+        Ok(rows.iter().filter(|item| item.user_id == user_id).count() as i64)
+    }
+
+    async fn delete_by_owner(&self, user_id: Uuid) -> anyhow::Result<u64> {
+        let mut rows = self.0.lock().unwrap();
+        let before = rows.len();
+        rows.retain(|item| item.user_id != user_id);
+        Ok((before - rows.len()) as u64)
     }
 }
 

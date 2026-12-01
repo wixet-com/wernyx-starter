@@ -2,7 +2,7 @@ use uuid::Uuid;
 
 use super::super::domain::repository::{UserDeletion, UserFilters, UserSort};
 use super::super::domain::{
-    model::{AccountSummary, AppUser, NewUser, User, UserRecord},
+    model::{AppUser, NewUser, User, UserRecord},
     repository::{UserListQuery, UserRepository},
 };
 use wx_api::{
@@ -59,42 +59,20 @@ impl<R: UserRepository> UseCases<R> {
         Ok(())
     }
 
-    /// El CRUD público no borra productos en cascada: un usuario con productos es un
-    /// conflicto con el estado guardado. La baja completa es `delete_account`.
+    /// No borra en cascada los datos de otros módulos: un usuario que aún los tiene es un
+    /// conflicto con el estado guardado. La baja completa es el proceso `account`.
     pub async fn delete_user(&self, id: Uuid) -> Result<(), ApplicationError> {
         match self.repository.delete(id).await? {
             UserDeletion::Deleted => Ok(()),
             UserDeletion::NotFound => Err(ApplicationError::NotFound),
-            UserDeletion::HasProducts => Err(ApplicationError::Conflict {
-                code: "user_has_products",
-                message: "El usuario tiene productos y no puede eliminarse",
+            UserDeletion::InUse => Err(ApplicationError::Conflict {
+                code: "user_in_use",
+                message: "El usuario tiene datos asociados y no puede eliminarse",
             }),
-        }
-    }
-
-    /// Baja de la cuenta autenticada y de sus productos. `user_id` es el UUID local
-    /// hidratado, nunca un valor enviado por el cliente. Borrar la fila local no revoca
-    /// la identidad externa: un acceso posterior con perfil suficiente la recrea.
-    pub async fn delete_account(&self, user_id: Uuid) -> Result<(), ApplicationError> {
-        if self.repository.delete_account(user_id).await? {
-            Ok(())
-        } else {
-            // Una baja concurrente ya la eliminó tras la hidratación.
-            Err(ApplicationError::NotFound)
         }
     }
 
     pub fn me(&self, user: AppUser) -> AppUser {
         user
-    }
-
-    /// Perfil del usuario hidratado y su número de productos. El recuento sale del
-    /// repositorio de este módulo; `users` no conoce los `UseCases` de `products`.
-    pub async fn account_summary(&self, user: AppUser) -> Result<AccountSummary, ApplicationError> {
-        let product_count = self.repository.product_count(user.id).await?;
-        Ok(AccountSummary {
-            user,
-            product_count,
-        })
     }
 }

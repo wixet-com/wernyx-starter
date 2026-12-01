@@ -18,4 +18,7 @@ pub trait ProductRepository: Clone + Send + Sync + 'static {
         query: &ProductListQuery,
     ) -> impl Future<Output = anyhow::Result<Vec<Product>>> + Send;
     fn delete(&self, user_id: Uuid, id: Uuid) -> impl Future<Output = anyhow::Result<bool>> + Send;
+    fn count_by_owner(&self, user_id: Uuid) -> impl Future<Output = anyhow::Result<i64>> + Send;
+    /// Borra todos los productos del propietario y devuelve cuántos borró.
+    fn delete_by_owner(&self, user_id: Uuid) -> impl Future<Output = anyhow::Result<u64>> + Send;
 }

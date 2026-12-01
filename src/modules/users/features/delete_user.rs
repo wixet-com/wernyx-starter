@@ -15,7 +15,7 @@ use wx_api::input::IdRequest;
         (status = 204, description = "Usuario eliminado"),
         (status = 400, description = "ID con formato UUID inválido"),
         (status = 404, description = "Usuario no encontrado", body = ApiErrorResponse),
-        (status = 409, description = "`user_has_products`: el usuario tiene productos", body = ApiErrorResponse),
+        (status = 409, description = "`user_in_use`: otros módulos aún tienen datos del usuario", body = ApiErrorResponse),
         (status = 500, description = "Error de persistencia", body = ApiErrorResponse)
     ),
     tag = "Users"

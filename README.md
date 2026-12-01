@@ -261,13 +261,14 @@ El alta no copia roles ni concede permisos de negocio. El correo del token no se
 **Estado actual de las rutas:**
 
 - `GET /me`: protegido; exige identidad válida y resuelve o crea el usuario local con su perfil.
-- `DELETE /me`: protegido; baja atómica de la cuenta autenticada y de todos sus productos (`204`).
-- `GET /me/summary`: protegido; el usuario local y su número de productos (`{"user": {...}, "product_count": 3}`). Es la referencia de lectura entre módulos: `users` cuenta los productos con su propio puerto y su SQL, sin usar el módulo `products`.
+- `DELETE /me`: protegido; baja de la cuenta autenticada y de todos sus productos (`204`). Son dos pasos, productos y después usuario: si falla a medias (`500`, o `409 user_in_use` si se creó un producto entretanto), repetirla la termina.
+- `GET /me/summary`: protegido; el usuario local y su número de productos (`{"user": {...}, "product_count": 3}`).
+- Las dos rutas anteriores son del módulo de proceso `account`, la referencia de operaciones entre módulos: no tiene tablas y usa `users::api` y `products::api`.
 - `GET /products`, `POST /products`, `DELETE /products/{id}`, `GET /users/{id}/products`: protegidos y limitados a los productos del usuario autenticado.
 - `POST /mcp`: servidor MCP protegido con OAuth (tool `whoami`); solo access tokens emitidos para `MCP_RESOURCE_URL` con el scope `mcp:read`. Ver [autenticación de esta aplicación](docs/ai/authentication.md#mcp).
 - `GET /.well-known/oauth-protected-resource[/mcp]`: metadatos públicos del recurso MCP, para que el cliente descubra el servidor de autorización.
 - `GET /health` y `GET /health/ready`: públicos, sondas del orquestador.
-- CRUD `/users` y `GET /openapi.json`: públicos. No desplegar los CRUD de demostración sin decidir antes su política de acceso. `DELETE /users/{id}` devuelve `409 user_has_products` si el usuario tiene productos: no los borra en cascada.
+- CRUD `/users` y `GET /openapi.json`: públicos. No desplegar los CRUD de demostración sin decidir antes su política de acceso. `DELETE /users/{id}` devuelve `409 user_in_use` si el usuario tiene productos: no los borra en cascada.
 - La base no impone ACL ni roles; cada aplicación implementa sus permisos de negocio.
 
 ## Ejemplo: productos del usuario autenticado
@@ -296,7 +297,7 @@ curl -X DELETE 'http://localhost:3000/products/<id-del-producto>' \
 
 El listado devuelve `items`, `next_cursor` y `has_more`; se continúa con `after` conservando filtros y orden. El cursor está vinculado también al usuario local: no puede reutilizarse al cambiar de cuenta. El filtro `name` busca contenido literal sin distinguir mayúsculas; `%` y `_` no son comodines.
 
-Un borrado propio devuelve `204`; un producto inexistente o ajeno devuelve el mismo `404`, sin revelar su existencia. Todas las consultas aplican el propietario en SQL, no filtrando resultados después. La relación con `users` usa `ON DELETE RESTRICT`: no se borran productos en cascada desde el CRUD público de usuarios, que responde `409 user_has_products`. La baja de la propia cuenta con sus productos es `DELETE /me`, que los borra junto al usuario en una sola sentencia atómica:
+Un borrado propio devuelve `204`; un producto inexistente o ajeno devuelve el mismo `404`, sin revelar su existencia. Todas las consultas aplican el propietario en SQL, no filtrando resultados después. La relación con `users` usa `ON DELETE RESTRICT`: no se borran productos en cascada desde el CRUD público de usuarios, que responde `409 user_in_use`. La baja de la propia cuenta con sus productos es `DELETE /me` (módulo `account`): borra los productos y después el usuario, y si falla a medias basta con repetirla:
 
 ```sh
 curl -X DELETE -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:3000/me
@@ -374,9 +375,9 @@ TEST_DATABASE_URL="$DATABASE_URL" cargo test postgres_list_query_plans -- --igno
 TEST_DATABASE_URL="$DATABASE_URL" cargo test --test schema_tooling -- --ignored
 ```
 
-`tests/architecture.rs` se ejecuta con `cargo test` y comprueba las reglas mecánicas de `AGENTS.md`: estructura de módulos, dependencias entre capas, códigos de conflicto, métricas, esquema y SQL de listados. Cada fallo indica la regla y su guía.
+`tests/architecture.rs` se ejecuta con `cargo test` y comprueba las reglas mecánicas de `AGENTS.md`: estructura de módulos, dependencias entre capas y entre módulos (solo `api.rs`, sin ciclos, cada módulo con sus tablas), códigos de conflicto, métricas, esquema y SQL de listados. Cada fallo indica la regla y su guía.
 `schema_tooling` crea y borra su propia base: comprueba que `schema.sql` converge con pg-schema-diff en una base vacía (el plan siguiente sale vacío, sin hazards) y que `crates/database` coincide con lo que genera Cornucopia. Usar solo un servidor desechable.
-`postgres_products` incluye la baja atómica de `DELETE /me`: provoca un fallo en el borrado del usuario y comprueba que no se pierde ningún producto.
+`postgres_products` incluye la baja de `DELETE /me` con los tres módulos reales: un producto creado entre los dos pasos (`409 user_in_use`), un fallo en el borrado del usuario (quedan el usuario y ningún producto) y que repetirla la termina.
 `postgres_list_query_plans` comprueba el plan genérico de todas las consultas `list_*`: el cursor debe llegar al índice y no debe haber ordenaciones ni recorridos completos.
 
 - [Autenticación, configuración y seguridad](docs/ai/authentication.md)

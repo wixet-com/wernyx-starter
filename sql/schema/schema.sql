@@ -1,10 +1,15 @@
 -- Estado deseado completo del esquema. No hay migraciones: los cambios se aplican
 -- con pg-schema-diff (ver docs/ai/database-schema.md). DDL plano, sin metacomandos de psql.
+--
+-- Cada tabla pertenece a un módulo, indicado con `-- Módulo: <nombre>` justo encima de su
+-- CREATE TABLE. Solo el SQL de ese módulo (sql/queries/<nombre>.sql) la lee o la escribe
+-- («Entre módulos» en AGENTS.md); una vista marcada igual es la interfaz pública del módulo.
 
 -- Trigramas para filtros «contiene» en tablas globales (wx_api::guides::pagination).
 -- En `public` y con el operador cualificado: así no depende del search_path.
 CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;
 
+-- Módulo: users
 CREATE TABLE users (
     id UUID PRIMARY KEY DEFAULT uuidv7(),
     first_name VARCHAR(100) NOT NULL,
@@ -28,12 +33,14 @@ CREATE INDEX users_last_name_id_idx ON users (last_name, id);
 CREATE INDEX users_search_trgm_idx ON users
     USING gin ((first_name || ' ' || last_name) public.gin_trgm_ops);
 
+-- Módulo: products
 CREATE TABLE products (
     id UUID PRIMARY KEY DEFAULT uuidv7(),
     user_id UUID NOT NULL,
     name VARCHAR(100) NOT NULL,
     description VARCHAR(2000) NOT NULL,
-    -- Nombre explícito: el adaptador de usuarios lo traduce a UserDeletion::HasProducts.
+    -- RESTRICT: borrar un usuario con productos falla, y users lo traduce a
+    -- UserDeletion::InUse con database::is_referenced, sin conocer este nombre.
     CONSTRAINT products_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT
 );
 

@@ -30,7 +30,7 @@ const PAGINATION_GUIDE: &str = "wx_api::guides::pagination (../wx-api/docs/pagin
 // Estructura de módulos
 // ---------------------------------------------------------------------------------------------
 
-/// Archivos que todo módulo de `src/modules/<recurso>/` debe tener.
+/// Archivos que todo módulo de entidad de `src/modules/<recurso>/` debe tener.
 const REQUIRED_MODULE_FILES: &[&str] = &[
     "mod.rs",
     "router.rs",
@@ -44,10 +44,25 @@ const REQUIRED_MODULE_FILES: &[&str] = &[
     "features/mod.rs",
 ];
 
+/// Archivos de un módulo de proceso: coordina otros módulos por su `api.rs`, sin tablas.
+/// Se reconoce porque no tiene `infrastructure/`.
+const REQUIRED_PROCESS_FILES: &[&str] = &[
+    "mod.rs",
+    "router.rs",
+    "application/mod.rs",
+    "application/use_cases.rs",
+    "features/mod.rs",
+];
+
+/// Lo que un módulo de proceso no puede tener: no posee tablas ni persistencia propia.
+const FORBIDDEN_PROCESS_FILES: &[&str] = &["domain/repository.rs", "domain/repository"];
+
 /// Entradas permitidas en la raíz de un módulo.
 const ALLOWED_MODULE_ENTRIES: &[&str] = &[
     "mod.rs",
     "router.rs",
+    // Opcional: interfaz pública para otros módulos («Entre módulos»).
+    "api.rs",
     // Opcional: compone las tools MCP de `features/`, como `router.rs` los handlers.
     "mcp.rs",
     "tests.rs",
@@ -62,14 +77,32 @@ fn modules_follow_the_standard_structure() {
     let mut violations = Violations::default();
     for module in module_dirs() {
         let name = rel(&module);
-        for required in REQUIRED_MODULE_FILES {
+        let (required, rule) = if is_process_module(&module) {
+            (
+                REQUIRED_PROCESS_FILES,
+                "un módulo de proceso (sin infrastructure/) tiene application/, features/ y router.rs",
+            )
+        } else {
+            (
+                REQUIRED_MODULE_FILES,
+                "cada módulo tiene domain/, application/, infrastructure/, features/ y router.rs",
+            )
+        };
+        for required in required {
             if !module.join(required).is_file() {
-                violations.push(
-                    &name,
-                    format!("falta `{required}`"),
-                    "cada módulo tiene domain/, application/, infrastructure/, features/ y router.rs",
-                    STRUCTURE_GUIDE,
-                );
+                violations.push(&name, format!("falta `{required}`"), rule, STRUCTURE_GUIDE);
+            }
+        }
+        if is_process_module(&module) {
+            for forbidden in FORBIDDEN_PROCESS_FILES {
+                if module.join(forbidden).exists() {
+                    violations.push(
+                        &name,
+                        format!("módulo de proceso con `{forbidden}`"),
+                        "un módulo de proceso no tiene tablas ni repositorio: usa las interfaces api.rs de los módulos que coordina",
+                        CROSS_MODULE_GUIDE,
+                    );
+                }
             }
         }
         for entry in read_dir_sorted(&module) {
@@ -388,9 +421,14 @@ fn resolve_in_crate(module: &[String], path: &[String]) -> Option<Vec<String>> {
     }
 }
 
-#[test]
-fn modules_only_share_their_domain_models() {
-    let mut violations = Violations::default();
+/// Arista `(módulo, módulo que usa)` o `(archivo, ruta)`.
+type Pair = (String, String);
+
+/// Módulos de `src/modules` que cada módulo usa, según sus rutas `crate::`/`super::`.
+/// Devuelve también las rutas que no pasan por `api`.
+fn cross_module_references() -> (Vec<Pair>, Vec<Pair>) {
+    let mut edges = Vec::new();
+    let mut outside_api = Vec::new();
     for module in module_dirs() {
         let name = module.file_name().unwrap().to_string_lossy().into_owned();
         for file in production_files(&module) {
@@ -405,20 +443,97 @@ fn modules_only_share_their_domain_models() {
                 if first != "modules" || *other == name {
                     continue;
                 }
-                let allowed =
-                    matches!(rest, [domain, model, ..] if domain == "domain" && model == "model");
-                if !allowed {
-                    violations.push(
-                        &rel(&file),
-                        format!("usa {}", resolved.join("::")),
-                        "un módulo solo usa los modelos de dominio de otro (como AppUser): los datos ajenos se piden con el puerto y el SQL propios, nunca con los UseCases, el repositorio, las features ni el router de otro módulo",
-                        CROSS_MODULE_GUIDE,
-                    );
+                if !edges.contains(&(name.clone(), other.clone())) {
+                    edges.push((name.clone(), other.clone()));
+                }
+                if rest.first().is_none_or(|segment| segment != "api") {
+                    outside_api.push((rel(&file), resolved.join("::")));
                 }
             }
         }
     }
+    (edges, outside_api)
+}
+
+#[test]
+fn modules_only_use_the_public_api_of_others() {
+    let mut violations = Violations::default();
+    for (file, path) in cross_module_references().1 {
+        violations.push(
+            &file,
+            format!("usa {path}"),
+            "un módulo solo importa de otro lo que este publica en su api.rs; nunca sus UseCases, repositorio, modelos de dominio, features ni router",
+            CROSS_MODULE_GUIDE,
+        );
+    }
     violations.assert_none("dependencias entre módulos");
+}
+
+#[test]
+fn module_dependencies_have_no_cycles() {
+    let (edges, _) = cross_module_references();
+    let mut violations = Violations::default();
+    if let Some(cycle) = find_cycle(&edges) {
+        violations.push(
+            "src/modules",
+            format!("ciclo de dependencias: {}", cycle.join(" → ")),
+            "el grafo entre módulos es acíclico: la operación que une a dos módulos que se necesitan pertenece a un módulo de proceso",
+            CROSS_MODULE_GUIDE,
+        );
+    }
+    violations.assert_none("ciclos entre módulos");
+}
+
+/// Primer ciclo del grafo dirigido, cerrado en su nodo inicial (`a → b → a`).
+fn find_cycle(edges: &[(String, String)]) -> Option<Vec<String>> {
+    fn visit(
+        node: &str,
+        edges: &[(String, String)],
+        stack: &mut Vec<String>,
+        done: &mut Vec<String>,
+    ) -> Option<Vec<String>> {
+        if let Some(start) = stack.iter().position(|n| n == node) {
+            let mut cycle = stack[start..].to_vec();
+            cycle.push(node.to_owned());
+            return Some(cycle);
+        }
+        if done.iter().any(|n| n == node) {
+            return None;
+        }
+        stack.push(node.to_owned());
+        for (_, to) in edges.iter().filter(|(from, _)| from == node) {
+            if let Some(cycle) = visit(to, edges, stack, done) {
+                return Some(cycle);
+            }
+        }
+        stack.pop();
+        done.push(node.to_owned());
+        None
+    }
+    let mut done = Vec::new();
+    edges
+        .iter()
+        .find_map(|(from, _)| visit(from, edges, &mut Vec::new(), &mut done))
+}
+
+#[test]
+fn cycles_are_detected() {
+    let edge = |a: &str, b: &str| (a.to_owned(), b.to_owned());
+    let acyclic = [
+        edge("account", "users"),
+        edge("account", "products"),
+        edge("products", "users"),
+    ];
+    assert_eq!(find_cycle(&acyclic), None);
+    let cyclic = [edge("a", "b"), edge("b", "c"), edge("c", "b")];
+    assert_eq!(
+        find_cycle(&cyclic),
+        Some(vec!["b".to_owned(), "c".to_owned(), "b".to_owned()])
+    );
+}
+
+fn is_process_module(module: &Path) -> bool {
+    !module.join("infrastructure").exists()
 }
 
 #[test]
@@ -433,11 +548,8 @@ fn cross_module_paths_are_resolved() {
         Some(path("modules::users::application::UseCases"))
     );
     assert_eq!(
-        resolve_in_crate(
-            &module,
-            &path("crate::modules::users::domain::model::AppUser")
-        ),
-        Some(path("modules::users::domain::model::AppUser"))
+        resolve_in_crate(&module, &path("crate::modules::users::api::AppUser")),
+        Some(path("modules::users::api::AppUser"))
     );
     assert_eq!(
         resolve_in_crate(&module, &path("wx_api::http::ApiError")),
@@ -774,6 +886,150 @@ fn schema_follows_identifier_and_constraint_rules() {
         }
     }
     violations.assert_none("reglas del esquema");
+}
+
+/// Objeto del esquema con su módulo dueño (`-- Módulo: <nombre>` encima del `CREATE`).
+#[derive(Debug, PartialEq)]
+struct OwnedObject {
+    name: String,
+    owner: Option<String>,
+    /// Las vistas son la interfaz pública SQL de su módulo; las tablas son privadas.
+    view: bool,
+    line: usize,
+}
+
+fn schema_objects(schema: &str) -> Vec<OwnedObject> {
+    let mut objects = Vec::new();
+    let mut owner = None;
+    for (number, raw) in schema.lines().enumerate() {
+        let line = raw.trim();
+        if let Some(name) = line.strip_prefix("-- Módulo:") {
+            owner = Some(name.trim().to_owned());
+            continue;
+        }
+        let upper = line.to_uppercase();
+        let rest = ["CREATE TABLE ", "CREATE VIEW ", "CREATE OR REPLACE VIEW "]
+            .iter()
+            .find_map(|prefix| upper.starts_with(prefix).then(|| &line[prefix.len()..]));
+        if let Some(rest) = rest {
+            let name: String = rest
+                .trim_start_matches("IF NOT EXISTS ")
+                .chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '_')
+                .collect();
+            objects.push(OwnedObject {
+                name,
+                owner: owner.take(),
+                view: upper.contains(" VIEW "),
+                line: number + 1,
+            });
+        } else if !line.starts_with("--") {
+            owner = None;
+        }
+    }
+    objects
+}
+
+#[test]
+fn modules_only_query_their_own_tables() {
+    const SCHEMA: &str = "sql/schema/schema.sql";
+    let mut violations = Violations::default();
+    let modules: Vec<_> = module_dirs()
+        .into_iter()
+        .map(|dir| {
+            let name = dir.file_name().unwrap().to_string_lossy().into_owned();
+            (name, is_process_module(&dir))
+        })
+        .collect();
+    let objects = schema_objects(&read(&root().join(SCHEMA)));
+    for object in &objects {
+        let at = format!("{SCHEMA}:{}", object.line);
+        match &object.owner {
+            None => violations.push(
+                &at,
+                format!("`{}` sin `-- Módulo: <nombre>` encima", object.name),
+                "cada tabla pertenece a un módulo, que es el único que la lee y la escribe",
+                CROSS_MODULE_GUIDE,
+            ),
+            Some(owner) => match modules.iter().find(|(name, _)| name == owner) {
+                None => violations.push(
+                    &at,
+                    format!(
+                        "`{}` pertenece a `{owner}`, que no es un módulo",
+                        object.name
+                    ),
+                    "el dueño es un módulo de src/modules",
+                    CROSS_MODULE_GUIDE,
+                ),
+                Some((_, true)) => violations.push(
+                    &at,
+                    format!("`{}` pertenece al módulo de proceso `{owner}`", object.name),
+                    "un módulo de proceso no tiene tablas",
+                    CROSS_MODULE_GUIDE,
+                ),
+                Some(_) => {}
+            },
+        }
+    }
+    for file in files_with_extension(&root().join("sql/queries"), "sql") {
+        let module = file.file_stem().unwrap().to_string_lossy().into_owned();
+        if !modules
+            .iter()
+            .any(|(name, process)| *name == module && !process)
+        {
+            violations.push(
+                &rel(&file),
+                "no corresponde a ningún módulo con tablas".to_owned(),
+                "las consultas de un módulo van en sql/queries/<módulo>.sql",
+                CROSS_MODULE_GUIDE,
+            );
+            continue;
+        }
+        let sql: String = read(&file)
+            .lines()
+            .map(strip_sql_comment)
+            .collect::<Vec<_>>()
+            .join("\n")
+            .to_lowercase();
+        for object in &objects {
+            let foreign = object.owner.as_ref().is_some_and(|owner| *owner != module);
+            if foreign && !object.view && contains_word(&sql, &object.name) {
+                violations.push(
+                    &rel(&file),
+                    format!(
+                        "usa la tabla `{}` del módulo `{}`",
+                        object.name,
+                        object.owner.as_deref().unwrap_or_default()
+                    ),
+                    "un módulo solo lee y escribe sus tablas: los datos de otro se piden a su api.rs o, si hace falta un JOIN, a una vista pública suya",
+                    CROSS_MODULE_GUIDE,
+                );
+            }
+        }
+    }
+    violations.assert_none("tablas por módulo");
+}
+
+#[test]
+fn schema_owners_are_parsed() {
+    let schema = "-- Módulo: users\nCREATE TABLE users (\n    id UUID\n);\n\n\
+                  CREATE TABLE orphan (id UUID);\n\
+                  -- Módulo: products\n-- Comentario intermedio\nCREATE VIEW product_counts AS SELECT 1;\n";
+    let objects = schema_objects(schema);
+    let summary: Vec<_> = objects
+        .iter()
+        .map(|o| (o.name.as_str(), o.owner.as_deref(), o.view))
+        .collect();
+    assert_eq!(
+        summary,
+        [
+            ("users", Some("users"), false),
+            ("orphan", None, false),
+            ("product_counts", Some("products"), true),
+        ]
+    );
+    assert!(contains_word("select * from users u", "users"));
+    assert!(!contains_word("where user_id = :user_id", "users"));
 }
 
 #[test]

@@ -1,6 +1,4 @@
-use database::queries::users::{
-    self, count_products_by_owner, delete_account, delete_user_by_id, get_user_by_id, insert_user,
-};
+use database::queries::users::{self, delete_user_by_id, get_user_by_id, insert_user};
 use deadpool_postgres::Pool;
 use uuid::Uuid;
 
@@ -10,7 +8,7 @@ use super::super::domain::repository::{
 };
 use super::UserMetrics;
 use wx_api::auth::{AuthIdentity, UserResolver};
-use wx_api::database::{contains_pattern, violated_constraint};
+use wx_api::database::{contains_pattern, is_referenced};
 use wx_api::pagination::{SEARCH_SCAN_BUDGET, SortDirection};
 
 #[derive(Clone)]
@@ -79,31 +77,15 @@ impl UserResolver for PostgresUserRepository {
 impl UserRepository for PostgresUserRepository {
     async fn delete(&self, id: Uuid) -> anyhow::Result<UserDeletion> {
         let client = self.pool.get().await?;
-        // La FK decide en la misma sentencia: sin comprobar antes, no hay carrera con un
-        // producto creado entre la comprobación y el borrado.
+        // Las FK de otros módulos deciden en la misma sentencia: sin comprobar antes, no hay
+        // carrera con una fila creada entre la comprobación y el borrado. `users` no conoce
+        // esas tablas ni el nombre de sus restricciones, solo que la fila sigue referenciada.
         match delete_user_by_id().bind(&client, &id).await {
             Ok(0) => Ok(UserDeletion::NotFound),
             Ok(_) => Ok(UserDeletion::Deleted),
-            Err(error) if violated_constraint(&error) == Some("products_user_id_fkey") => {
-                Ok(UserDeletion::HasProducts)
-            }
+            Err(error) if is_referenced(&error) => Ok(UserDeletion::InUse),
             Err(error) => Err(error.into()),
         }
-    }
-
-    async fn product_count(&self, user_id: Uuid) -> anyhow::Result<i64> {
-        let client = self.pool.get().await?;
-        Ok(count_products_by_owner()
-            .bind(&client, &user_id)
-            .one()
-            .await?)
-    }
-
-    async fn delete_account(&self, id: Uuid) -> anyhow::Result<bool> {
-        let client = self.pool.get().await?;
-        // Una sola sentencia: atómica sin transacción explícita (ver la consulta).
-        let affected = delete_account().bind(&client, &id).await?;
-        Ok(affected > 0)
     }
 
     async fn find_by_id(&self, id: Uuid) -> anyhow::Result<Option<User>> {

@@ -4,7 +4,7 @@ use wx_api::axum::{
 };
 
 use super::super::{application::UseCases, domain::repository::ProductRepository};
-use crate::modules::users::domain::model::AppUser;
+use crate::modules::users::api::AppUser;
 use wx_api::{
     auth::CurrentUser,
     http::{ApiError, ApiErrorResponse},

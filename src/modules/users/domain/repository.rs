@@ -7,13 +7,13 @@ use super::model::{NewUser, User, UserRecord};
 mod pagination;
 pub use pagination::{UserFilters, UserListQuery, UserPosition, UserSort};
 
-/// Resultado de borrar un usuario desde el CRUD público.
+/// Resultado de borrar un usuario.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UserDeletion {
     Deleted,
     NotFound,
-    /// Tiene productos: la FK `ON DELETE RESTRICT` impide el borrado.
-    HasProducts,
+    /// Otro módulo aún tiene filas que lo referencian (una FK `ON DELETE RESTRICT`).
+    InUse,
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {
@@ -24,10 +24,4 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = anyhow::Result<Vec<UserRecord>>> + Send;
     fn create(&self, user: &NewUser) -> impl Future<Output = anyhow::Result<()>> + Send;
     fn delete(&self, id: Uuid) -> impl Future<Output = anyhow::Result<UserDeletion>> + Send;
-    /// Número de productos del usuario. Es lo único que `users` necesita saber de los
-    /// productos, así que se pide en este puerto, con el lenguaje de este módulo, en lugar
-    /// de usar el módulo `products`.
-    fn product_count(&self, user_id: Uuid) -> impl Future<Output = anyhow::Result<i64>> + Send;
-    /// Borra la cuenta y todos sus productos de forma atómica; `false` si no existía.
-    fn delete_account(&self, id: Uuid) -> impl Future<Output = anyhow::Result<bool>> + Send;
 }

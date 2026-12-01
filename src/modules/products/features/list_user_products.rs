@@ -8,7 +8,7 @@ use super::super::{
     domain::{model::Product, repository::ProductRepository},
 };
 use super::list_products::ListProductsRequest;
-use crate::modules::users::domain::model::AppUser;
+use crate::modules::users::api::AppUser;
 use wx_api::{
     auth::CurrentUser,
     http::{ApiError, ApiErrorResponse, ValidatedQuery},

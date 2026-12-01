@@ -2,7 +2,7 @@ use utoipa::OpenApi;
 use wx_api::axum::{Router, extract::FromRef, routing::get};
 
 use super::{application::UseCases, domain::repository::ProductRepository, features};
-use crate::modules::users::domain::model::AppUser;
+use crate::modules::users::api::AppUser;
 use wx_api::auth::AuthService;
 use wx_api::http::BearerAuth;
 use wx_api::pagination::CursorSigner;

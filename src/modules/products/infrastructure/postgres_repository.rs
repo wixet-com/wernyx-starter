@@ -77,4 +77,19 @@ impl ProductRepository for PostgresProductRepository {
             .await?;
         Ok(affected > 0)
     }
+
+    async fn count_by_owner(&self, user_id: Uuid) -> anyhow::Result<i64> {
+        let client = self.pool.get().await?;
+        Ok(database::queries::products::count_products_by_owner()
+            .bind(&client, &user_id)
+            .one()
+            .await?)
+    }
+
+    async fn delete_by_owner(&self, user_id: Uuid) -> anyhow::Result<u64> {
+        let client = self.pool.get().await?;
+        Ok(database::queries::products::delete_products_by_owner()
+            .bind(&client, &user_id)
+            .await?)
+    }
 }

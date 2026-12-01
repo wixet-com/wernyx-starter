@@ -11,7 +11,7 @@ Esta nota describe exclusivamente el resolver y las rutas de este backend.
 `main` declara `.auth()` en `Components`. `bootstrap::build_app` construye `PostgresUserRepository`, lo proporciona a `resources.auth_service(...)` y pasa el `AuthService<AppUser>` resultante a los routers de usuarios y productos, que lo guardan en su estado (`UsersState`, `ProductsState`) con `impl FromRef`. El resolver está en `src/modules/users/infrastructure/postgres_repository.rs`; implementa el contrato de `wx_api::auth::UserResolver` usando el modelo local `AppUser` de `users/domain/model.rs`.
 
 - `GET /me`: protegido; devuelve el usuario local hidratado.
-- `DELETE /me`: protegido; baja de la cuenta autenticada y de todos sus productos en una sola sentencia atómica. El UUID sale del usuario hidratado. Devuelve `404` si una baja concurrente ya la eliminó.
+- `DELETE /me` (módulo `account`): protegido; baja de la cuenta autenticada y de todos sus productos, en dos pasos que se pueden repetir si falla a medias. El UUID sale del usuario hidratado. Devuelve `404` si una baja concurrente ya la eliminó.
 - `GET /products`, `POST /products`, `DELETE /products/{id}`: protegidos y limitados al propietario autenticado.
 - `GET /users/{id}/products`: alias protegido del listado propio. El caso de uso exige que el padre coincida con el usuario autenticado o devuelve un resultado traducido a `404`. Reutiliza el caso de uso del listado y su contexto de cursor.
 - Los CRUD `/users` existentes siguen siendo demostraciones públicas; no representan una política de gestión de cuentas para producción.
@@ -35,7 +35,7 @@ El resolver busca por el par exacto issuer/subject. Si existe, hidrata sin sobre
 
 La inserción parametrizada y el upsert sobre issuer/subject hacen el alta atómica: accesos concurrentes obtienen el UUID ganador sin sobrescribir sus nombres o email. Una identidad nueva sin perfil suficiente no se aprovisiona; una ya enlazada puede hidratarse sin volver a aportar perfil.
 
-Eliminar el usuario local no revoca su identidad externa. Un token válido con perfil suficiente podría recrearlo como una cuenta nueva y vacía; la aplicación debe definir bloqueo, baja definitiva o sincronización si los necesita. Sin perfil en el token, tras la baja la identidad queda sin usuario local (`403`). La FK de productos usa `ON DELETE RESTRICT` para impedir borrados en cascada desde el CRUD público: `DELETE /users/{id}` responde `409 user_has_products` si el usuario tiene productos, y solo `DELETE /me` borra la cuenta con sus productos. Cada alta automática incrementa la métrica `users.provisioned`; la sentencia que pierde una carrera de alta no cuenta (`inserted = false`).
+Eliminar el usuario local no revoca su identidad externa. Un token válido con perfil suficiente podría recrearlo como una cuenta nueva y vacía; la aplicación debe definir bloqueo, baja definitiva o sincronización si los necesita. Sin perfil en el token, tras la baja la identidad queda sin usuario local (`403`). La FK de productos usa `ON DELETE RESTRICT` para impedir borrados en cascada desde el CRUD público: `DELETE /users/{id}` responde `409 user_in_use` si el usuario tiene productos, y solo `DELETE /me` (proceso `account`) borra la cuenta con sus productos. Cada alta automática incrementa la métrica `users.provisioned`; la sentencia que pierde una carrera de alta no cuenta (`inserted = false`).
 
 ## Despliegue y pruebas específicas
 

@@ -1,4 +1,5 @@
-//! Prueba de aislamiento real mediante HTTP, CurrentUser, repositorios y PostgreSQL.
+//! Prueba de aislamiento real mediante HTTP, CurrentUser, repositorios y PostgreSQL, con
+//! los tres módulos compuestos como en bootstrap.
 //! TEST_DATABASE_URL=postgres://... cargo test postgres_products -- --ignored
 
 use anyhow::{Context, ensure};
@@ -13,7 +14,7 @@ use wx_api::axum::{
     http::{Method, Request, StatusCode},
 };
 
-use super::{products, users};
+use super::{account, products, users};
 use wx_api::{
     auth::{AuthIdentity, AuthService, AuthenticationProvider},
     http::ApiError,
@@ -44,18 +45,23 @@ fn app(pool: &Pool, subject: Option<&str>) -> Router {
             })),
             user_repository.clone(),
         );
+    let product_repository = products::infrastructure::PostgresProductRepository::new(pool.clone());
+    let (account_router, account_api) = account::router::router(
+        users::api::service(user_repository.clone(), signer.clone()),
+        products::api::service(product_repository.clone(), signer.clone()),
+        auth.clone(),
+    );
     let (user_router, mut openapi) =
         users::router::router(user_repository, signer.clone(), auth.clone());
-    let (product_router, product_api) = products::router::router(
-        products::infrastructure::PostgresProductRepository::new(pool.clone()),
-        signer,
-        auth,
-    );
+    let (product_router, product_api) = products::router::router(product_repository, signer, auth);
     openapi.merge(product_api);
-    // El documento combinado conserva los módulos y la seguridad del nuevo listado.
+    openapi.merge(account_api);
+    // El documento combinado conserva los módulos; `/me` une GET (users) y DELETE (account).
     assert!(openapi.paths.paths.contains_key("/users"));
     assert!(openapi.paths.paths.contains_key("/products"));
-    user_router.merge(product_router)
+    let me = &openapi.paths.paths["/me"];
+    assert!(me.get.is_some() && me.delete.is_some());
+    user_router.merge(product_router).merge(account_router)
 }
 
 async fn send(
@@ -372,11 +378,11 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
         .await?
         .get(0);
     ensure!(foreign_still_exists, "El intento ajeno borró el producto");
-    // El CRUD público traduce la FK RESTRICT a 409, sin borrar productos en cascada.
+    // El CRUD público traduce la FK RESTRICT de otro módulo a 409, sin borrar en cascada.
     let (status, body) = send(&alice, Method::DELETE, &format!("/users/{ALICE}"), None).await?;
     ensure!(
-        status == StatusCode::CONFLICT && body["code"] == "user_has_products",
-        "Borrar un usuario con productos debe devolver 409 user_has_products: {status} {body}"
+        status == StatusCode::CONFLICT && body["code"] == "user_in_use",
+        "Borrar un usuario con productos debe devolver 409 user_in_use: {status} {body}"
     );
     ensure!(
         user_exists(pool, ALICE).await? && products_of(pool, ALICE).await? > 0,
@@ -407,7 +413,9 @@ async fn user_exists(pool: &Pool, id: Uuid) -> anyhow::Result<bool> {
         .get(0))
 }
 
-/// `DELETE /me` borra la cuenta y sus productos en una sola sentencia atómica.
+/// `GET /me/summary` y `DELETE /me` (módulo `account`) sobre los tres módulos reales. La
+/// baja son dos pasos, cada uno atómico en su módulo: se prueban el estado intermedio, el
+/// conflicto por un producto creado entre ambos y que repetirla la termina.
 async fn account_deletion(pool: &Pool) -> anyhow::Result<()> {
     let alice = app(pool, Some("alice"));
     let alice_products = products_of(pool, ALICE).await?;
@@ -416,12 +424,53 @@ async fn account_deletion(pool: &Pool) -> anyhow::Result<()> {
         alice_products > 0 && bob_products > 0,
         "El escenario necesita productos de ambos usuarios"
     );
+    let (status, me) = send(&alice, Method::GET, "/me", None).await?;
+    ensure!(
+        status == StatusCode::OK && me["id"] == ALICE.to_string(),
+        "GET /me (users) no convive con DELETE /me (account): {status}"
+    );
+    let (status, summary) = send(&alice, Method::GET, "/me/summary", None).await?;
+    ensure!(
+        status == StatusCode::OK
+            && summary["user"]["id"] == ALICE.to_string()
+            && summary["product_count"] == alice_products,
+        "El resumen debe contar solo los productos del usuario autenticado: {summary}"
+    );
     ensure!(
         send(&app(pool, None), Method::DELETE, "/me", None).await?.0 == StatusCode::UNAUTHORIZED,
         "La baja no exige autenticación"
     );
 
-    // Si falla el borrado del usuario, los productos ya borrados por el CTE se deshacen.
+    // Otra petición crea un producto entre los dos pasos: la FK impide borrar el usuario.
+    pool.get()
+        .await?
+        .batch_execute(&format!(
+            "CREATE FUNCTION recreate_alice_product() RETURNS trigger LANGUAGE plpgsql AS $$
+             BEGIN
+                 INSERT INTO products (user_id, name, description) VALUES ('{ALICE}', 'Nuevo', '');
+                 RETURN NULL;
+             END $$;
+             CREATE TRIGGER recreate_alice_product AFTER DELETE ON products
+             FOR EACH STATEMENT EXECUTE FUNCTION recreate_alice_product();"
+        ))
+        .await?;
+    let (status, body) = send(&alice, Method::DELETE, "/me", None).await?;
+    ensure!(
+        status == StatusCode::CONFLICT && body["code"] == "user_in_use",
+        "Un producto creado durante la baja debe dar 409 user_in_use: {status} {body}"
+    );
+    ensure!(
+        user_exists(pool, ALICE).await? && products_of(pool, ALICE).await? == 1,
+        "El usuario debe seguir existiendo con el producto nuevo"
+    );
+    pool.get()
+        .await?
+        .batch_execute(
+            "DROP TRIGGER recreate_alice_product ON products; DROP FUNCTION recreate_alice_product();",
+        )
+        .await?;
+
+    // Falla el segundo paso: estado intermedio admitido, sin productos y con el usuario.
     pool.get()
         .await?
         .batch_execute(&format!(
@@ -437,8 +486,8 @@ async fn account_deletion(pool: &Pool) -> anyhow::Result<()> {
         "Fallo no propagado: {status}"
     );
     ensure!(
-        products_of(pool, ALICE).await? == alice_products && user_exists(pool, ALICE).await?,
-        "Una baja fallida dejó la cuenta a medias"
+        products_of(pool, ALICE).await? == 0 && user_exists(pool, ALICE).await?,
+        "Tras fallar el segundo paso deben quedar el usuario y ningún producto"
     );
     pool.get()
         .await?
@@ -447,6 +496,7 @@ async fn account_deletion(pool: &Pool) -> anyhow::Result<()> {
         )
         .await?;
 
+    // Repetir la baja la termina.
     let (status, body) = send(&alice, Method::DELETE, "/me", None).await?;
     ensure!(
         status == StatusCode::NO_CONTENT,
