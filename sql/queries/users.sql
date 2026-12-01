@@ -245,6 +245,14 @@ WHERE id = :id;
 DELETE FROM users
 WHERE id = :id;
 
+--! count_products_by_owner
+-- Lo que `users` necesita saber de los productos se consulta en su propio SQL, no
+-- llamando al módulo `products` (ver «Entre módulos» en AGENTS.md). Recorre solo el
+-- índice products_user_id_id_idx del propietario.
+SELECT count(*) AS product_count
+FROM products
+WHERE user_id = :user_id;
+
 --! get_user_by_identity
 SELECT id, email, first_name, last_name
 FROM users

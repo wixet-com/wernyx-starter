@@ -1,5 +1,5 @@
 use database::queries::users::{
-    self, delete_account, delete_user_by_id, get_user_by_id, insert_user,
+    self, count_products_by_owner, delete_account, delete_user_by_id, get_user_by_id, insert_user,
 };
 use deadpool_postgres::Pool;
 use uuid::Uuid;
@@ -89,6 +89,14 @@ impl UserRepository for PostgresUserRepository {
             }
             Err(error) => Err(error.into()),
         }
+    }
+
+    async fn product_count(&self, user_id: Uuid) -> anyhow::Result<i64> {
+        let client = self.pool.get().await?;
+        Ok(count_products_by_owner()
+            .bind(&client, &user_id)
+            .one()
+            .await?)
     }
 
     async fn delete_account(&self, id: Uuid) -> anyhow::Result<bool> {

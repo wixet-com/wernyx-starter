@@ -18,6 +18,7 @@ use wx_api::pagination::CursorSigner;
     features::delete_user::handler,
     features::me::handler,
     features::delete_me::handler,
+    features::account_summary::handler,
 ), modifiers(&BearerAuth))]
 struct UsersApi;
 
@@ -58,6 +59,7 @@ pub fn router<R: UserRepository>(
             "/me",
             get(features::me::handler::<R>).delete(features::delete_me::handler::<R>),
         )
+        .route("/me/summary", get(features::account_summary::handler::<R>))
         .with_state(UsersState {
             use_cases: UseCases::new(repository, signer),
             auth,
@@ -83,6 +85,14 @@ mod tests {
         );
         for status in ["401", "403", "500", "503"] {
             assert!(document["paths"]["/me"]["get"]["responses"][status].is_object());
+        }
+        let summary = &document["paths"]["/me/summary"]["get"];
+        assert_eq!(summary["security"][0]["bearerAuth"], serde_json::json!([]));
+        for status in ["200", "401", "403", "500", "503"] {
+            assert!(
+                summary["responses"][status].is_object(),
+                "GET /me/summary {status}"
+            );
         }
         let delete_me = &document["paths"]["/me"]["delete"];
         assert_eq!(
@@ -150,6 +160,7 @@ mod tests {
         for schema in [
             "User",
             "UserRecord",
+            "AccountSummary",
             "UserCreateRequest",
             "ApiErrorResponse",
             "ValidationIssue",

@@ -262,6 +262,7 @@ El alta no copia roles ni concede permisos de negocio. El correo del token no se
 
 - `GET /me`: protegido; exige identidad válida y resuelve o crea el usuario local con su perfil.
 - `DELETE /me`: protegido; baja atómica de la cuenta autenticada y de todos sus productos (`204`).
+- `GET /me/summary`: protegido; el usuario local y su número de productos (`{"user": {...}, "product_count": 3}`). Es la referencia de lectura entre módulos: `users` cuenta los productos con su propio puerto y su SQL, sin usar el módulo `products`.
 - `GET /products`, `POST /products`, `DELETE /products/{id}`, `GET /users/{id}/products`: protegidos y limitados a los productos del usuario autenticado.
 - `POST /mcp`: servidor MCP protegido con OAuth (tool `whoami`); solo access tokens emitidos para `MCP_RESOURCE_URL` con el scope `mcp:read`. Ver [autenticación de esta aplicación](docs/ai/authentication.md#mcp).
 - `GET /.well-known/oauth-protected-resource[/mcp]`: metadatos públicos del recurso MCP, para que el cliente descubra el servidor de autorización.

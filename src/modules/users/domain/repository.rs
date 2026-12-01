@@ -24,6 +24,10 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = anyhow::Result<Vec<UserRecord>>> + Send;
     fn create(&self, user: &NewUser) -> impl Future<Output = anyhow::Result<()>> + Send;
     fn delete(&self, id: Uuid) -> impl Future<Output = anyhow::Result<UserDeletion>> + Send;
+    /// Número de productos del usuario. Es lo único que `users` necesita saber de los
+    /// productos, así que se pide en este puerto, con el lenguaje de este módulo, en lugar
+    /// de usar el módulo `products`.
+    fn product_count(&self, user_id: Uuid) -> impl Future<Output = anyhow::Result<i64>> + Send;
     /// Borra la cuenta y todos sus productos de forma atómica; `false` si no existía.
     fn delete_account(&self, id: Uuid) -> impl Future<Output = anyhow::Result<bool>> + Send;
 }

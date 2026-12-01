@@ -32,6 +32,8 @@ Seguir la [plantilla y responsabilidades de wx-api](../../../wx-api/docs/applica
 - `infrastructure/postgres_repository.rs`: adaptación a PostgreSQL y mapeo de resultados.
 - `features/<operacion>.rs`: DTO y handler HTTP; `router.rs` registra las operaciones.
 
+Entre módulos solo se comparten los modelos de dominio: `products` usa `users::domain::model::AppUser` como usuario autenticado, pero ningún módulo usa los `UseCases`, el repositorio, las features ni el router de otro (lo comprueba `tests/architecture.rs`). Las dos referencias locales de datos ajenos son de `users`: `GET /me/summary` lee el número de productos con `UserRepository::product_count` y su consulta `count_products_by_owner`, y `DELETE /me` los borra en su propia sentencia. Ver «Entre módulos» en la [guía de estructura](../../../wx-api/docs/application-structure.md#entre-módulos).
+
 No modificar el runtime genérico para registrar otra entidad. Si un archivo de aplicación crece, distribuir su implementación dentro de la misma capa, sin añadir otro salto al flujo.
 
 ## Contratos de este backend

@@ -1,3 +1,4 @@
+pub mod account_summary;
 pub mod create_user;
 pub mod delete_me;
 pub mod delete_user;
@@ -41,6 +42,7 @@ mod tests {
         delete_requests: Arc<Mutex<Vec<Uuid>>>,
         deleted_ids: Arc<Mutex<Vec<Uuid>>>,
         deleted_accounts: Arc<Mutex<Vec<Uuid>>>,
+        counted_owners: Arc<Mutex<Vec<Uuid>>>,
         list_queries: Arc<Mutex<Vec<UserListQuery>>>,
         list_rows: Arc<Mutex<Option<Vec<UserRecord>>>>,
         fail: bool,
@@ -59,6 +61,12 @@ mod tests {
             }
             deleted.push(id);
             Ok(UserDeletion::Deleted)
+        }
+
+        async fn product_count(&self, user_id: Uuid) -> anyhow::Result<i64> {
+            self.counted_owners.lock().unwrap().push(user_id);
+            anyhow::ensure!(!self.fail, "Repositorio no disponible");
+            Ok(if user_id == USER_ID { 3 } else { 0 })
         }
 
         async fn delete_account(&self, id: Uuid) -> anyhow::Result<bool> {
@@ -127,6 +135,15 @@ mod tests {
 
     /// Router con autenticación simulada: `authenticated` decide si hay identidad.
     async fn send_as(repository: &FakeRepository, authenticated: bool, method: Method) -> Response {
+        send_as_to(repository, authenticated, method, "/me").await
+    }
+
+    async fn send_as_to(
+        repository: &FakeRepository,
+        authenticated: bool,
+        method: Method,
+        uri: &str,
+    ) -> Response {
         use crate::modules::users::domain::model::AppUser;
         use wx_api::auth::testing;
 
@@ -148,7 +165,7 @@ mod tests {
         app.oneshot(
             Request::builder()
                 .method(method)
-                .uri("/me")
+                .uri(uri)
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -187,6 +204,36 @@ mod tests {
             ..Default::default()
         };
         let response = send_as(&repository, true, Method::DELETE).await;
+        assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        let body = response_json(response).await;
+        assert_eq!(body["code"], "internal_error");
+        assert!(!body.to_string().contains("Repositorio no disponible"));
+    }
+
+    #[tokio::test]
+    async fn account_summary_counts_the_products_of_the_authenticated_user() {
+        let repository = FakeRepository::default();
+        let response = send_as_to(&repository, false, Method::GET, "/me/summary").await;
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        assert!(repository.counted_owners.lock().unwrap().is_empty());
+
+        let response = send_as_to(&repository, true, Method::GET, "/me/summary").await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = response_json(response).await;
+        assert_eq!(body["user"]["id"], USER_ID.to_string());
+        assert_eq!(body["user"]["email"], "ana@example.test");
+        assert_eq!(body["product_count"], 3);
+        // El recuento usa el usuario hidratado y el puerto de `users`, no el módulo `products`.
+        assert_eq!(*repository.counted_owners.lock().unwrap(), vec![USER_ID]);
+    }
+
+    #[tokio::test]
+    async fn account_summary_hides_repository_errors() {
+        let repository = FakeRepository {
+            fail: true,
+            ..Default::default()
+        };
+        let response = send_as_to(&repository, true, Method::GET, "/me/summary").await;
         assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
         let body = response_json(response).await;
         assert_eq!(body["code"], "internal_error");

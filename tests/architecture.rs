@@ -348,6 +348,103 @@ const LAYER_RULES: &[LayerRule] = &[
     },
 ];
 
+// ---------------------------------------------------------------------------------------------
+// Entre módulos
+// ---------------------------------------------------------------------------------------------
+
+const CROSS_MODULE_GUIDE: &str = "wx_api::guides::application_structure (../wx-api/docs/application-structure.md), «Entre módulos»";
+
+/// Ruta de módulo de un archivo de `src/` (`src/modules/users/mod.rs` → `modules::users`).
+fn module_path_of(file: &Path) -> Vec<String> {
+    let relative = file
+        .strip_prefix(root().join("src"))
+        .expect("archivo fuera de src/");
+    let mut segments: Vec<String> = relative
+        .with_extension("")
+        .components()
+        .map(|component| component.as_os_str().to_string_lossy().into_owned())
+        .collect();
+    if segments.last().is_some_and(|last| last == "mod") {
+        segments.pop();
+    }
+    segments
+}
+
+/// Ruta absoluta dentro del crate de una ruta `crate::`, `self::` o `super::`; `None` para
+/// rutas externas o sin prefijo.
+fn resolve_in_crate(module: &[String], path: &[String]) -> Option<Vec<String>> {
+    match path.first().map(String::as_str) {
+        Some("crate") => Some(path[1..].to_vec()),
+        Some("self") => Some([module, &path[1..]].concat()),
+        Some("super") => {
+            let supers = path
+                .iter()
+                .take_while(|segment| *segment == "super")
+                .count();
+            let base = module.len().checked_sub(supers)?;
+            Some([&module[..base], &path[supers..]].concat())
+        }
+        _ => None,
+    }
+}
+
+#[test]
+fn modules_only_share_their_domain_models() {
+    let mut violations = Violations::default();
+    for module in module_dirs() {
+        let name = module.file_name().unwrap().to_string_lossy().into_owned();
+        for file in production_files(&module) {
+            let module_path = module_path_of(&file);
+            for path in &References::of(&parse(&file)).paths {
+                let Some(resolved) = resolve_in_crate(&module_path, path) else {
+                    continue;
+                };
+                let [first, other, rest @ ..] = resolved.as_slice() else {
+                    continue;
+                };
+                if first != "modules" || *other == name {
+                    continue;
+                }
+                let allowed =
+                    matches!(rest, [domain, model, ..] if domain == "domain" && model == "model");
+                if !allowed {
+                    violations.push(
+                        &rel(&file),
+                        format!("usa {}", resolved.join("::")),
+                        "un módulo solo usa los modelos de dominio de otro (como AppUser): los datos ajenos se piden con el puerto y el SQL propios, nunca con los UseCases, el repositorio, las features ni el router de otro módulo",
+                        CROSS_MODULE_GUIDE,
+                    );
+                }
+            }
+        }
+    }
+    violations.assert_none("dependencias entre módulos");
+}
+
+#[test]
+fn cross_module_paths_are_resolved() {
+    let module = ["modules", "products", "features", "list_products"].map(String::from);
+    let path = |text: &str| text.split("::").map(String::from).collect::<Vec<_>>();
+    assert_eq!(
+        resolve_in_crate(
+            &module,
+            &path("super::super::super::users::application::UseCases")
+        ),
+        Some(path("modules::users::application::UseCases"))
+    );
+    assert_eq!(
+        resolve_in_crate(
+            &module,
+            &path("crate::modules::users::domain::model::AppUser")
+        ),
+        Some(path("modules::users::domain::model::AppUser"))
+    );
+    assert_eq!(
+        resolve_in_crate(&module, &path("wx_api::http::ApiError")),
+        None
+    );
+}
+
 const COMPONENTS_GUIDE: &str =
     "wx_api::guides::components (../wx-api/docs/components.md), «Configuración desde código»";
 

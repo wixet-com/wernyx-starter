@@ -90,6 +90,7 @@ async fn exercise_identity(repository: &PostgresUserRepository, pool: &Pool) -> 
         AuthService::new(FixedIdentity(identity), repository.clone()),
     );
     let response = app
+        .clone()
         .oneshot(Request::builder().uri("/me").body(Body::empty())?)
         .await?;
     ensure!(
@@ -101,6 +102,30 @@ async fn exercise_identity(repository: &PostgresUserRepository, pool: &Pool) -> 
         body["id"] == Uuid::from_u128(1).to_string() && body["email"] == "local@example.test",
         "La identidad no devuelve el perfil local"
     );
+
+    // Datos de `products` leídos con el SQL de `users`: solo cuenta los del usuario.
+    ensure!(
+        repository.product_count(Uuid::from_u128(1)).await? == 0,
+        "Sin productos el recuento es 0"
+    );
+    for (owner, name) in [(1, "Uno"), (1, "Dos"), (2, "Ajeno")] {
+        client
+            .execute(
+                "INSERT INTO products (user_id, name, description) VALUES ($1, $2, '')",
+                &[&Uuid::from_u128(owner), &name],
+            )
+            .await?;
+    }
+    let response = app
+        .oneshot(Request::builder().uri("/me/summary").body(Body::empty())?)
+        .await?;
+    ensure!(response.status().is_success(), "Falla GET /me/summary");
+    let body: Value = serde_json::from_slice(&to_bytes(response.into_body(), 4096).await?)?;
+    ensure!(
+        body["user"]["id"] == Uuid::from_u128(1).to_string() && body["product_count"] == 2,
+        "El resumen debe contar solo los productos del usuario autenticado"
+    );
+    client.batch_execute("DELETE FROM products").await?;
     Ok(())
 }
 

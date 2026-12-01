@@ -33,6 +33,15 @@ pub struct AppUser {
     pub last_name: String,
 }
 
+/// Resumen de la cuenta autenticada (`GET /me/summary`). `product_count` son datos de
+/// `products`, pero los pide este módulo con su propio puerto y su propio SQL: un módulo
+/// no llama a los casos de uso ni al repositorio de otro (ver «Entre módulos» en AGENTS.md).
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AccountSummary {
+    pub user: AppUser,
+    pub product_count: i64,
+}
+
 impl wx_api::auth::AuthenticatedUser for AppUser {
     fn id(&self) -> Uuid {
         self.id

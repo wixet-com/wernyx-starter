@@ -2,7 +2,7 @@ use uuid::Uuid;
 
 use super::super::domain::repository::{UserDeletion, UserFilters, UserSort};
 use super::super::domain::{
-    model::{AppUser, NewUser, User, UserRecord},
+    model::{AccountSummary, AppUser, NewUser, User, UserRecord},
     repository::{UserListQuery, UserRepository},
 };
 use wx_api::{
@@ -86,5 +86,15 @@ impl<R: UserRepository> UseCases<R> {
 
     pub fn me(&self, user: AppUser) -> AppUser {
         user
+    }
+
+    /// Perfil del usuario hidratado y su número de productos. El recuento sale del
+    /// repositorio de este módulo; `users` no conoce los `UseCases` de `products`.
+    pub async fn account_summary(&self, user: AppUser) -> Result<AccountSummary, ApplicationError> {
+        let product_count = self.repository.product_count(user.id).await?;
+        Ok(AccountSummary {
+            user,
+            product_count,
+        })
     }
 }
