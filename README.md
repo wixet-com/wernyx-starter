@@ -1,4 +1,4 @@
-# API Axum
+# API Axum de ejemplo (wx-api)
 
 API Rust organizada por módulos y funcionalidades, con PostgreSQL 18, consultas generadas con Cornucopia, OpenAPI y paginación por cursor firmado.
 
@@ -10,7 +10,7 @@ Los recursos persistidos siguen una estructura estándar: `domain/`, `applicatio
 
 ### Core reutilizable y composición propia
 
-El core es el crate **`wx-api`** (Wixet API), ubicado en [`crates/wx-api/`](crates/wx-api/README.md) e importado en Rust como `wx_api`. La aplicación lo usa como dependencia local y conserva `src/modules/` y `bootstrap::build_app` para su funcionalidad y composición. El core no conoce usuarios, productos ni sus consultas.
+El core es el crate **`wx-api`** (Wixet API), un repositorio aparte que se clona junto a este, en [`../wx-api/`](../wx-api/README.md), e importado en Rust como `wx_api`. La aplicación lo usa como dependencia local (`wx-api = { path = "../wx-api" }`) y conserva `src/modules/` y `bootstrap::build_app` para su funcionalidad y composición. El core no conoce usuarios, productos ni sus consultas.
 
 ```rust
 #[tokio::main]
@@ -19,9 +19,9 @@ async fn main() -> Result<(), wx_api::Error> {
 }
 ```
 
-El `main` declara los componentes que usa (base de datos, cursores, autenticación, servidor MCP) y `build_app` los recibe ya validados en `Resources`; pedir uno no declarado no compila. `build_app` conecta repositorios, resolver local y routers/OpenAPI. El core instala la infraestructura común y ejecuta HTTP o Lambda. La composición se realiza una vez al arrancar, sin un sistema de plugins por petición. El workspace contiene la aplicación, `wx-api` y el crate `database` generado por Cornucopia; no se ha publicado ninguna biblioteca. Las features de arranque de la aplicación reenvían las del mismo nombre a `wx-api`.
+El `main` declara los componentes que usa (base de datos, cursores, autenticación, servidor MCP) y `build_app` los recibe ya validados en `Resources`; pedir uno no declarado no compila. `build_app` conecta repositorios, resolver local y routers/OpenAPI. El core instala la infraestructura común y ejecuta HTTP o Lambda. La composición se realiza una vez al arrancar, sin un sistema de plugins por petición. El workspace contiene la aplicación y el crate `database` generado por Cornucopia; no se ha publicado ninguna biblioteca. Las features de arranque de la aplicación reenvían las del mismo nombre a `wx-api`.
 
-Las guías genéricas se mantienen únicamente en el crate y viajan con él: [configuración](crates/wx-api/docs/configuration.md), [autenticación](crates/wx-api/docs/authentication.md), [paginación](crates/wx-api/docs/pagination.md), [transacciones](crates/wx-api/docs/transactions.md), [métricas](crates/wx-api/docs/metrics.md), [estructura](crates/wx-api/docs/application-structure.md) y [MCP](crates/wx-api/docs/mcp.md). Este README y `docs/ai/` describen el backend de ejemplo y cómo aplicar aquí esos contratos. También pueden consultarse desde rustdoc con `cargo doc -p wx-api --all-features --no-deps --open`.
+Las guías genéricas se mantienen únicamente en el crate y viajan con él: [configuración](../wx-api/docs/configuration.md), [autenticación](../wx-api/docs/authentication.md), [paginación](../wx-api/docs/pagination.md), [transacciones](../wx-api/docs/transactions.md), [métricas](../wx-api/docs/metrics.md), [estructura](../wx-api/docs/application-structure.md) y [MCP](../wx-api/docs/mcp.md). Este README y `docs/ai/` describen el backend de ejemplo y cómo aplicar aquí esos contratos. También pueden consultarse desde rustdoc con `cargo doc -p wx-api --all-features --no-deps --open`.
 
 La [política de recursos anidados](docs/ai/nested-resources.md) define cuándo anidar URLs y dónde incluir su código:
 
@@ -47,6 +47,7 @@ La [evaluación de modelos nuevos](docs/ai/model-evaluation.md) contiene el enca
 ## Requisitos y preparación común
 
 - Rust/Cargo recientes, compatibles con la edición 2024 y las dependencias del proyecto.
+- `wx-api` clonado junto a este repositorio, en `../wx-api` (`git clone git@github.com:wixet-limited/wixet-api.git ../wx-api`).
 - PostgreSQL **18 o superior**: las claves primarias usan `uuidv7()`.
 - OpenSSL para generar la clave de firma de cursores.
 - [pg-schema-diff](https://github.com/stripe/pg-schema-diff) para aplicar el esquema y [Cornucopia](https://github.com/cornucopia-rs/cornucopia) para regenerar las consultas.
@@ -66,7 +67,7 @@ Para Neon u otro servidor remoto que requiera cifrado, incluir `sslmode=require`
 export DATABASE_URL='postgres://usuario:clave@servidor.example/base?sslmode=require'
 ```
 
-Sin ese parámetro no hay TLS. La política completa y los modos admitidos se definen en la [configuración PostgreSQL del core](crates/wx-api/docs/configuration.md#postgresql-y-tls).
+Sin ese parámetro no hay TLS. La política completa y los modos admitidos se definen en la [configuración PostgreSQL del core](../wx-api/docs/configuration.md#postgresql-y-tls).
 
 El esquema es declarativo y **no hay migraciones**: `sql/schema/schema.sql` describe el estado deseado y pg-schema-diff lleva la base hasta él, tanto si está vacía como si ya tiene una versión anterior:
 
@@ -118,7 +119,7 @@ let components = Components::new()
 wx_api::run(components, bootstrap::build_app).await
 ```
 
-Con `_with` no se leen las variables de ese componente, y los valores no indicados toman los predeterminados de la biblioteca, no los del entorno. No usar `std::env::set_var`: es `unsafe` en Rust 2024 y `tests/architecture.rs` lo rechaza. Para configurar la autenticación desde código, no se declara `.auth()` y se construye el provider en `build_app`. Ver «Configuración desde código» en la [guía de componentes](crates/wx-api/docs/components.md) y todas las variables en la de [configuración](crates/wx-api/docs/configuration.md).
+Con `_with` no se leen las variables de ese componente, y los valores no indicados toman los predeterminados de la biblioteca, no los del entorno. No usar `std::env::set_var`: es `unsafe` en Rust 2024 y `tests/architecture.rs` lo rechaza. Para configurar la autenticación desde código, no se declara `.auth()` y se construye el provider en `build_app`. Ver «Configuración desde código» en la [guía de componentes](../wx-api/docs/components.md) y todas las variables en la de [configuración](../wx-api/docs/configuration.md).
 
 ## 1. Arrancar en local con Better Auth
 
@@ -163,7 +164,7 @@ La API escucha en `http://localhost:3000`. Para usar otro puerto:
 PORT=4000 cargo run --no-default-features --features auth-better-auth-jwt
 ```
 
-No se carga `.env` automáticamente: las variables deben estar exportadas o ser inyectadas por tu herramienta. Las variables, límites y comportamiento de caché están en las guías de [configuración](crates/wx-api/docs/configuration.md) y [autenticación](crates/wx-api/docs/authentication.md) del core. El ejemplo anterior prepara el modo local de esta aplicación, no reemplaza esos contratos.
+No se carga `.env` automáticamente: las variables deben estar exportadas o ser inyectadas por tu herramienta. Las variables, límites y comportamiento de caché están en las guías de [configuración](../wx-api/docs/configuration.md) y [autenticación](../wx-api/docs/authentication.md) del core. El ejemplo anterior prepara el modo local de esta aplicación, no reemplaza esos contratos.
 
 ### Comprobar la API
 
@@ -174,7 +175,7 @@ curl 'http://localhost:3000/users?limit=20&sort=id&direction=desc'
 curl 'http://localhost:3000/users?first_name=ana&sort=last_name&direction=asc'
 ```
 
-Los filtros `first_name` y `last_name` buscan contenido literal sin distinguir mayúsculas, con al menos 3 caracteres (`422` si son más cortos). Usan la [búsqueda híbrida](crates/wx-api/docs/pagination.md#búsqueda-por-texto) con `pg_trgm`, de coste acotado tanto para términos frecuentes como raros.
+Los filtros `first_name` y `last_name` buscan contenido literal sin distinguir mayúsculas, con al menos 3 caracteres (`422` si son más cortos). Usan la [búsqueda híbrida](../wx-api/docs/pagination.md#búsqueda-por-texto) con `pg_trgm`, de coste acotado tanto para términos frecuentes como raros.
 
 Los logs son JSON por defecto; en local suele ser más cómodo `LOG_FORMAT=text`. Cada respuesta incluye `x-request-id` para localizar su traza.
 
@@ -185,16 +186,16 @@ Los logs son JSON por defecto; en local suele ser más cómodo `LOG_FORMAT=text`
 Compilar con `otel` y apuntar a un collector OTLP/HTTP:
 
 ```sh
-export OTEL_SERVICE_NAME='prueba-axum'
+export OTEL_SERVICE_NAME='wx-api-example'
 export OTEL_EXPORTER_OTLP_ENDPOINT='http://localhost:4318'
 cargo run --no-default-features --features auth-better-auth-jwt,otel
 ```
 
-Se exportan la duración por ruta y, fuera de Lambda, las peticiones en curso y el estado del pool de PostgreSQL. Como métrica de negocio, `users.provisioned` cuenta las cuentas creadas en el primer acceso (`src/modules/users/infrastructure/metrics.rs`): ocurre dentro de cualquier petición autenticada y las métricas HTTP no lo distinguen. Variables, métricas y reglas para añadir las de negocio: [guía de métricas](crates/wx-api/docs/metrics.md).
+Se exportan la duración por ruta y, fuera de Lambda, las peticiones en curso y el estado del pool de PostgreSQL. Como métrica de negocio, `users.provisioned` cuenta las cuentas creadas en el primer acceso (`src/modules/users/infrastructure/metrics.rs`): ocurre dentro de cualquier petición autenticada y las métricas HTTP no lo distinguen. Variables, métricas y reglas para añadir las de negocio: [guía de métricas](../wx-api/docs/metrics.md).
 
-El exportador se elige con `OTEL_METRICS_EXPORTER`, sin cambiar código: `otlp` (por defecto) para cualquier backend OTLP, o `emf` para CloudWatch, que escribe las métricas en stdout en *Embedded Metric Format* y CloudWatch Logs las extrae. Comparativa y estimación de costes: [exportación de métricas](crates/wx-api/docs/metrics-export.md#elegir-exportador).
+El exportador se elige con `OTEL_METRICS_EXPORTER`, sin cambiar código: `otlp` (por defecto) para cualquier backend OTLP, o `emf` para CloudWatch, que escribe las métricas en stdout en *Embedded Metric Format* y CloudWatch Logs las extrae. Comparativa y estimación de costes: [exportación de métricas](../wx-api/docs/metrics-export.md#elegir-exportador).
 
-En Lambda (`--features runtime-lambda,auth-better-auth-jwt,otel`) las métricas se exportan al terminar cada invocación, después de entregar la respuesta. Si el destino es CloudWatch, lo más simple es `OTEL_METRICS_EXPORTER=emf`, sin capa ni red. Para otros backends, una capa de collector en la función (`OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318`) y `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta` si el backend lo admite: ver [Lambda en la guía de exportación](crates/wx-api/docs/metrics-export.md#en-lambda).
+En Lambda (`--features runtime-lambda,auth-better-auth-jwt,otel`) las métricas se exportan al terminar cada invocación, después de entregar la respuesta. Si el destino es CloudWatch, lo más simple es `OTEL_METRICS_EXPORTER=emf`, sin capa ni red. Para otros backends, una capa de collector en la función (`OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318`) y `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta` si el backend lo admite: ver [Lambda en la guía de exportación](../wx-api/docs/metrics-export.md#en-lambda).
 
 Para probarlo en local con [Cargo Lambda](https://www.cargo-lambda.info/) y un collector OTLP en `localhost:4318` (por ejemplo `docker run -p 4318:4318 otel/opentelemetry-collector` con un exportador `debug`):
 
@@ -204,9 +205,9 @@ cargo lambda watch --features runtime-lambda,auth-better-auth-jwt,otel -p 9010 \
   --env-var CURSOR_HMAC_KEY=... \
   --env-var AUTH_PROVIDER=better-auth-jwt \
   --env-var AUTH_ISSUER=... --env-var AUTH_AUDIENCE=... --env-var AUTH_JWKS_URL=... \
-  --env-var OTEL_SERVICE_NAME=prueba-axum \
+  --env-var OTEL_SERVICE_NAME=wx-api-example \
   --env-var OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
-curl 'http://127.0.0.1:9010/lambda-url/prueba_axum/users?limit=1'
+curl 'http://127.0.0.1:9010/lambda-url/wx-api-example/users?limit=1'
 ```
 
 Cada petición produce un envío al collector justo después de responder. `--env-file` de Cargo Lambda 1.3 no acepta todos los valores; usar `--env-var`.
@@ -224,7 +225,7 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:3000/me
 
 ## 2. Ejecutar con AWS HTTP API Gateway y Lambda
 
-En este modo la aplicación **no abre un puerto HTTP**: al detectar `AWS_LAMBDA_RUNTIME_API`, que Lambda define siempre, atiende invocaciones (ver [runtime](crates/wx-api/docs/configuration.md#runtime)). La API verifica el JWT igual que en local; API Gateway solo reenvía las peticiones, sin authorizer.
+En este modo la aplicación **no abre un puerto HTTP**: al detectar `AWS_LAMBDA_RUNTIME_API`, que Lambda define siempre, atiende invocaciones (ver [runtime](../wx-api/docs/configuration.md#runtime)). La API verifica el JWT igual que en local; API Gateway solo reenvía las peticiones, sin authorizer.
 
 ### Compilar y empaquetar
 
@@ -245,7 +246,7 @@ Las mismas que en local (`AUTH_PROVIDER` y las variables de su emisor, base de d
 
 ### Configuración necesaria en AWS
 
-Cumplir las [obligaciones de despliegue en Lambda](crates/wx-api/docs/authentication.md#aws-http-api-v2-y-lambda): sin authorizer JWT en las rutas, invocación restringida por IAM, salida hacia el JWKS del emisor y límite de peticiones en el gateway. Las rutas protegidas las decide la API (`CurrentUser`), no el gateway. No se ha validado un despliegue AWS real de esta aplicación.
+Cumplir las [obligaciones de despliegue en Lambda](../wx-api/docs/authentication.md#aws-http-api-v2-y-lambda): sin authorizer JWT en las rutas, invocación restringida por IAM, salida hacia el JWKS del emisor y límite de peticiones en el gateway. Las rutas protegidas las decide la API (`CurrentUser`), no el gateway. No se ha validado un despliegue AWS real de esta aplicación.
 
 ## Usuario local y rutas protegidas
 
@@ -346,10 +347,11 @@ El `justfile` agrupa las comprobaciones (requiere [just](https://github.com/case
 
 ```sh
 just check          # formato, clippy con y sin features, pruebas
-just features       # clippy en cada combinación de features (cargo-hack)
+just features       # clippy en cada feature de la aplicación (cargo-hack)
 just test-postgres  # pruebas ignoradas contra un PostgreSQL 18 desechable en Docker
-just release-check  # todo lo anterior, MSRV, rustdoc, cargo-semver-checks y CHANGELOG, antes de etiquetar wx-api
 ```
+
+Las comprobaciones de la biblioteca (combinaciones de features, MSRV, rustdoc, cargo-semver-checks, CHANGELOG y `just release-check`) se ejecutan en su repositorio, `../wx-api`.
 
 Los comandos equivalentes, uno a uno:
 
@@ -357,9 +359,7 @@ Los comandos equivalentes, uno a uno:
 cargo test
 cargo test --all-features
 cargo clippy --all-targets --all-features -- -D warnings
-# Comprobar el core de forma independiente, sin compilar los módulos de prueba:
-cargo check -p wx-api --no-default-features
-cargo test -p wx-api --all-features
+# Rustdoc de wx-api con sus guías (dependencia path, ../wx-api):
 cargo doc -p wx-api --all-features --no-deps --open
 ```
 
@@ -369,7 +369,6 @@ Prueba adicional contra PostgreSQL, usando un esquema temporal:
 TEST_DATABASE_URL="$DATABASE_URL" cargo test postgres_cursor -- --ignored
 TEST_DATABASE_URL="$DATABASE_URL" cargo test postgres_products -- --ignored
 TEST_DATABASE_URL="$DATABASE_URL" cargo test postgres_list_query_plans -- --ignored
-TEST_DATABASE_URL="$DATABASE_URL" cargo test -p wx-api --all-features postgres_transaction -- --ignored
 # Requiere pg-schema-diff y cornucopia (o PG_SCHEMA_DIFF / CORNUCOPIA con su ruta):
 TEST_DATABASE_URL="$DATABASE_URL" cargo test --test schema_tooling -- --ignored
 ```

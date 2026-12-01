@@ -1,6 +1,6 @@
 # Paginación de usuarios y productos
 
-El contrato del motor, los tokens HMAC, los límites y la integración genérica se documentan en la [guía de paginación de wx-api](../../crates/wx-api/docs/pagination.md). La [configuración común](../../crates/wx-api/docs/configuration.md) define `CURSOR_HMAC_KEY`. Estas guías son la fuente canónica y viajan con el crate.
+El contrato del motor, los tokens HMAC, los límites y la integración genérica se documentan en la [guía de paginación de wx-api](../../../wx-api/docs/pagination.md). La [configuración común](../../../wx-api/docs/configuration.md) define `CURSOR_HMAC_KEY`. Estas guías son la fuente canónica y viajan con el crate.
 
 ## Contratos específicos
 
@@ -19,12 +19,12 @@ El propietario de productos forma parte del contexto firmado y de cada consulta 
 
 ## SQL y validación
 
-Las consultas concretas están en `sql/queries/`; se seleccionan mediante enums y matches cerrados, nunca columnas o SQL interpolados desde entrada. Cada consulta `list_*` sigue una de las dos plantillas de la guía, según la tabla [Qué solución usar](../../crates/wx-api/docs/pagination.md#qué-solución-usar):
+Las consultas concretas están en `sql/queries/`; se seleccionan mediante enums y matches cerrados, nunca columnas o SQL interpolados desde entrada. Cada consulta `list_*` sigue una de las dos plantillas de la guía, según la tabla [Qué solución usar](../../../wx-api/docs/pagination.md#qué-solución-usar):
 
 | Recurso | Plantilla | Motivo |
 |---|---|---|
-| Productos | [Planes estables](../../crates/wx-api/docs/pagination.md#sql-con-planes-estables), `strpos` dentro de la CTE | El filtro está acotado al propietario por el índice `(user_id, ...)` |
-| Usuarios | [Búsqueda híbrida](../../crates/wx-api/docs/pagination.md#plantilla-de-búsqueda-híbrida) con `pg_trgm` | Tabla global: un término raro recorrería la tabla entera |
+| Productos | [Planes estables](../../../wx-api/docs/pagination.md#sql-con-planes-estables), `strpos` dentro de la CTE | El filtro está acotado al propietario por el índice `(user_id, ...)` |
+| Usuarios | [Búsqueda híbrida](../../../wx-api/docs/pagination.md#plantilla-de-búsqueda-híbrida) con `pg_trgm` | Tabla global: un término raro recorrería la tabla entera |
 
 El respaldo de usuarios usa `users_search_trgm_idx`, un índice de trigramas sobre `first_name || ' ' || last_name`; la extensión `pg_trgm` se declara en `schema.sql`. El adaptador construye los patrones con `wx_api::database::contains_pattern` y pasa `wx_api::pagination::SEARCH_SCAN_BUDGET`. Cornucopia valida contra el esquema durante la generación; Cargo no comprueba que una base desplegada tenga el esquema actual. No editar el código generado manualmente.
 

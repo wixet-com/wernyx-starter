@@ -1993,29 +1993,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "prueba_axum"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "database",
- "deadpool-postgres",
- "proc-macro2",
- "quote",
- "schemars",
- "serde",
- "serde_json",
- "syn 2.0.119",
- "tokio",
- "tokio-postgres",
- "tower",
- "utoipa",
- "uuid",
- "validator",
- "wx-api",
-]
-
-[[package]]
 name = "query_map"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3668,6 +3645,29 @@ dependencies = [
  "uuid",
  "validator",
  "webpki-roots",
+]
+
+[[package]]
+name = "wx-api-example"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "database",
+ "deadpool-postgres",
+ "proc-macro2",
+ "quote",
+ "schemars",
+ "serde",
+ "serde_json",
+ "syn 2.0.119",
+ "tokio",
+ "tokio-postgres",
+ "tower",
+ "utoipa",
+ "uuid",
+ "validator",
+ "wx-api",
 ]
 
 [[package]]

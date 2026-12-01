@@ -1,6 +1,6 @@
 # Rutas anidadas de esta aplicación
 
-La política genérica de diseño y ubicación de recursos está en la sección de recursos anidados de la [guía de estructura de wx-api](../../crates/wx-api/docs/application-structure.md#recursos-anidados). Usar esa guía como fuente canónica; esta nota describe el ejemplo concreto del backend.
+La política genérica de diseño y ubicación de recursos está en la sección de recursos anidados de la [guía de estructura de wx-api](../../../wx-api/docs/application-structure.md#recursos-anidados). Usar esa guía como fuente canónica; esta nota describe el ejemplo concreto del backend.
 
 ## Alias de productos propios
 

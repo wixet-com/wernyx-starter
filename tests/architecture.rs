@@ -20,11 +20,11 @@ use syn::{
 };
 
 const STRUCTURE_GUIDE: &str =
-    "wx_api::guides::application_structure (crates/wx-api/docs/application-structure.md)";
-const ERRORS_GUIDE: &str = "wx_api::guides::errors (crates/wx-api/docs/errors.md)";
-const METRICS_GUIDE: &str = "wx_api::guides::metrics (crates/wx-api/docs/metrics.md)";
+    "wx_api::guides::application_structure (../wx-api/docs/application-structure.md)";
+const ERRORS_GUIDE: &str = "wx_api::guides::errors (../wx-api/docs/errors.md)";
+const METRICS_GUIDE: &str = "wx_api::guides::metrics (../wx-api/docs/metrics.md)";
 const SCHEMA_GUIDE: &str = "docs/ai/database-schema.md";
-const PAGINATION_GUIDE: &str = "wx_api::guides::pagination (crates/wx-api/docs/pagination.md)";
+const PAGINATION_GUIDE: &str = "wx_api::guides::pagination (../wx-api/docs/pagination.md)";
 
 // ---------------------------------------------------------------------------------------------
 // Estructura de módulos
@@ -140,19 +140,7 @@ fn removed_layouts_do_not_come_back() {
             violations.push(
                 dir,
                 "existe".to_owned(),
-                "la infraestructura común vive en crates/wx-api; no mantener alias shared/api_core",
-                STRUCTURE_GUIDE,
-            );
-        }
-    }
-    let manifest = read(&root().join("crates/wx-api/Cargo.toml"));
-    for line in section(&manifest, "dependencies") {
-        let name = line.split(['=', ' ', '.']).next().unwrap_or_default();
-        if matches!(name, "database" | "prueba_axum") {
-            violations.push(
-                "crates/wx-api/Cargo.toml",
-                format!("depende de `{name}`"),
-                "wx-api no depende del binario, de sus módulos ni del crate generado",
+                "la infraestructura común vive en wx-api; no mantener alias shared/api_core",
                 STRUCTURE_GUIDE,
             );
         }
@@ -164,12 +152,23 @@ fn removed_layouts_do_not_come_back() {
 // Dependencias de la API pública de wx-api
 // ---------------------------------------------------------------------------------------------
 
-const DEPENDENCIES_GUIDE: &str = "wx_api::guides::application_structure (crates/wx-api/docs/application-structure.md), «Dependencias de la API pública»";
+const DEPENDENCIES_GUIDE: &str = "wx_api::guides::application_structure (../wx-api/docs/application-structure.md), «Dependencias de la API pública»";
 
-/// Crates que `wx_api` reexporta (`pub use <crate>;` en `crates/wx-api/src/lib.rs`) porque sus
+/// Carpeta de wx-api según la dependencia `path` de `Cargo.toml` (`../wx-api`).
+fn wx_api_dir() -> PathBuf {
+    let manifest = read(&root().join("Cargo.toml"));
+    let path = section(&manifest, "dependencies")
+        .find(|line| line.split(['=', ' ', '.']).next() == Some("wx-api"))
+        .and_then(|line| line.split("path = \"").nth(1))
+        .and_then(|rest| rest.split('"').next())
+        .expect("Cargo.toml debe declarar `wx-api = { path = \"…\" }` en [dependencies]");
+    root().join(path)
+}
+
+/// Crates que `wx_api` reexporta (`pub use <crate>;` en `src/lib.rs` de wx-api) porque sus
 /// tipos aparecen en su API pública.
 fn reexported_crates() -> Vec<String> {
-    parse(&root().join("crates/wx-api/src/lib.rs"))
+    parse(&wx_api_dir().join("src/lib.rs"))
         .items
         .into_iter()
         .filter_map(|item| match item {
@@ -207,7 +206,7 @@ fn public_api_dependencies_have_the_version_of_wx_api() {
     ] {
         assert!(
             reexported.iter().any(|name| name == expected),
-            "wx_api debe reexportar `{expected}`: la prueba no puede leer crates/wx-api/src/lib.rs"
+            "wx_api debe reexportar `{expected}`: la prueba no puede leer src/lib.rs de wx-api (../wx-api)"
         );
     }
 
@@ -225,7 +224,7 @@ fn public_api_dependencies_have_the_version_of_wx_api() {
             violations.push(
                 "Cargo.lock",
                 format!("tiene {} versiones de `{package}`: {}", versions.len(), versions.join(", ")),
-                "los tipos de dos versiones no son compatibles: alinear la dependencia directa con la versión de crates/wx-api/Cargo.toml",
+                "los tipos de dos versiones no son compatibles: alinear la dependencia directa con la versión del Cargo.toml de wx-api",
                 DEPENDENCIES_GUIDE,
             );
         }
@@ -350,7 +349,7 @@ const LAYER_RULES: &[LayerRule] = &[
 ];
 
 const COMPONENTS_GUIDE: &str =
-    "wx_api::guides::components (crates/wx-api/docs/components.md), «Configuración desde código»";
+    "wx_api::guides::components (../wx-api/docs/components.md), «Configuración desde código»";
 
 /// Funciones que cambiarían la configuración o el subscriber por detrás de `wx_api::run`.
 const FORBIDDEN_CONFIGURATION_CALLS: &[(&str, &str)] = &[
@@ -371,27 +370,21 @@ const FORBIDDEN_CONFIGURATION_CALLS: &[(&str, &str)] = &[
 #[test]
 fn configuration_is_passed_to_wx_api_not_patched_around_it() {
     let mut violations = Violations::default();
-    for dir in ["src", "crates/wx-api/src"] {
-        for file in production_files(&root().join(dir)) {
-            let ast = parse(&file);
-            let refs = References::of(&ast);
-            for (function, rule) in FORBIDDEN_CONFIGURATION_CALLS {
-                // El core instala su propio subscriber en observability.rs.
-                if *function == "set_global_default" && dir != "src" {
-                    continue;
-                }
-                if refs
-                    .paths
-                    .iter()
-                    .any(|path| path.last().is_some_and(|segment| segment == function))
-                {
-                    violations.push(
-                        &rel(&file),
-                        format!("usa {function}"),
-                        rule,
-                        COMPONENTS_GUIDE,
-                    );
-                }
+    for file in production_files(&root().join("src")) {
+        let ast = parse(&file);
+        let refs = References::of(&ast);
+        for (function, rule) in FORBIDDEN_CONFIGURATION_CALLS {
+            if refs
+                .paths
+                .iter()
+                .any(|path| path.last().is_some_and(|segment| segment == function))
+            {
+                violations.push(
+                    &rel(&file),
+                    format!("usa {function}"),
+                    rule,
+                    COMPONENTS_GUIDE,
+                );
             }
         }
     }

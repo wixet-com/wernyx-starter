@@ -2,7 +2,7 @@
 
 ## Referencias canónicas del core
 
-Los contratos de identidad, extractores, providers, caché JWKS y seguridad de AWS se documentan en la [guía de autenticación de wx-api](../../crates/wx-api/docs/authentication.md). Las variables y features están en su [guía de configuración](../../crates/wx-api/docs/configuration.md). Ambas viajan con el crate y aparecen en rustdoc; no duplicar aquí sus implementaciones o contratos genéricos.
+Los contratos de identidad, extractores, providers, caché JWKS y seguridad de AWS se documentan en la [guía de autenticación de wx-api](../../../wx-api/docs/authentication.md). Las variables y features están en su [guía de configuración](../../../wx-api/docs/configuration.md). Ambas viajan con el crate y aparecen en rustdoc; no duplicar aquí sus implementaciones o contratos genéricos.
 
 Esta nota describe exclusivamente el resolver y las rutas de este backend.
 
@@ -20,7 +20,7 @@ Los handlers convierten identidad/DTO en datos del caso de uso; no pasan `Curren
 
 ## MCP
 
-`main` declara `.mcp()` después de `.auth()` y `build_app` pasa a `resources.mcp(...)` el mismo `PostgresUserRepository` como resolver, con las tools de `users::mcp::tools`. El servidor se monta con `Application::with_mcp`. Toda la autorización (reto OAuth, audiencia `MCP_RESOURCE_URL`, scope `mcp:read`, `Host`/`Origin`, usuario local) la hace `wx_api`; ver [`wx_api::guides::mcp`](../../crates/wx-api/docs/mcp.md).
+`main` declara `.mcp()` después de `.auth()` y `build_app` pasa a `resources.mcp(...)` el mismo `PostgresUserRepository` como resolver, con las tools de `users::mcp::tools`. El servidor se monta con `Application::with_mcp`. Toda la autorización (reto OAuth, audiencia `MCP_RESOURCE_URL`, scope `mcp:read`, `Host`/`Origin`, usuario local) la hace `wx_api`; ver [`wx_api::guides::mcp`](../../../wx-api/docs/mcp.md).
 
 - Tool `whoami` (`users/features/whoami.rs`): llama a `UseCases::me` con el usuario del token, como `GET /me`. Sin argumentos.
 - Fase 2 prevista: `search_products` y `get_product`, limitadas al propietario con el mismo SQL que la API.

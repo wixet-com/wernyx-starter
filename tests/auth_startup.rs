@@ -2,7 +2,7 @@
 use std::process::Command;
 
 fn command() -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_prueba_axum"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_wx-api-example"));
     command
         .env_clear()
         .env(
