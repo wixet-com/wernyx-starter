@@ -9,24 +9,24 @@ use wx_api::{
     components::{Auth, Cursors, Database, Mcp, Resources},
 };
 
-/// Componentes que declara `main`: la firma de `build_app` debe coincidir.
+/// Components declared by `main`: the signature of `build_app` must match.
 pub type AppResources = Resources<Database, Cursors, Auth, Mcp>;
 
 pub async fn build_app(resources: AppResources) -> anyhow::Result<Application> {
     let pool = resources.pool();
     let signer = resources.cursor_signer();
-    // `run` ya instaló el proveedor de métricas: los instrumentos se crean aquí, una vez.
+    // `run` has already installed the metrics provider: instruments are created here, once.
     let user_metrics = UserMetrics::new(&wx_api::metrics::meter("users"));
     let user_repository = PostgresUserRepository::new(pool.clone(), user_metrics);
     let auth = resources.auth_service(user_repository.clone()).await?;
-    // MCP usa el mismo resolver: el `sub` del token es el mismo usuario local que en la API.
+    // MCP uses the same resolver: the token's `sub` is the same local user as in the API.
     let tools = users::mcp::tools(user_repository.clone(), signer.clone());
     let mcp = resources
         .mcp(user_repository.clone(), tools)
         .await?
         .named(env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
     let product_repository = PostgresProductRepository::new(pool);
-    // `account` coordina los otros dos módulos a través de sus interfaces públicas.
+    // `account` coordinates the other two modules through their public interfaces.
     let (account_router, account_api) = account::router::router(
         users::api::service(user_repository.clone(), signer.clone()),
         products::api::service(product_repository.clone(), signer.clone()),

@@ -16,15 +16,15 @@ pub struct UserRecord {
     pub last_name: String,
 }
 
-/// Datos ya normalizados y validados en la etapa de entrada.
+/// Data already normalized and validated at the input stage.
 #[derive(Debug)]
 pub struct NewUser {
     pub first_name: String,
     pub last_name: String,
 }
 
-/// Usuario local hidratado. Independiente de claims, JWT y de las ACL de negocio. Es también
-/// la salida de `/me` y de la tool MCP `whoami`.
+/// Hydrated local user. Independent of claims, JWT, and business ACLs. Also the output of
+/// `/me` and of the MCP tool `whoami`.
 #[derive(Debug, Clone, Serialize, ToSchema, JsonSchema)]
 pub struct AppUser {
     pub id: Uuid,

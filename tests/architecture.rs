@@ -1,12 +1,12 @@
-//! Reglas de `AGENTS.md` comprobadas automáticamente.
+//! `AGENTS.md` rules checked automatically.
 //!
-//! Cada regla que verifica una máquina deja de depender de que el agente la recuerde. Los
-//! mensajes de error dicen qué regla se incumple y dónde está documentada, para que quien la
-//! rompa sepa cómo corregirla sin buscar. Solo se comprueban reglas mecánicas y sin falsos
-//! positivos; el resto sigue en `AGENTS.md` y en las guías.
+//! A rule checked by a machine no longer depends on the agent remembering it. Error messages
+//! state which rule is broken and where it is documented, so whoever breaks it knows how to fix
+//! it without searching. Only mechanical rules without false positives are checked; the rest
+//! stays in `AGENTS.md` and the guides.
 //!
-//! Se ignoran los módulos `#[cfg(test)]` y los archivos `tests.rs` / `*_tests.rs`: las pruebas
-//! usan Axum, repositorios falsos y SQL directo a propósito.
+//! `#[cfg(test)]` modules and `tests.rs` / `*_tests.rs` files are ignored: tests deliberately
+//! use Axum, fake repositories, and direct SQL.
 
 use std::{
     fs,
@@ -27,10 +27,10 @@ const SCHEMA_GUIDE: &str = "docs/ai/database-schema.md";
 const PAGINATION_GUIDE: &str = "wx_api::guides::pagination (../wx-api/docs/pagination.md)";
 
 // ---------------------------------------------------------------------------------------------
-// Estructura de módulos
+// Module structure
 // ---------------------------------------------------------------------------------------------
 
-/// Archivos que todo módulo de entidad de `src/modules/<recurso>/` debe tener.
+/// Files every entity module in `src/modules/<resource>/` must have.
 const REQUIRED_MODULE_FILES: &[&str] = &[
     "mod.rs",
     "router.rs",
@@ -44,8 +44,8 @@ const REQUIRED_MODULE_FILES: &[&str] = &[
     "features/mod.rs",
 ];
 
-/// Archivos de un módulo de proceso: coordina otros módulos por su `api.rs`, sin tablas.
-/// Se reconoce porque no tiene `infrastructure/`.
+/// Files of a process module: it coordinates other modules through their `api.rs`, without
+/// tables. It is recognized by having no `infrastructure/`.
 const REQUIRED_PROCESS_FILES: &[&str] = &[
     "mod.rs",
     "router.rs",
@@ -54,16 +54,16 @@ const REQUIRED_PROCESS_FILES: &[&str] = &[
     "features/mod.rs",
 ];
 
-/// Lo que un módulo de proceso no puede tener: no posee tablas ni persistencia propia.
+/// What a process module may not have: it owns no tables or persistence of its own.
 const FORBIDDEN_PROCESS_FILES: &[&str] = &["domain/repository.rs", "domain/repository"];
 
-/// Entradas permitidas en la raíz de un módulo.
+/// Entries allowed in a module's root.
 const ALLOWED_MODULE_ENTRIES: &[&str] = &[
     "mod.rs",
     "router.rs",
-    // Opcional: interfaz pública para otros módulos («Entre módulos»).
+    // Optional: public interface for other modules («Between modules»).
     "api.rs",
-    // Opcional: compone las tools MCP de `features/`, como `router.rs` los handlers.
+    // Optional: composes the MCP tools in `features/`, as `router.rs` does with handlers.
     "mcp.rs",
     "tests.rs",
     "domain",
@@ -80,17 +80,22 @@ fn modules_follow_the_standard_structure() {
         let (required, rule) = if is_process_module(&module) {
             (
                 REQUIRED_PROCESS_FILES,
-                "un módulo de proceso (sin infrastructure/) tiene application/, features/ y router.rs",
+                "a process module (without infrastructure/) has application/, features/, and router.rs",
             )
         } else {
             (
                 REQUIRED_MODULE_FILES,
-                "cada módulo tiene domain/, application/, infrastructure/, features/ y router.rs",
+                "every module has domain/, application/, infrastructure/, features/, and router.rs",
             )
         };
         for required in required {
             if !module.join(required).is_file() {
-                violations.push(&name, format!("falta `{required}`"), rule, STRUCTURE_GUIDE);
+                violations.push(
+                    &name,
+                    format!("missing `{required}`"),
+                    rule,
+                    STRUCTURE_GUIDE,
+                );
             }
         }
         if is_process_module(&module) {
@@ -98,8 +103,8 @@ fn modules_follow_the_standard_structure() {
                 if module.join(forbidden).exists() {
                     violations.push(
                         &name,
-                        format!("módulo de proceso con `{forbidden}`"),
-                        "un módulo de proceso no tiene tablas ni repositorio: usa las interfaces api.rs de los módulos que coordina",
+                        format!("process module with `{forbidden}`"),
+                        "a process module has no tables or repository: it uses the api.rs interfaces of the modules it coordinates",
                         CROSS_MODULE_GUIDE,
                     );
                 }
@@ -110,8 +115,8 @@ fn modules_follow_the_standard_structure() {
             if !ALLOWED_MODULE_ENTRIES.contains(&file_name.as_str()) {
                 violations.push(
                     &rel(&entry),
-                    "entrada no prevista en la raíz del módulo".to_owned(),
-                    "el código va dentro de su capa; dividir archivos dentro de la capa, sin capas nuevas",
+                    "unexpected entry in the module root".to_owned(),
+                    "code goes inside its layer; split files within the layer, without new layers",
                     STRUCTURE_GUIDE,
                 );
             }
@@ -120,13 +125,13 @@ fn modules_follow_the_standard_structure() {
         if use_cases.is_file() && !defines_struct(&parse(&use_cases), "UseCases") {
             violations.push(
                 &rel(&use_cases),
-                "no define `struct UseCases`".to_owned(),
-                "las operaciones son métodos de `UseCases` en application/use_cases.rs",
+                "does not define `struct UseCases`".to_owned(),
+                "operations are `UseCases` methods in application/use_cases.rs",
                 STRUCTURE_GUIDE,
             );
         }
     }
-    violations.assert_none("estructura de módulos");
+    violations.assert_none("module structure");
 }
 
 #[test]
@@ -153,8 +158,8 @@ fn layer_mod_files_only_declare_modules() {
                 if !allowed {
                     violations.push(
                         &rel(&file),
-                        "contiene código además de declaraciones `mod` y `use`".to_owned(),
-                        "los mod.rs de módulo y de capa solo declaran y reexportan",
+                        "contains code besides `mod` and `use` declarations".to_owned(),
+                        "module and layer mod.rs files only declare and reexport",
                         STRUCTURE_GUIDE,
                     );
                     break;
@@ -162,7 +167,7 @@ fn layer_mod_files_only_declare_modules() {
             }
         }
     }
-    violations.assert_none("mod.rs declarativos");
+    violations.assert_none("declarative mod.rs");
 }
 
 #[test]
@@ -172,34 +177,34 @@ fn removed_layouts_do_not_come_back() {
         if root().join(dir).exists() {
             violations.push(
                 dir,
-                "existe".to_owned(),
-                "la infraestructura común vive en wx-api; no mantener alias shared/api_core",
+                "exists".to_owned(),
+                "shared infrastructure lives in wx-api; do not keep shared/api_core aliases",
                 STRUCTURE_GUIDE,
             );
         }
     }
-    violations.assert_none("límites del core");
+    violations.assert_none("core boundaries");
 }
 
 // ---------------------------------------------------------------------------------------------
-// Dependencias de la API pública de wx-api
+// Public API dependencies of wx-api
 // ---------------------------------------------------------------------------------------------
 
-const DEPENDENCIES_GUIDE: &str = "wx_api::guides::application_structure (../wx-api/docs/application-structure.md), «Dependencias de la API pública»";
+const DEPENDENCIES_GUIDE: &str = "wx_api::guides::application_structure (../wx-api/docs/application-structure.md), «Public API dependencies»";
 
-/// Carpeta de wx-api según la dependencia `path` de `Cargo.toml` (`../wx-api`).
+/// wx-api directory, from the `path` dependency in `Cargo.toml` (`../wx-api`).
 fn wx_api_dir() -> PathBuf {
     let manifest = read(&root().join("Cargo.toml"));
     let path = section(&manifest, "dependencies")
         .find(|line| line.split(['=', ' ', '.']).next() == Some("wx-api"))
         .and_then(|line| line.split("path = \"").nth(1))
         .and_then(|rest| rest.split('"').next())
-        .expect("Cargo.toml debe declarar `wx-api = { path = \"…\" }` en [dependencies]");
+        .expect("Cargo.toml must declare `wx-api = { path = \"…\" }` in [dependencies]");
     root().join(path)
 }
 
-/// Crates que `wx_api` reexporta (`pub use <crate>;` en `src/lib.rs` de wx-api) porque sus
-/// tipos aparecen en su API pública.
+/// Crates that `wx_api` reexports (`pub use <crate>;` in wx-api's `src/lib.rs`) because their
+/// types appear in its public API.
 fn reexported_crates() -> Vec<String> {
     parse(&wx_api_dir().join("src/lib.rs"))
         .items
@@ -214,8 +219,8 @@ fn reexported_crates() -> Vec<String> {
         .collect()
 }
 
-/// `wx_api::axum::Router` es `axum::Router`: las reglas que prohíben un crate se aplican también
-/// a su reexportación.
+/// `wx_api::axum::Router` is `axum::Router`: rules that forbid a crate also apply to its
+/// reexport.
 fn canonical(path: &[String], reexported: &[String]) -> String {
     match path {
         [first, second, ..] if first == "wx_api" && reexported.contains(second) => {
@@ -239,7 +244,7 @@ fn public_api_dependencies_have_the_version_of_wx_api() {
     ] {
         assert!(
             reexported.iter().any(|name| name == expected),
-            "wx_api debe reexportar `{expected}`: la prueba no puede leer src/lib.rs de wx-api (../wx-api)"
+            "wx_api must reexport `{expected}`: the test cannot read wx-api's src/lib.rs (../wx-api)"
         );
     }
 
@@ -256,8 +261,8 @@ fn public_api_dependencies_have_the_version_of_wx_api() {
         if versions.len() > 1 {
             violations.push(
                 "Cargo.lock",
-                format!("tiene {} versiones de `{package}`: {}", versions.len(), versions.join(", ")),
-                "los tipos de dos versiones no son compatibles: alinear la dependencia directa con la versión del Cargo.toml de wx-api",
+                format!("has {} versions of `{package}`: {}", versions.len(), versions.join(", ")),
+                "types from two versions are not compatible: align the direct dependency with the version in wx-api's Cargo.toml",
                 DEPENDENCIES_GUIDE,
             );
         }
@@ -270,26 +275,26 @@ fn public_api_dependencies_have_the_version_of_wx_api() {
         {
             violations.push(
                 "Cargo.toml",
-                format!("declara axum en [{section_name}]"),
-                "usar wx_api::axum: la aplicación no necesita derives de Axum",
+                format!("declares axum in [{section_name}]"),
+                "use wx_api::axum: the application does not need Axum derives",
                 DEPENDENCIES_GUIDE,
             );
         }
     }
-    violations.assert_none("dependencias de la API pública");
+    violations.assert_none("public API dependencies");
 }
 
 // ---------------------------------------------------------------------------------------------
-// Dependencias entre capas
+// Dependencies between layers
 // ---------------------------------------------------------------------------------------------
 
 struct LayerRule {
     layer: &'static str,
-    /// Rutas externas prohibidas (prefijo `a::b`).
+    /// Forbidden external paths (`a::b` prefix).
     external: &'static [&'static str],
-    /// Capas del propio crate prohibidas en rutas `crate::`, `super::` o `self::`.
+    /// Forbidden layers of this crate in `crate::`, `super::`, or `self::` paths.
     internal: &'static [&'static str],
-    /// Identificadores prohibidos en cualquier ruta o macro.
+    /// Forbidden identifiers in any path or macro.
     idents: &'static [&'static str],
     rule: &'static str,
 }
@@ -319,7 +324,7 @@ const LAYER_RULES: &[LayerRule] = &[
             "Pool",
             "Transaction",
         ],
-        rule: "domain/ contiene modelos y puertos sin HTTP, PostgreSQL, Cornucopia ni ApplicationError",
+        rule: "domain/ contains models and ports without HTTP, PostgreSQL, Cornucopia, or ApplicationError",
     },
     LayerRule {
         layer: "application",
@@ -345,7 +350,7 @@ const LAYER_RULES: &[LayerRule] = &[
             "Pool",
             "Transaction",
         ],
-        rule: "el caso de uso no usa Axum, MCP, CurrentUser, ApiError ni códigos HTTP, ni abre o recibe transacciones; recibe entrada validada",
+        rule: "use cases do not use Axum, MCP, CurrentUser, ApiError, or HTTP status codes, and do not open or receive transactions; they receive validated input",
     },
     LayerRule {
         layer: "infrastructure",
@@ -365,7 +370,7 @@ const LAYER_RULES: &[LayerRule] = &[
             "OptionalUser",
             "StatusCode",
         ],
-        rule: "el adaptador devuelve enums de resultado del dominio; no conoce HTTP ni ApplicationError",
+        rule: "the adapter returns domain outcome enums; it knows nothing of HTTP or ApplicationError",
     },
     LayerRule {
         layer: "features",
@@ -377,21 +382,21 @@ const LAYER_RULES: &[LayerRule] = &[
         ],
         internal: &["infrastructure"],
         idents: &["Pool", "Transaction"],
-        rule: "handler → caso de uso → repositorio; el handler no toca persistencia",
+        rule: "handler → use case → repository; the handler does not touch persistence",
     },
 ];
 
 // ---------------------------------------------------------------------------------------------
-// Entre módulos
+// Between modules
 // ---------------------------------------------------------------------------------------------
 
-const CROSS_MODULE_GUIDE: &str = "wx_api::guides::application_structure (../wx-api/docs/application-structure.md), «Entre módulos»";
+const CROSS_MODULE_GUIDE: &str = "wx_api::guides::application_structure (../wx-api/docs/application-structure.md), «Between modules»";
 
-/// Ruta de módulo de un archivo de `src/` (`src/modules/users/mod.rs` → `modules::users`).
+/// Module path of a file in `src/` (`src/modules/users/mod.rs` → `modules::users`).
 fn module_path_of(file: &Path) -> Vec<String> {
     let relative = file
         .strip_prefix(root().join("src"))
-        .expect("archivo fuera de src/");
+        .expect("file outside src/");
     let mut segments: Vec<String> = relative
         .with_extension("")
         .components()
@@ -403,8 +408,8 @@ fn module_path_of(file: &Path) -> Vec<String> {
     segments
 }
 
-/// Ruta absoluta dentro del crate de una ruta `crate::`, `self::` o `super::`; `None` para
-/// rutas externas o sin prefijo.
+/// Absolute in-crate path of a `crate::`, `self::`, or `super::` path; `None` for external or
+/// unprefixed paths.
 fn resolve_in_crate(module: &[String], path: &[String]) -> Option<Vec<String>> {
     match path.first().map(String::as_str) {
         Some("crate") => Some(path[1..].to_vec()),
@@ -421,11 +426,11 @@ fn resolve_in_crate(module: &[String], path: &[String]) -> Option<Vec<String>> {
     }
 }
 
-/// Arista `(módulo, módulo que usa)` o `(archivo, ruta)`.
+/// Edge `(module, module it uses)` or `(file, path)`.
 type Pair = (String, String);
 
-/// Módulos de `src/modules` que cada módulo usa, según sus rutas `crate::`/`super::`.
-/// Devuelve también las rutas que no pasan por `api`.
+/// Modules of `src/modules` that each module uses, according to its `crate::`/`super::` paths.
+/// Also returns the paths that do not go through `api`.
 fn cross_module_references() -> (Vec<Pair>, Vec<Pair>) {
     let mut edges = Vec::new();
     let mut outside_api = Vec::new();
@@ -461,12 +466,12 @@ fn modules_only_use_the_public_api_of_others() {
     for (file, path) in cross_module_references().1 {
         violations.push(
             &file,
-            format!("usa {path}"),
-            "un módulo solo importa de otro lo que este publica en su api.rs; nunca sus UseCases, repositorio, modelos de dominio, features ni router",
+            format!("uses {path}"),
+            "a module imports from another only what it publishes in its api.rs; never its UseCases, repository, domain models, features, or router",
             CROSS_MODULE_GUIDE,
         );
     }
-    violations.assert_none("dependencias entre módulos");
+    violations.assert_none("dependencies between modules");
 }
 
 #[test]
@@ -476,15 +481,15 @@ fn module_dependencies_have_no_cycles() {
     if let Some(cycle) = find_cycle(&edges) {
         violations.push(
             "src/modules",
-            format!("ciclo de dependencias: {}", cycle.join(" → ")),
-            "el grafo entre módulos es acíclico: la operación que une a dos módulos que se necesitan pertenece a un módulo de proceso",
+            format!("dependency cycle: {}", cycle.join(" → ")),
+            "the module graph is acyclic: an operation joining two modules that need each other belongs in a process module",
             CROSS_MODULE_GUIDE,
         );
     }
-    violations.assert_none("ciclos entre módulos");
+    violations.assert_none("cycles between modules");
 }
 
-/// Primer ciclo del grafo dirigido, cerrado en su nodo inicial (`a → b → a`).
+/// First cycle of the directed graph, closed on its start node (`a → b → a`).
 fn find_cycle(edges: &[(String, String)]) -> Option<Vec<String>> {
     fn visit(
         node: &str,
@@ -558,21 +563,21 @@ fn cross_module_paths_are_resolved() {
 }
 
 const COMPONENTS_GUIDE: &str =
-    "wx_api::guides::components (../wx-api/docs/components.md), «Configuración desde código»";
+    "wx_api::guides::components (../wx-api/docs/components.md), «Configuration from code»";
 
-/// Funciones que cambiarían la configuración o el subscriber por detrás de `wx_api::run`.
+/// Functions that would change configuration or the subscriber behind `wx_api::run`'s back.
 const FORBIDDEN_CONFIGURATION_CALLS: &[(&str, &str)] = &[
     (
         "set_var",
-        "configurar desde código con Components::database_with / cursors_with; set_var es unsafe en Rust 2024 y no es seguro con hilos de Tokio",
+        "configure from code with Components::database_with / cursors_with; set_var is unsafe in Rust 2024 and not safe with Tokio threads",
     ),
     (
         "remove_var",
-        "configurar desde código con Components::database_with / cursors_with; remove_var es unsafe en Rust 2024 y no es seguro con hilos de Tokio",
+        "configure from code with Components::database_with / cursors_with; remove_var is unsafe in Rust 2024 and not safe with Tokio threads",
     ),
     (
         "set_global_default",
-        "añadir capas con Components::tracing_layer: otro subscriber global sustituye los logs del core",
+        "add layers with Components::tracing_layer: another global subscriber replaces the core's logs",
     ),
 ];
 
@@ -590,14 +595,14 @@ fn configuration_is_passed_to_wx_api_not_patched_around_it() {
             {
                 violations.push(
                     &rel(&file),
-                    format!("usa {function}"),
+                    format!("uses {function}"),
                     rule,
                     COMPONENTS_GUIDE,
                 );
             }
         }
     }
-    violations.assert_none("configuración de los componentes");
+    violations.assert_none("component configuration");
 }
 
 #[test]
@@ -630,7 +635,7 @@ fn layers_only_depend_on_what_they_may() {
                     if let Some(found) = external.or(internal).or(ident) {
                         violations.push(
                             &rel(&file),
-                            format!("usa `{joined}` (`{found}`)"),
+                            format!("uses `{joined}` (`{found}`)"),
                             rule.rule,
                             STRUCTURE_GUIDE,
                         );
@@ -640,7 +645,7 @@ fn layers_only_depend_on_what_they_may() {
                     if rule.idents.contains(&ident.as_str()) {
                         violations.push(
                             &rel(&file),
-                            format!("usa `{ident}` dentro de una macro"),
+                            format!("uses `{ident}` inside a macro"),
                             rule.rule,
                             STRUCTURE_GUIDE,
                         );
@@ -649,11 +654,11 @@ fn layers_only_depend_on_what_they_may() {
             }
         }
     }
-    violations.assert_none("dependencias entre capas");
+    violations.assert_none("dependencies between layers");
 }
 
 // ---------------------------------------------------------------------------------------------
-// Errores de negocio
+// Business errors
 // ---------------------------------------------------------------------------------------------
 
 #[test]
@@ -671,8 +676,8 @@ fn conflicts_use_stable_documented_codes() {
                 let (Some(code), true) = (&conflict.code, conflict.message_is_literal) else {
                     violations.push(
                         &rel(&file),
-                        "`Conflict` sin `code` literal y `message` fijo (literal o const)".to_owned(),
-                        "code y message son textos fijos: nunca incluyen valores recibidos ni datos de filas",
+                        "`Conflict` without a literal `code` and a fixed `message` (literal or const)".to_owned(),
+                        "code and message are fixed text: they never include received values or row data",
                         ERRORS_GUIDE,
                     );
                     continue;
@@ -680,8 +685,8 @@ fn conflicts_use_stable_documented_codes() {
                 if !is_snake_case(code) {
                     violations.push(
                         &rel(&file),
-                        format!("el código `{code}` no está en snake_case"),
-                        "Conflict.code es estable y snake_case",
+                        format!("code `{code}` is not snake_case"),
+                        "Conflict.code is stable and snake_case",
                         ERRORS_GUIDE,
                     );
                 }
@@ -691,19 +696,19 @@ fn conflicts_use_stable_documented_codes() {
                 if !documented {
                     violations.push(
                         &rel(&file),
-                        format!("el código `{code}` no aparece en una respuesta `status = 409` de OpenAPI en features/"),
-                        "documentar cada code en la respuesta 409 del handler",
+                        format!("code `{code}` does not appear in an OpenAPI `status = 409` response in features/"),
+                        "document each code in the handler's 409 response",
                         ERRORS_GUIDE,
                     );
                 }
             }
         }
     }
-    violations.assert_none("errores de negocio");
+    violations.assert_none("business errors");
 }
 
 // ---------------------------------------------------------------------------------------------
-// Métricas
+// Metrics
 // ---------------------------------------------------------------------------------------------
 
 #[test]
@@ -714,8 +719,8 @@ fn metrics_follow_the_fixed_structure() {
         if section(&manifest, section_name).any(|line| line.starts_with("opentelemetry")) {
             violations.push(
                 "Cargo.toml",
-                format!("declara opentelemetry en [{section_name}]"),
-                "usar wx_api::opentelemetry, nunca otra versión de la API: las métricas se perderían sin error",
+                format!("declares opentelemetry in [{section_name}]"),
+                "use wx_api::opentelemetry, never another API version: metrics would be lost without an error",
                 METRICS_GUIDE,
             );
         }
@@ -732,8 +737,8 @@ fn metrics_follow_the_fixed_structure() {
         {
             violations.push(
                 &relative,
-                "importa `opentelemetry` directamente".to_owned(),
-                "usar wx_api::opentelemetry",
+                "imports `opentelemetry` directly".to_owned(),
+                "use wx_api::opentelemetry",
                 METRICS_GUIDE,
             );
         }
@@ -748,8 +753,8 @@ fn metrics_follow_the_fixed_structure() {
             if in_metrics_file && !allowed_place {
                 violations.push(
                     &relative,
-                    "metrics.rs fuera de application/ o infrastructure/".to_owned(),
-                    "<Módulo>Metrics vive en application/metrics.rs (o infrastructure/metrics.rs si no hay caso de uso)",
+                    "metrics.rs outside application/ or infrastructure/".to_owned(),
+                    "<Module>Metrics lives in application/metrics.rs (or infrastructure/metrics.rs when there is no use case)",
                     METRICS_GUIDE,
                 );
             }
@@ -760,8 +765,8 @@ fn metrics_follow_the_fixed_structure() {
             if uses_otel && !in_metrics_file {
                 violations.push(
                     &relative,
-                    "usa OpenTelemetry fuera de metrics.rs".to_owned(),
-                    "los instrumentos se crean en <Módulo>Metrics; el resto del módulo llama a sus métodos",
+                    "uses OpenTelemetry outside metrics.rs".to_owned(),
+                    "instruments are created in <Module>Metrics; the rest of the module calls its methods",
                     METRICS_GUIDE,
                 );
             }
@@ -771,17 +776,17 @@ fn metrics_follow_the_fixed_structure() {
         if finder.found {
             violations.push(
                 &relative,
-                "registra métricas dentro de `transaction`".to_owned(),
-                "el cuerpo de una transacción puede repetirse: registrar después de que el repositorio confirme",
+                "records metrics inside `transaction`".to_owned(),
+                "a transaction body may be retried: record after the repository confirms the result",
                 METRICS_GUIDE,
             );
         }
     }
-    violations.assert_none("métricas");
+    violations.assert_none("metrics");
 }
 
 // ---------------------------------------------------------------------------------------------
-// Esquema y SQL
+// Schema and SQL
 // ---------------------------------------------------------------------------------------------
 
 #[test]
@@ -791,8 +796,8 @@ fn schema_is_declarative_without_migrations() {
         if dir.file_name().is_some_and(|name| name == "migrations") {
             violations.push(
                 &rel(&dir),
-                "carpeta de migraciones".to_owned(),
-                "no hay migraciones: editar sql/schema/schema.sql y aplicar con pg-schema-diff",
+                "migrations directory".to_owned(),
+                "there are no migrations: edit sql/schema/schema.sql and apply with pg-schema-diff",
                 SCHEMA_GUIDE,
             );
         }
@@ -801,13 +806,13 @@ fn schema_is_declarative_without_migrations() {
         if entry.file_name().is_none_or(|name| name != "schema.sql") {
             violations.push(
                 &rel(&entry),
-                "archivo adicional en sql/schema/".to_owned(),
-                "schema.sql es la única fuente del estado deseado",
+                "additional file in sql/schema/".to_owned(),
+                "schema.sql is the sole source of desired state",
                 SCHEMA_GUIDE,
             );
         }
     }
-    violations.assert_none("esquema declarativo");
+    violations.assert_none("declarative schema");
 }
 
 #[test]
@@ -822,8 +827,8 @@ fn schema_follows_identifier_and_constraint_rules() {
         if line.starts_with('\\') {
             violations.push(
                 &at,
-                "metacomando de psql".to_owned(),
-                "DDL plano: las pruebas lo ejecutan con batch_execute",
+                "psql meta-command".to_owned(),
+                "plain DDL: tests run it with batch_execute",
                 SCHEMA_GUIDE,
             );
         }
@@ -838,21 +843,21 @@ fn schema_follows_identifier_and_constraint_rules() {
             if contains_word(&upper, banned) {
                 violations.push(
                     &at,
-                    format!("usa `{banned}`"),
-                    "las claves primarias nuevas son UUID PRIMARY KEY DEFAULT uuidv7()",
+                    format!("uses `{banned}`"),
+                    "new primary keys are UUID PRIMARY KEY DEFAULT uuidv7()",
                     SCHEMA_GUIDE,
                 );
             }
         }
-        // Las claves compuestas de tablas de unión (`PRIMARY KEY (a, b)`) se admiten.
+        // Composite keys of join tables (`PRIMARY KEY (a, b)`) are allowed.
         if upper.contains("PRIMARY KEY")
             && !upper.contains("PRIMARY KEY (")
             && !upper.contains("UUID PRIMARY KEY DEFAULT UUIDV7()")
         {
             violations.push(
                 &at,
-                "clave primaria que no es `UUID PRIMARY KEY DEFAULT uuidv7()`".to_owned(),
-                "PostgreSQL genera los IDs con uuidv7()",
+                "primary key that is not `UUID PRIMARY KEY DEFAULT uuidv7()`".to_owned(),
+                "PostgreSQL generates IDs with uuidv7()",
                 SCHEMA_GUIDE,
             );
         }
@@ -860,8 +865,8 @@ fn schema_follows_identifier_and_constraint_rules() {
         if contains_word(&upper, "REFERENCES") && !names_constraint {
             violations.push(
                 &at,
-                "clave foránea sin nombre explícito".to_owned(),
-                "declarar `CONSTRAINT <nombre> FOREIGN KEY ...`: el adaptador traduce los conflictos por nombre",
+                "foreign key without an explicit name".to_owned(),
+                "declare `CONSTRAINT <name> FOREIGN KEY ...`: the adapter translates conflicts by name",
                 ERRORS_GUIDE,
             );
         }
@@ -871,29 +876,29 @@ fn schema_follows_identifier_and_constraint_rules() {
         {
             violations.push(
                 &at,
-                "restricción UNIQUE sin nombre explícito".to_owned(),
-                "declarar `CONSTRAINT <nombre> UNIQUE (...)`: el adaptador traduce los conflictos por nombre",
+                "UNIQUE constraint without an explicit name".to_owned(),
+                "declare `CONSTRAINT <name> UNIQUE (...)`: the adapter translates conflicts by name",
                 ERRORS_GUIDE,
             );
         }
         if upper.starts_with("CREATE EXTENSION") && !upper.contains("WITH SCHEMA") {
             violations.push(
                 &at,
-                "extensión sin `WITH SCHEMA`".to_owned(),
-                "instalar extensiones con esquema explícito y cualificar sus objetos",
+                "extension without `WITH SCHEMA`".to_owned(),
+                "install extensions with an explicit schema and qualify their objects",
                 SCHEMA_GUIDE,
             );
         }
     }
-    violations.assert_none("reglas del esquema");
+    violations.assert_none("schema rules");
 }
 
-/// Objeto del esquema con su módulo dueño (`-- Módulo: <nombre>` encima del `CREATE`).
+/// Schema object with its owning module (`-- Module: <name>` above the `CREATE`).
 #[derive(Debug, PartialEq)]
 struct OwnedObject {
     name: String,
     owner: Option<String>,
-    /// Las vistas son la interfaz pública SQL de su módulo; las tablas son privadas.
+    /// Views are their module's public SQL interface; tables are private.
     view: bool,
     line: usize,
 }
@@ -903,7 +908,7 @@ fn schema_objects(schema: &str) -> Vec<OwnedObject> {
     let mut owner = None;
     for (number, raw) in schema.lines().enumerate() {
         let line = raw.trim();
-        if let Some(name) = line.strip_prefix("-- Módulo:") {
+        if let Some(name) = line.strip_prefix("-- Module:") {
             owner = Some(name.trim().to_owned());
             continue;
         }
@@ -947,24 +952,24 @@ fn modules_only_query_their_own_tables() {
         match &object.owner {
             None => violations.push(
                 &at,
-                format!("`{}` sin `-- Módulo: <nombre>` encima", object.name),
-                "cada tabla pertenece a un módulo, que es el único que la lee y la escribe",
+                format!("`{}` without `-- Module: <name>` above it", object.name),
+                "each table belongs to a module, which is the only one that reads and writes it",
                 CROSS_MODULE_GUIDE,
             ),
             Some(owner) => match modules.iter().find(|(name, _)| name == owner) {
                 None => violations.push(
                     &at,
                     format!(
-                        "`{}` pertenece a `{owner}`, que no es un módulo",
+                        "`{}` belongs to `{owner}`, which is not a module",
                         object.name
                     ),
-                    "el dueño es un módulo de src/modules",
+                    "the owner is a module in src/modules",
                     CROSS_MODULE_GUIDE,
                 ),
                 Some((_, true)) => violations.push(
                     &at,
-                    format!("`{}` pertenece al módulo de proceso `{owner}`", object.name),
-                    "un módulo de proceso no tiene tablas",
+                    format!("`{}` belongs to the process module `{owner}`", object.name),
+                    "a process module has no tables",
                     CROSS_MODULE_GUIDE,
                 ),
                 Some(_) => {}
@@ -979,8 +984,8 @@ fn modules_only_query_their_own_tables() {
         {
             violations.push(
                 &rel(&file),
-                "no corresponde a ningún módulo con tablas".to_owned(),
-                "las consultas de un módulo van en sql/queries/<módulo>.sql",
+                "does not match any module with tables".to_owned(),
+                "a module's queries go in sql/queries/<module>.sql",
                 CROSS_MODULE_GUIDE,
             );
             continue;
@@ -997,24 +1002,24 @@ fn modules_only_query_their_own_tables() {
                 violations.push(
                     &rel(&file),
                     format!(
-                        "usa la tabla `{}` del módulo `{}`",
+                        "uses table `{}` of module `{}`",
                         object.name,
                         object.owner.as_deref().unwrap_or_default()
                     ),
-                    "un módulo solo lee y escribe sus tablas: los datos de otro se piden a su api.rs o, si hace falta un JOIN, a una vista pública suya",
+                    "a module reads and writes only its own tables: request another module's data through its api.rs or, if a JOIN is needed, through a public view of it",
                     CROSS_MODULE_GUIDE,
                 );
             }
         }
     }
-    violations.assert_none("tablas por módulo");
+    violations.assert_none("tables per module");
 }
 
 #[test]
 fn schema_owners_are_parsed() {
-    let schema = "-- Módulo: users\nCREATE TABLE users (\n    id UUID\n);\n\n\
+    let schema = "-- Module: users\nCREATE TABLE users (\n    id UUID\n);\n\n\
                   CREATE TABLE orphan (id UUID);\n\
-                  -- Módulo: products\n-- Comentario intermedio\nCREATE VIEW product_counts AS SELECT 1;\n";
+                  -- Module: products\n-- Intermediate comment\nCREATE VIEW product_counts AS SELECT 1;\n";
     let objects = schema_objects(schema);
     let summary: Vec<_> = objects
         .iter()
@@ -1043,8 +1048,8 @@ fn list_queries_avoid_offset_and_unstable_plans() {
             if contains_word(&upper, "OFFSET") {
                 violations.push(
                     &at,
-                    "usa OFFSET".to_owned(),
-                    "paginación keyset hacia delante, sin OFFSET",
+                    "uses OFFSET".to_owned(),
+                    "forward keyset pagination, without OFFSET",
                     PAGINATION_GUIDE,
                 );
             }
@@ -1056,21 +1061,21 @@ fn list_queries_avoid_offset_and_unstable_plans() {
             {
                 violations.push(
                     &at,
-                    "usa `NOT :has_after OR ...`".to_owned(),
-                    "dos ramas UNION ALL condicionadas por :has_after: el OR degrada el plan genérico a un OFFSET",
+                    "uses `NOT :has_after OR ...`".to_owned(),
+                    "two UNION ALL branches gated by :has_after: the OR degrades the generic plan to an OFFSET",
                     PAGINATION_GUIDE,
                 );
             }
         }
     }
-    violations.assert_none("consultas de listado");
+    violations.assert_none("listing queries");
 }
 
 // ---------------------------------------------------------------------------------------------
-// Recolección de referencias con syn
+// Reference collection with syn
 // ---------------------------------------------------------------------------------------------
 
-/// Rutas (`use`, tipos, expresiones, atributos) e identificadores de macros, sin `#[cfg(test)]`.
+/// Paths (`use`, types, expressions, attributes) and macro identifiers, without `#[cfg(test)]`.
 #[derive(Default)]
 struct References {
     paths: Vec<Vec<String>>,
@@ -1145,7 +1150,7 @@ struct Conflict {
     message_is_literal: bool,
 }
 
-/// Construcciones `...::Conflict { code, message }` fuera de `#[cfg(test)]`.
+/// `...::Conflict { code, message }` constructions outside `#[cfg(test)]`.
 #[derive(Default)]
 struct ConflictFinder {
     conflicts: Vec<Conflict>,
@@ -1180,7 +1185,7 @@ impl<'ast> Visit<'ast> for ConflictFinder {
             };
             self.conflicts.push(Conflict {
                 code: literal("code"),
-                // Un `const` también es texto fijo.
+                // A `const` is also fixed text.
                 message_is_literal: literal("message").is_some()
                     || expr.fields.iter().any(|field| {
                         matches!(&field.member, syn::Member::Named(member) if member == "message")
@@ -1192,7 +1197,7 @@ impl<'ast> Visit<'ast> for ConflictFinder {
     }
 }
 
-/// Llamadas a `transaction(...)` cuyos argumentos mencionan `metrics`.
+/// Calls to `transaction(...)` whose arguments mention `metrics`.
 #[derive(Default)]
 struct MetricsInTransaction {
     found: bool,
@@ -1272,7 +1277,7 @@ fn is_cfg_test(attrs: &[Attribute]) -> bool {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Utilidades
+// Utilities
 // ---------------------------------------------------------------------------------------------
 
 #[derive(Default)]
@@ -1280,15 +1285,14 @@ struct Violations(Vec<String>);
 
 impl Violations {
     fn push(&mut self, at: &str, what: String, rule: &str, guide: &str) {
-        self.0.push(format!(
-            "- {at}: {what}.\n  Regla: {rule}.\n  Ver: {guide}."
-        ));
+        self.0
+            .push(format!("- {at}: {what}.\n  Rule: {rule}.\n  See: {guide}."));
     }
 
     fn assert_none(self, title: &str) {
         assert!(
             self.0.is_empty(),
-            "Incumplimientos de AGENTS.md ({title}):\n{}\n\nCorregir el código; no relajar esta prueba sin acordarlo.",
+            "AGENTS.md violations ({title}):\n{}\n\nFix the code; do not relax this test without agreement.",
             self.0.join("\n")
         );
     }
@@ -1306,18 +1310,17 @@ fn rel(path: &Path) -> String {
 }
 
 fn read(path: &Path) -> String {
-    fs::read_to_string(path)
-        .unwrap_or_else(|error| panic!("no se pudo leer {}: {error}", rel(path)))
+    fs::read_to_string(path).unwrap_or_else(|error| panic!("could not read {}: {error}", rel(path)))
 }
 
 fn parse(path: &Path) -> syn::File {
     syn::parse_file(&read(path))
-        .unwrap_or_else(|error| panic!("no se pudo analizar {}: {error}", rel(path)))
+        .unwrap_or_else(|error| panic!("could not parse {}: {error}", rel(path)))
 }
 
 fn read_dir_sorted(dir: &Path) -> Vec<PathBuf> {
     let mut entries: Vec<_> = fs::read_dir(dir)
-        .unwrap_or_else(|error| panic!("no se pudo leer {}: {error}", rel(dir)))
+        .unwrap_or_else(|error| panic!("could not read {}: {error}", rel(dir)))
         .map(|entry| entry.unwrap().path())
         .collect();
     entries.sort();
@@ -1329,14 +1332,11 @@ fn module_dirs() -> Vec<PathBuf> {
         .into_iter()
         .filter(|path| path.is_dir())
         .collect();
-    assert!(
-        !modules.is_empty(),
-        "no se encontraron módulos en src/modules"
-    );
+    assert!(!modules.is_empty(), "no modules found in src/modules");
     modules
 }
 
-/// Directorios del repositorio, sin `target/`, `.git/` ni ocultos.
+/// Repository directories, excluding `target/`, `.git/`, and hidden ones.
 fn walk_dirs(dir: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     for path in read_dir_sorted(dir) {
@@ -1364,7 +1364,7 @@ fn files_with_extension(dir: &Path, extension: &str) -> Vec<PathBuf> {
     out
 }
 
-/// Archivos Rust que no son de pruebas.
+/// Non-test Rust files.
 fn production_files(dir: &Path) -> Vec<PathBuf> {
     files_with_extension(dir, "rs")
         .into_iter()
@@ -1375,7 +1375,7 @@ fn production_files(dir: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Líneas no vacías de una sección `[name]` de un TOML sencillo.
+/// Non-empty lines of a `[name]` section in a simple TOML file.
 fn section<'a>(manifest: &'a str, name: &str) -> impl Iterator<Item = &'a str> {
     let header = format!("[{name}]");
     manifest

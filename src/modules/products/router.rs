@@ -19,7 +19,7 @@ use wx_api::pagination::CursorSigner;
 )]
 struct ProductsApi;
 
-/// Estado de las rutas: casos de uso y autenticación (para `CurrentUser<AppUser>`).
+/// Route state: use cases and authentication (for `CurrentUser<AppUser>`).
 #[derive(Clone)]
 pub struct ProductsState<R> {
     use_cases: UseCases<R>,

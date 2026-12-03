@@ -21,7 +21,7 @@ mod tests {
     const USER_ID: Uuid = Uuid::from_u128(0x019535d9_3df7_79fb_b466_fa907fa17f9e);
     const USER_PATH: &str = "/users/019535d9-3df7-79fb-b466-fa907fa17f9e";
     const MISSING_USER_PATH: &str = "/users/019535d9-3df7-79fb-b466-fa907fa17f9f";
-    /// Usuario referenciado por otro módulo: el repositorio simula la FK `ON DELETE RESTRICT`.
+    /// User referenced by another module: the repository simulates the `ON DELETE RESTRICT` FK.
     const OWNER_ID: Uuid = Uuid::from_u128(0x019535d9_3df7_79fb_b466_fa907fa17fa0);
     const OWNER_PATH: &str = "/users/019535d9-3df7-79fb-b466-fa907fa17fa0";
 
@@ -47,7 +47,7 @@ mod tests {
     impl UserRepository for FakeRepository {
         async fn delete(&self, id: Uuid) -> anyhow::Result<UserDeletion> {
             self.delete_requests.lock().unwrap().push(id);
-            anyhow::ensure!(!self.fail, "Repositorio no disponible");
+            anyhow::ensure!(!self.fail, "Repository unavailable");
             if id == OWNER_ID {
                 return Ok(UserDeletion::InUse);
             }
@@ -61,7 +61,7 @@ mod tests {
 
         async fn find_by_id(&self, id: Uuid) -> anyhow::Result<Option<User>> {
             self.requested_ids.lock().unwrap().push(id);
-            anyhow::ensure!(!self.fail, "Repositorio no disponible");
+            anyhow::ensure!(!self.fail, "Repository unavailable");
             Ok((id == USER_ID).then(|| User {
                 id: USER_ID,
                 name: "Ana García".into(),
@@ -70,7 +70,7 @@ mod tests {
 
         async fn list(&self, query: &UserListQuery) -> anyhow::Result<Vec<UserRecord>> {
             self.list_queries.lock().unwrap().push(query.clone());
-            anyhow::ensure!(!self.fail, "Repositorio no disponible");
+            anyhow::ensure!(!self.fail, "Repository unavailable");
             if let Some(rows) = &*self.list_rows.lock().unwrap() {
                 return Ok(rows.clone());
             }
@@ -82,7 +82,7 @@ mod tests {
         }
 
         async fn create(&self, user: &NewUser) -> anyhow::Result<()> {
-            anyhow::ensure!(!self.fail, "Repositorio no disponible");
+            anyhow::ensure!(!self.fail, "Repository unavailable");
             self.created
                 .lock()
                 .unwrap()
@@ -113,7 +113,7 @@ mod tests {
         app.oneshot(request.body(body).unwrap()).await.unwrap()
     }
 
-    /// Router con autenticación simulada: `authenticated` decide si hay identidad.
+    /// Router with simulated authentication: `authenticated` decides whether there is an identity.
     async fn send_as(repository: &FakeRepository, authenticated: bool, method: Method) -> Response {
         use crate::modules::users::domain::model::AppUser;
         use wx_api::auth::testing;
@@ -155,7 +155,7 @@ mod tests {
         let body = response_json(response).await;
         assert_eq!(body["id"], USER_ID.to_string());
         assert_eq!(body["email"], "ana@example.test");
-        // La baja de la cuenta es del proceso `account`, no de este módulo.
+        // Account deletion belongs to the `account` process, not this module.
         let response = send_as(&repository, true, Method::DELETE).await;
         assert_eq!(response.status(), StatusCode::METHOD_NOT_ALLOWED);
         assert!(repository.delete_requests.lock().unwrap().is_empty());
@@ -411,7 +411,7 @@ mod tests {
         assert_eq!(payload["position"]["id"], Uuid::from_u128(2).to_string());
         assert_eq!(payload["position"]["value"], "Surname2");
         assert_eq!(payload["filters"]["first_name"], "Ana");
-        // Cambiar el tamaño de página está permitido; el orden y los filtros no.
+        // Changing the page size is allowed; changing the ordering or the filters is not.
         let response = send(
             &repository,
             Method::GET,
@@ -454,7 +454,7 @@ mod tests {
                 p
             },
         ] {
-            // Modificar el payload sin una nueva firma debe fallar antes del repositorio.
+            // Modifying the payload without a new signature must fail before the repository.
             let token = format!(
                 "{}.{}.{}",
                 parts[0],
@@ -474,7 +474,7 @@ mod tests {
             );
         }
         assert_eq!(repository.list_queries.lock().unwrap().len(), calls);
-        // Ni el formato anterior sin firma ni una clave de otra instancia son válidos.
+        // Neither the previous unsigned format nor a key from another instance is valid.
         assert_eq!(
             send(
                 &repository,
@@ -653,7 +653,7 @@ mod tests {
             let body = response_json(response).await;
             assert_eq!(body["code"], "internal_error");
             assert!(body.get("errors").is_none());
-            assert!(!body.to_string().contains("Repositorio no disponible"));
+            assert!(!body.to_string().contains("Repository unavailable"));
         }
     }
 
@@ -719,7 +719,7 @@ mod tests {
             .unwrap_err()
         {
             ApplicationError::Internal(error) => {
-                assert!(error.to_string().contains("Repositorio no disponible"))
+                assert!(error.to_string().contains("Repository unavailable"))
             }
             error => panic!("expected internal application error, got {error:?}"),
         }

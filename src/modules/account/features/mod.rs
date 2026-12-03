@@ -27,20 +27,20 @@ mod tests {
     const USER_ID: Uuid = Uuid::from_u128(1);
     const OTHER_ID: Uuid = Uuid::from_u128(2);
 
-    /// `users` y `products` falsos con estado compartido, como la base de datos real: el
-    /// usuario no se puede borrar mientras tenga productos (la FK `ON DELETE RESTRICT`).
+    /// Fake `users` and `products` with shared state, like the real database: the user
+    /// cannot be deleted while it has products (the `ON DELETE RESTRICT` FK).
     #[derive(Clone, Default)]
     struct FakeModules(Arc<Mutex<State>>);
 
     #[derive(Default)]
     struct State {
         users: Vec<Uuid>,
-        /// Propietario de cada producto.
+        /// Owner of each product.
         products: Vec<Uuid>,
         calls: Vec<&'static str>,
         fail_users: bool,
         fail_products: bool,
-        /// Otra petición crea un producto entre los dos pasos de la baja.
+        /// Another request creates a product between the two deletion steps.
         product_created_concurrently: bool,
     }
 
@@ -61,7 +61,7 @@ mod tests {
     }
 
     fn internal() -> ApplicationError {
-        ApplicationError::Internal(wx_api::anyhow::anyhow!("Repositorio no disponible"))
+        ApplicationError::Internal(wx_api::anyhow::anyhow!("Repository unavailable"))
     }
 
     impl Products for FakeModules {
@@ -103,7 +103,7 @@ mod tests {
             if state.products.contains(&id) {
                 return Err(ApplicationError::Conflict {
                     code: "user_in_use",
-                    message: "El usuario tiene datos asociados y no puede eliminarse",
+                    message: "The user has associated data and cannot be deleted",
                 });
             }
             state.users.retain(|user| *user != id);
@@ -165,7 +165,7 @@ mod tests {
         {
             let state = fake.state();
             assert_eq!(state.calls, ["delete_all_owned", "delete_user"]);
-            // Solo la cuenta del usuario hidratado; lo ajeno sigue intacto.
+            // Only the hydrated user's account; other data stays intact.
             assert_eq!(state.users, [OTHER_ID]);
             assert_eq!(state.products, [OTHER_ID]);
         }
@@ -183,8 +183,8 @@ mod tests {
         assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
         let body = json(response).await;
         assert_eq!(body["code"], "internal_error");
-        assert!(!body.to_string().contains("Repositorio no disponible"));
-        // Estado intermedio admitido: sin productos, pero el usuario sigue existiendo.
+        assert!(!body.to_string().contains("Repository unavailable"));
+        // Accepted intermediate state: no products, but the user still exists.
         assert!(fake.state().users.contains(&USER_ID));
         assert!(!fake.state().products.contains(&USER_ID));
 

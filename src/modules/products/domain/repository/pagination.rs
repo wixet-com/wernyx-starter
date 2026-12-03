@@ -1,4 +1,4 @@
-//! Contrato cerrado de los campos expuestos en el listado de productos.
+//! Closed contract of the fields exposed in the product listing.
 
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;

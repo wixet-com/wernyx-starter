@@ -1,5 +1,5 @@
-//! Prueba de aislamiento real mediante HTTP, CurrentUser, repositorios y PostgreSQL, con
-//! los tres módulos compuestos como en bootstrap.
+//! Real isolation test through HTTP, CurrentUser, repositories, and PostgreSQL, with the
+//! three modules composed as in bootstrap.
 //! TEST_DATABASE_URL=postgres://... cargo test postgres_products -- --ignored
 
 use anyhow::{Context, ensure};
@@ -56,7 +56,7 @@ fn app(pool: &Pool, subject: Option<&str>) -> Router {
     let (product_router, product_api) = products::router::router(product_repository, signer, auth);
     openapi.merge(product_api);
     openapi.merge(account_api);
-    // El documento combinado conserva los módulos; `/me` une GET (users) y DELETE (account).
+    // The merged document keeps the modules; `/me` combines GET (users) and DELETE (account).
     assert!(openapi.paths.paths.contains_key("/users"));
     assert!(openapi.paths.paths.contains_key("/products"));
     let me = &openapi.paths.paths["/me"];
@@ -99,17 +99,14 @@ async fn create(app: &Router, owner: Uuid, name: &str, description: &str) -> any
     .await?;
     ensure!(
         status == StatusCode::CREATED,
-        "No se crea el producto: {status} {body}"
+        "Product not created: {status} {body}"
     );
-    let id = Uuid::parse_str(body["id"].as_str().context("Falta ID")?)?;
-    ensure!(id.get_version_num() == 7, "ID no generado como UUIDv7");
-    ensure!(
-        body["user_id"] == owner.to_string(),
-        "Propietario incorrecto"
-    );
+    let id = Uuid::parse_str(body["id"].as_str().context("Missing ID")?)?;
+    ensure!(id.get_version_num() == 7, "ID not generated as UUIDv7");
+    ensure!(body["user_id"] == owner.to_string(), "Wrong owner");
     ensure!(
         body["name"] == name.trim() && body["description"] == description.trim(),
-        "No se normalizan los datos"
+        "Data is not normalized"
     );
     Ok(id)
 }
@@ -129,34 +126,34 @@ async fn collect(app: &Router, owner: Uuid, query: &str) -> anyhow::Result<Vec<U
             None,
         )
         .await?;
-        ensure!(
-            status == StatusCode::OK,
-            "Falla el listado: {status}: {body}"
-        );
-        let items = body["items"].as_array().context("Falta items")?;
-        ensure!(items.len() <= 2, "No respeta el límite");
+        ensure!(status == StatusCode::OK, "Listing fails: {status}: {body}");
+        let items = body["items"].as_array().context("Missing items")?;
+        ensure!(items.len() <= 2, "Limit not respected");
         for row in items {
             ensure!(
                 row["user_id"] == owner.to_string(),
-                "Fuga de productos de otro usuario"
+                "Products of another user leaked"
             );
-            let id = Uuid::parse_str(row["id"].as_str().context("Falta ID")?)?;
-            ensure!(!ids.contains(&id), "Fila repetida entre páginas");
+            let id = Uuid::parse_str(row["id"].as_str().context("Missing ID")?)?;
+            ensure!(!ids.contains(&id), "Row repeated across pages");
             ids.push(id);
         }
         if body["has_more"] == false {
-            ensure!(body["next_cursor"].is_null(), "Cursor al final del listado");
+            ensure!(
+                body["next_cursor"].is_null(),
+                "Cursor at the end of the listing"
+            );
             return Ok(ids);
         }
-        ensure!(items.len() == 2, "Página intermedia incompleta");
+        ensure!(items.len() == 2, "Incomplete intermediate page");
         cursor = Some(
             body["next_cursor"]
                 .as_str()
-                .context("Falta cursor")?
+                .context("Missing cursor")?
                 .to_owned(),
         );
     }
-    anyhow::bail!("La paginación no termina")
+    anyhow::bail!("Pagination does not end")
 }
 
 async fn exercise(pool: &Pool) -> anyhow::Result<()> {
@@ -178,14 +175,14 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
     ] {
         ensure!(
             send(&anonymous, method, &uri, body).await?.0 == StatusCode::UNAUTHORIZED,
-            "Un endpoint permite acceso sin usuario"
+            "An endpoint allows access without a user"
         );
     }
     ensure!(
         collect(&alice, ALICE, "sort=id&direction=desc")
             .await?
             .is_empty(),
-        "Listado inicial no vacío"
+        "Initial listing not empty"
     );
     let own = create(&alice, ALICE, " SharedName ", " Description ").await?;
     let foreign = create(&bob, BOB, "SharedName", "PRIVATE_B").await?;
@@ -194,7 +191,7 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
     }
     create(&alice, ALICE, &"á".repeat(100), &"ñ".repeat(2000)).await?;
 
-    // Las cuatro variantes SQL conservan el ámbito y desempatan nombres repetidos.
+    // The four SQL variants keep the scope and break ties between repeated names.
     for sort in ["id", "name"] {
         for direction in ["asc", "desc"] {
             let tie = if sort == "id" {
@@ -206,13 +203,13 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
             ensure!(
                 collect(&alice, ALICE, &format!("sort={sort}&direction={direction}")).await?
                     == expected,
-                "Orden incorrecto: {sort} {direction}"
+                "Wrong order: {sort} {direction}"
             );
         }
     }
     ensure!(
         collect(&bob, BOB, "sort=name&direction=asc").await? == vec![foreign],
-        "No se aísla al segundo propietario"
+        "The second owner is not isolated"
     );
     let (status, flat) = send(
         &alice,
@@ -221,16 +218,16 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
         None,
     )
     .await?;
-    ensure!(status == StatusCode::OK, "Falla la ruta plana");
+    ensure!(status == StatusCode::OK, "Flat route fails");
     let nested_path = format!("/users/{ALICE}/products?limit=2&sort=name&direction=asc");
     let (status, nested) = send(&alice, Method::GET, &nested_path, None).await?;
     ensure!(
         status == StatusCode::OK && nested == flat,
-        "La ruta anidada no comparte listado y cursor"
+        "The nested route does not share listing and cursor"
     );
     let token = nested["next_cursor"]
         .as_str()
-        .context("Falta cursor anidado")?;
+        .context("Missing nested cursor")?;
     ensure!(
         send(
             &alice,
@@ -240,34 +237,34 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
         )
         .await?
         .0 == StatusCode::OK,
-        "No continúa la página anidada"
+        "The nested page does not continue"
     );
     ensure!(
         send(&alice, Method::GET, &format!("/users/{BOB}/products"), None)
             .await?
             .0
             == StatusCode::NOT_FOUND,
-        "El padre permite consultar productos ajenos"
+        "The parent allows querying another user's products"
     );
     ensure!(
         send(&anonymous, Method::GET, &nested_path, None).await?.0 == StatusCode::UNAUTHORIZED,
-        "Ruta anidada pública"
+        "Public nested route"
     );
     let (status, user) = send(&alice, Method::GET, &format!("/users/{ALICE}"), None).await?;
     ensure!(
         status == StatusCode::OK && user["id"] == ALICE.to_string(),
-        "El nesting rompe el endpoint de consulta de usuario"
+        "Nesting breaks the get-user endpoint"
     );
     ensure!(
         collect(&alice, ALICE, "sort=name&direction=desc&name=ALPHA")
             .await?
             .len()
             == 2,
-        "El filtro no es case-insensitive"
+        "The filter is not case-insensitive"
     );
     ensure!(
         collect(&alice, ALICE, "name=%25_").await?.len() == 1,
-        "Los filtros interpretan comodines"
+        "Filters interpret wildcards"
     );
 
     for body in [
@@ -281,7 +278,7 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
         ensure!(
             send(&alice, Method::POST, "/products", Some(body)).await?.0
                 == StatusCode::UNPROCESSABLE_ENTITY,
-            "Entrada inválida admitida"
+            "Invalid input accepted"
         );
     }
     for query in [
@@ -294,7 +291,7 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
                 .await?
                 .0
                 == StatusCode::BAD_REQUEST,
-            "Campo de consulta no permitido"
+            "Disallowed query field"
         );
     }
     ensure!(
@@ -302,11 +299,11 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
             .await?
             .0
             == StatusCode::UNPROCESSABLE_ENTITY,
-        "Un filtro con NUL llega a PostgreSQL"
+        "A filter with NUL reaches PostgreSQL"
     );
 
     let (_, first) = send(&alice, Method::GET, "/products?limit=1", None).await?;
-    let cursor = first["next_cursor"].as_str().context("Falta cursor")?;
+    let cursor = first["next_cursor"].as_str().context("Missing cursor")?;
     let (status, body) = send(
         &bob,
         Method::GET,
@@ -316,12 +313,12 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
     .await?;
     ensure!(
         status == StatusCode::BAD_REQUEST && body["code"] == "invalid_cursor",
-        "Un cursor puede reutilizarse entre usuarios"
+        "A cursor can be reused across users"
     );
     let (_, users_page) = send(&alice, Method::GET, "/users?limit=1", None).await?;
     let users_cursor = users_page["next_cursor"]
         .as_str()
-        .context("Falta cursor de usuarios")?;
+        .context("Missing users cursor")?;
     ensure!(
         send(
             &alice,
@@ -331,7 +328,7 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
         )
         .await?
         .0 == StatusCode::BAD_REQUEST,
-        "Se acepta cursor de otra entidad"
+        "Cursor of another entity accepted"
     );
 
     ensure!(
@@ -343,7 +340,7 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
         )
         .await?
         .0 == StatusCode::NOT_FOUND,
-        "Se permite borrar productos ajenos"
+        "Deleting another user's products is allowed"
     );
     ensure!(
         send(
@@ -354,21 +351,21 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
         )
         .await?
         .0 == StatusCode::NOT_FOUND,
-        "Se revela existencia en errores"
+        "Errors reveal existence"
     );
     ensure!(
         send(&alice, Method::DELETE, &format!("/products/{own}"), None)
             .await?
             .0
             == StatusCode::NO_CONTENT,
-        "No se permite borrar un producto propio"
+        "Deleting an owned product is not allowed"
     );
     ensure!(
         send(&alice, Method::DELETE, &format!("/products/{own}"), None)
             .await?
             .0
             == StatusCode::NOT_FOUND,
-        "Borrado repetido incorrecto"
+        "Wrong repeated deletion"
     );
     let foreign_still_exists: bool = client
         .query_one(
@@ -377,16 +374,19 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
         )
         .await?
         .get(0);
-    ensure!(foreign_still_exists, "El intento ajeno borró el producto");
-    // El CRUD público traduce la FK RESTRICT de otro módulo a 409, sin borrar en cascada.
+    ensure!(
+        foreign_still_exists,
+        "Another user's attempt deleted the product"
+    );
+    // The public CRUD translates another module's RESTRICT FK to 409, without cascading.
     let (status, body) = send(&alice, Method::DELETE, &format!("/users/{ALICE}"), None).await?;
     ensure!(
         status == StatusCode::CONFLICT && body["code"] == "user_in_use",
-        "Borrar un usuario con productos debe devolver 409 user_in_use: {status} {body}"
+        "Deleting a user with products must return 409 user_in_use: {status} {body}"
     );
     ensure!(
         user_exists(pool, ALICE).await? && products_of(pool, ALICE).await? > 0,
-        "No debe haber borrado en cascada a través del CRUD de usuarios"
+        "There must be no cascading deletion through the users CRUD"
     );
     drop(client);
     account_deletion(pool).await
@@ -413,41 +413,41 @@ async fn user_exists(pool: &Pool, id: Uuid) -> anyhow::Result<bool> {
         .get(0))
 }
 
-/// `GET /me/summary` y `DELETE /me` (módulo `account`) sobre los tres módulos reales. La
-/// baja son dos pasos, cada uno atómico en su módulo: se prueban el estado intermedio, el
-/// conflicto por un producto creado entre ambos y que repetirla la termina.
+/// `GET /me/summary` and `DELETE /me` (`account` module) over the three real modules. The
+/// deletion is two steps, each atomic within its module: tests the intermediate state, the
+/// conflict caused by a product created between them, and that repeating it completes it.
 async fn account_deletion(pool: &Pool) -> anyhow::Result<()> {
     let alice = app(pool, Some("alice"));
     let alice_products = products_of(pool, ALICE).await?;
     let bob_products = products_of(pool, BOB).await?;
     ensure!(
         alice_products > 0 && bob_products > 0,
-        "El escenario necesita productos de ambos usuarios"
+        "The scenario needs products of both users"
     );
     let (status, me) = send(&alice, Method::GET, "/me", None).await?;
     ensure!(
         status == StatusCode::OK && me["id"] == ALICE.to_string(),
-        "GET /me (users) no convive con DELETE /me (account): {status}"
+        "GET /me (users) does not coexist with DELETE /me (account): {status}"
     );
     let (status, summary) = send(&alice, Method::GET, "/me/summary", None).await?;
     ensure!(
         status == StatusCode::OK
             && summary["user"]["id"] == ALICE.to_string()
             && summary["product_count"] == alice_products,
-        "El resumen debe contar solo los productos del usuario autenticado: {summary}"
+        "The summary must count only the authenticated user's products: {summary}"
     );
     ensure!(
         send(&app(pool, None), Method::DELETE, "/me", None).await?.0 == StatusCode::UNAUTHORIZED,
-        "La baja no exige autenticación"
+        "Deletion does not require authentication"
     );
 
-    // Otra petición crea un producto entre los dos pasos: la FK impide borrar el usuario.
+    // Another request creates a product between the two steps: the FK prevents deleting the user.
     pool.get()
         .await?
         .batch_execute(&format!(
             "CREATE FUNCTION recreate_alice_product() RETURNS trigger LANGUAGE plpgsql AS $$
              BEGIN
-                 INSERT INTO products (user_id, name, description) VALUES ('{ALICE}', 'Nuevo', '');
+                 INSERT INTO products (user_id, name, description) VALUES ('{ALICE}', 'New', '');
                  RETURN NULL;
              END $$;
              CREATE TRIGGER recreate_alice_product AFTER DELETE ON products
@@ -457,11 +457,11 @@ async fn account_deletion(pool: &Pool) -> anyhow::Result<()> {
     let (status, body) = send(&alice, Method::DELETE, "/me", None).await?;
     ensure!(
         status == StatusCode::CONFLICT && body["code"] == "user_in_use",
-        "Un producto creado durante la baja debe dar 409 user_in_use: {status} {body}"
+        "A product created during the deletion must return 409 user_in_use: {status} {body}"
     );
     ensure!(
         user_exists(pool, ALICE).await? && products_of(pool, ALICE).await? == 1,
-        "El usuario debe seguir existiendo con el producto nuevo"
+        "The user must still exist with the new product"
     );
     pool.get()
         .await?
@@ -470,12 +470,12 @@ async fn account_deletion(pool: &Pool) -> anyhow::Result<()> {
         )
         .await?;
 
-    // Falla el segundo paso: estado intermedio admitido, sin productos y con el usuario.
+    // The second step fails: accepted intermediate state, with the user and no products.
     pool.get()
         .await?
         .batch_execute(&format!(
             "CREATE FUNCTION block_alice_deletion() RETURNS trigger LANGUAGE plpgsql AS $$
-             BEGIN RAISE EXCEPTION 'fallo simulado'; END $$;
+             BEGIN RAISE EXCEPTION 'simulated failure'; END $$;
              CREATE TRIGGER block_alice_deletion BEFORE DELETE ON users
              FOR EACH ROW WHEN (OLD.id = '{ALICE}') EXECUTE FUNCTION block_alice_deletion();"
         ))
@@ -483,11 +483,11 @@ async fn account_deletion(pool: &Pool) -> anyhow::Result<()> {
     let (status, _) = send(&alice, Method::DELETE, "/me", None).await?;
     ensure!(
         status == StatusCode::INTERNAL_SERVER_ERROR,
-        "Fallo no propagado: {status}"
+        "Failure not propagated: {status}"
     );
     ensure!(
         products_of(pool, ALICE).await? == 0 && user_exists(pool, ALICE).await?,
-        "Tras fallar el segundo paso deben quedar el usuario y ningún producto"
+        "After the second step fails, the user must remain with no products"
     );
     pool.get()
         .await?
@@ -496,36 +496,33 @@ async fn account_deletion(pool: &Pool) -> anyhow::Result<()> {
         )
         .await?;
 
-    // Repetir la baja la termina.
+    // Repeating the deletion completes it.
     let (status, body) = send(&alice, Method::DELETE, "/me", None).await?;
     ensure!(
         status == StatusCode::NO_CONTENT,
-        "Baja fallida: {status} {body}"
+        "Deletion failed: {status} {body}"
     );
-    ensure!(
-        !user_exists(pool, ALICE).await?,
-        "La cuenta sigue existiendo"
-    );
+    ensure!(!user_exists(pool, ALICE).await?, "The account still exists");
     ensure!(
         products_of(pool, ALICE).await? == 0,
-        "Quedan productos de la cuenta"
+        "Products of the account remain"
     );
     ensure!(
         products_of(pool, BOB).await? == bob_products && user_exists(pool, BOB).await?,
-        "La baja afectó a otra cuenta"
+        "The deletion affected another account"
     );
-    // Sin perfil en la identidad no se reaprovisiona: queda sin usuario local.
+    // Without a profile in the identity there is no reprovisioning: no local user remains.
     ensure!(
         send(&alice, Method::DELETE, "/me", None).await?.0 == StatusCode::FORBIDDEN,
-        "Una identidad sin cuenta local no debe poder repetir la baja"
+        "An identity without a local account must not be able to repeat the deletion"
     );
     Ok(())
 }
 
 #[tokio::test]
-#[ignore = "Requiere TEST_DATABASE_URL de PostgreSQL 18 y permiso CREATE SCHEMA"]
+#[ignore = "Requires TEST_DATABASE_URL for PostgreSQL 18 with CREATE SCHEMA permission"]
 async fn postgres_products_owner_isolation_and_pagination() -> anyhow::Result<()> {
-    let url = std::env::var("TEST_DATABASE_URL").context("Define TEST_DATABASE_URL")?;
+    let url = std::env::var("TEST_DATABASE_URL").context("Set TEST_DATABASE_URL")?;
     let (admin, connection) = tokio_postgres::connect(&url, NoTls).await?;
     let task = tokio::spawn(connection);
     let unique = std::time::SystemTime::now()

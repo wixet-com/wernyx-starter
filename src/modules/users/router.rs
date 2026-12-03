@@ -20,7 +20,7 @@ use wx_api::pagination::CursorSigner;
 ), modifiers(&BearerAuth))]
 struct UsersApi;
 
-/// Estado de las rutas: casos de uso y autenticación (para `CurrentUser<AppUser>`).
+/// Route state: use cases and authentication (for `CurrentUser<AppUser>`).
 #[derive(Clone)]
 pub struct UsersState<R> {
     use_cases: UseCases<R>,
@@ -83,7 +83,7 @@ mod tests {
 
         for path in ["/users/{id}", "/users"] {
             let operation = &document["paths"][path]["get"];
-            assert!(operation.is_object(), "Falta GET {path}");
+            assert!(operation.is_object(), "Missing GET {path}");
             assert!(operation["responses"]["200"].is_object());
             assert!(operation["responses"]["500"].is_object());
         }

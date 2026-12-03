@@ -1,32 +1,32 @@
-# Paginación de usuarios y productos
+# User and product pagination
 
-El contrato del motor, los tokens HMAC, los límites y la integración genérica se documentan en la [guía de paginación de wx-api](../../../wx-api/docs/pagination.md). La [configuración común](../../../wx-api/docs/configuration.md) define `CURSOR_HMAC_KEY`. Estas guías son la fuente canónica y viajan con el crate.
+The engine contract, HMAC tokens, limits, and generic integration are documented in the [wx-api pagination guide](../../../wx-api/docs/pagination.md). [Shared configuration](../../../wx-api/docs/configuration.md) defines `CURSOR_HMAC_KEY`. These guides are canonical and ship with the crate.
 
-## Contratos específicos
+## Application-specific contracts
 
-Ambos módulos usan límite 20 por defecto (1–100), orden predeterminado `id desc`, ID como desempate en el mismo sentido y `PageQuery` compartido. La respuesta es `items`, `next_cursor` y `has_more`, sin COUNT total ni OFFSET.
+Both modules default to limit 20 (1–100), order `id desc`, an ID tie-breaker in the same direction, and shared `PageQuery`. Responses contain `items`, `next_cursor`, and `has_more`, without a total COUNT or OFFSET.
 
-| Recurso | Órdenes permitidos | Filtros |
+| Resource | Allowed sort fields | Filters |
 |---|---|---|
-| Usuarios | `id`, `first_name`, `last_name` | `first_name` y `last_name` (3–100 caracteres), AND entre campos |
-| Productos | `id`, `name` | `name` y propietario interno obtenido del usuario autenticado |
+| Users | `id`, `first_name`, `last_name` | `first_name` and `last_name` (3–100 characters), AND between fields |
+| Products | `id`, `name` | `name` and an internal owner from the authenticated user |
 
-Las especificaciones están en `src/modules/<recurso>/domain/repository/pagination.rs`. Los filtros de texto usan contenido literal case-insensitive con trim exterior y vacío como ausencia: `%` y `_` no son comodines. La comparación keyset, orden e índices usan la misma collation PostgreSQL.
+Specifications live in `src/modules/<resource>/domain/repository/pagination.rs`. Text filters are case-insensitive literal substrings with outer whitespace trimmed and empty values treated as absent: `%` and `_` are not wildcards. Keyset comparison, ordering, and indexes use the same PostgreSQL collation.
 
-Los usuarios aprovisionados pueden tener apellido vacío; las posiciones de orden por apellido deben admitirlo. UUIDv7 no sustituye a `created_at` ni garantiza un orden global de transacciones.
+Provisioned users may have empty last names; last-name sort positions must allow this. UUIDv7 does not replace `created_at` or guarantee global transaction ordering. Pagination is not a snapshot: changes to sort fields between requests may move rows.
 
-El propietario de productos forma parte del contexto firmado y de cada consulta SQL, sin ser un parámetro HTTP. El alias `/users/{id}/products` autoriza al padre en el caso de uso y comparte contexto efectivo con `/products`: pueden intercambiar cursores para la misma cuenta, filtros y orden. No crear otro formato de cursor para el alias.
+The product owner is included in the signed context and every SQL query, without being an HTTP parameter. The `/users/{id}/products` alias authorizes the parent in the use case and shares the effective context of `/products`: cursors are interchangeable for the same account, filters, and order. Do not create a separate cursor format for the alias.
 
-## SQL y validación
+## SQL and validation
 
-Las consultas concretas están en `sql/queries/`; se seleccionan mediante enums y matches cerrados, nunca columnas o SQL interpolados desde entrada. Cada consulta `list_*` sigue una de las dos plantillas de la guía, según la tabla [Qué solución usar](../../../wx-api/docs/pagination.md#qué-solución-usar):
+Concrete queries live in `sql/queries/`; they are selected with closed enums and exhaustive matches, never columns or SQL interpolated from input. Every `list_*` query follows one of the guide's two templates, according to the [solution selection table](../../../wx-api/docs/pagination.md#which-solution-to-use):
 
-| Recurso | Plantilla | Motivo |
+| Resource | Template | Reason |
 |---|---|---|
-| Productos | [Planes estables](../../../wx-api/docs/pagination.md#sql-con-planes-estables), `strpos` dentro de la CTE | El filtro está acotado al propietario por el índice `(user_id, ...)` |
-| Usuarios | [Búsqueda híbrida](../../../wx-api/docs/pagination.md#plantilla-de-búsqueda-híbrida) con `pg_trgm` | Tabla global: un término raro recorrería la tabla entera |
+| Products | [Stable plans](../../../wx-api/docs/pagination.md#sql-with-stable-plans), `strpos` inside the CTE | The filter is owner-scoped by the `(user_id, ...)` index |
+| Users | [Hybrid search](../../../wx-api/docs/pagination.md#hybrid-search-template) with `pg_trgm` | Global table: a rare term would scan the entire table |
 
-El respaldo de usuarios usa `users_search_trgm_idx`, un índice de trigramas sobre `first_name || ' ' || last_name`; la extensión `pg_trgm` se declara en `schema.sql`. El adaptador construye los patrones con `wx_api::database::contains_pattern` y pasa `wx_api::pagination::SEARCH_SCAN_BUDGET`. Cornucopia valida contra el esquema durante la generación; Cargo no comprueba que una base desplegada tenga el esquema actual. No editar el código generado manualmente.
+The user fallback uses `users_search_trgm_idx`, a trigram index on `first_name || ' ' || last_name`; `pg_trgm` is declared in `schema.sql`. The adapter builds patterns with `wx_api::database::contains_pattern` and passes `wx_api::pagination::SEARCH_SCAN_BUDGET`. Cornucopia validates against the schema during generation; Cargo does not check whether a deployed database has the current schema. Do not edit generated code manually.
 
 ```sh
 TEST_DATABASE_URL='postgres://...' cargo test postgres_cursor -- --ignored
@@ -34,8 +34,8 @@ TEST_DATABASE_URL='postgres://...' cargo test postgres_products -- --ignored
 TEST_DATABASE_URL='postgres://...' cargo test postgres_list_query_plans -- --ignored
 ```
 
-`postgres_list_query_plans` recorre **todas** las consultas `--! list_*` de `sql/queries/` y comprueba su plan genérico con volumen y estadísticas, aplicando las reglas de la plantilla que corresponda (reconoce la híbrida por `:scan_budget`). Falla si una consulta nueva no sigue su plantilla, si a un orden le falta su índice o si falta el de trigramas; no hace falta registrarla en la prueba.
+`postgres_list_query_plans` visits **all** `--! list_*` queries in `sql/queries/` and checks their generic plans with data volume and statistics, using the relevant template rules (it recognizes hybrid queries by `:scan_budget`). It fails if a new query deviates from its template or a sort/trigram index is missing; queries do not need manual registration in the test.
 
-`postgres_cursor` inserta más filas que el presupuesto delante de unas pocas coincidencias, para que el respaldo de trigramas se ejecute, y compara todas las variantes y páginas con una consulta de referencia. Las pruebas necesitan permiso para crear la extensión `pg_trgm` en la base (es una extensión de confianza desde PostgreSQL 13).
+`postgres_cursor` inserts more rows than the budget before a few matches, exercising the trigram fallback, and compares all variants and pages against a reference query. Tests need permission to create `pg_trgm` in the database (a trusted extension since PostgreSQL 13).
 
-Usar PostgreSQL 18 con permiso para esquemas temporales; las pruebas comprueban órdenes, empates, filtros y aislamiento de propietarios. Los índices de cada orden se declaran en `sql/schema/schema.sql`; regenerar Cornucopia y aplicarlos según [Esquema de base de datos](database-schema.md). La verificación criptográfica y construcción de páginas permanecen en el crate, no se duplican en estos módulos.
+Use PostgreSQL 18 with permission to create temporary schemas; tests check orders, ties, filters, and owner isolation. Each sort's indexes are declared in `sql/schema/schema.sql`; regenerate Cornucopia and apply them using [Database schema](database-schema.md). Cryptographic verification and page construction stay in the crate, not duplicated in these modules.

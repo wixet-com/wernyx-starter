@@ -21,14 +21,14 @@ use wx_api::{
     path = "/users/{id}/products",
     params(IdRequest, ListProductsRequest),
     responses(
-        (status = 200, description = "Página de productos del usuario autenticado indicado en la ruta", body = CursorPage<Product>),
-        (status = 400, description = "ID, parámetros o cursor inválidos", body = ApiErrorResponse),
-        (status = 401, description = "Se requiere autenticación", body = ApiErrorResponse),
-        (status = 403, description = "Identidad sin usuario local", body = ApiErrorResponse),
-        (status = 404, description = "El usuario de la ruta no corresponde al usuario autenticado", body = ApiErrorResponse),
-        (status = 422, description = "Parámetros inválidos", body = ApiErrorResponse),
-        (status = 500, description = "Error interno", body = ApiErrorResponse),
-        (status = 503, description = "Autenticación no disponible", body = ApiErrorResponse)
+        (status = 200, description = "Page of products of the authenticated user given in the path", body = CursorPage<Product>),
+        (status = 400, description = "Invalid ID, parameters, or cursor", body = ApiErrorResponse),
+        (status = 401, description = "Authentication required", body = ApiErrorResponse),
+        (status = 403, description = "Identity without a local user", body = ApiErrorResponse),
+        (status = 404, description = "The user in the path is not the authenticated user", body = ApiErrorResponse),
+        (status = 422, description = "Invalid parameters", body = ApiErrorResponse),
+        (status = 500, description = "Internal error", body = ApiErrorResponse),
+        (status = 503, description = "Authentication unavailable", body = ApiErrorResponse)
     ),
     security(("bearerAuth" = [])),
     tag = "Products"

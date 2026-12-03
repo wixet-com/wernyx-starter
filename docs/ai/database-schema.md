@@ -1,91 +1,91 @@
-# Esquema de base de datos
+# Database schema
 
-Esta aplicación **no usa migraciones**. El esquema es declarativo: `sql/schema/schema.sql` describe el estado deseado completo y [pg-schema-diff](https://github.com/stripe/pg-schema-diff) calcula y aplica las sentencias necesarias para llevar cada base hasta él. No crear archivos de migración numerados, carpetas `migrations/` ni scripts `ALTER` para aplicar cambios.
+This application **does not use migrations**. Its schema is declarative: `sql/schema/schema.sql` describes the complete desired state, and [pg-schema-diff](https://github.com/stripe/pg-schema-diff) computes and applies the statements needed to bring each database to that state. Do not create numbered migration files, `migrations/` directories, or `ALTER` scripts to apply changes.
 
-`wx-api` no aplica ni comprueba el esquema al arrancar; esta convención es propia de la aplicación.
+`wx-api` neither applies nor checks the schema at startup; this convention belongs to the application.
 
-## Fuente única
+## Single source of truth
 
-| Archivo | Lo consume |
+| File | Consumers |
 |---|---|
-| `sql/schema/schema.sql` | pg-schema-diff (`--to-dir sql/schema`), Cornucopia (`cornucopia fresh`) y las pruebas PostgreSQL (`include_str!`) |
-| `sql/queries/*.sql` | Cornucopia, que genera `crates/database` |
+| `sql/schema/schema.sql` | pg-schema-diff (`--to-dir sql/schema`), Cornucopia (`cornucopia fresh`), and PostgreSQL tests (`include_str!`) |
+| `sql/queries/*.sql` | Cornucopia, which generates `crates/database` |
 
-Mantener un único archivo de esquema con DDL plano, sin metacomandos de `psql`: las pruebas lo ejecutan con `batch_execute`. Dividirlo exigiría actualizar a la vez las pruebas y el comando de Cornucopia.
+Keep one plain-DDL schema file without `psql` meta-commands: tests execute it with `batch_execute`. Splitting it would require updating tests and the Cornucopia command together.
 
-## Flujo de un cambio de esquema
+## Schema change workflow
 
-1. Editar `sql/schema/schema.sql` con el estado final deseado. Respetar las reglas de identificadores (UUIDv7 generado por PostgreSQL, FKs UUID) y los índices que exijan las consultas de listado.
-2. Regenerar Cornucopia desde el esquema, contra un servidor PostgreSQL 18 desechable:
+1. Edit `sql/schema/schema.sql` to describe the desired final state. Follow identifier rules (PostgreSQL-generated UUIDv7, UUID FKs) and provide the indexes required by listing queries.
+2. Regenerate Cornucopia from the schema against a disposable PostgreSQL 18 server:
 
    ```sh
-   cornucopia fresh --url 'postgres://usuario:clave@localhost:5432' sql/schema/schema.sql
+   cornucopia fresh --url 'postgres://user:password@localhost:5432' sql/schema/schema.sql
    ```
 
-   No editar `crates/database` a mano.
-3. Ejecutar las pruebas, incluidas las de PostgreSQL, que crean el esquema desde `schema.sql` en un esquema aislado, y las del flujo de esquema:
+   Do not edit `crates/database` manually.
+3. Run tests, including PostgreSQL tests that create an isolated schema from `schema.sql`, and schema workflow tests:
 
    ```sh
    TEST_DATABASE_URL='postgres://...' cargo test --test schema_tooling -- --ignored
    ```
 
-   Comprueban, en una base temporal que crean y borran, que `apply` sobre una base vacía no tiene hazards y deja un `plan` vacío, y que `crates/database` coincide con lo que genera Cornucopia. Necesitan `pg-schema-diff` y `cornucopia` en el `PATH` (o `PG_SCHEMA_DIFF` / `CORNUCOPIA`). `tests/architecture.rs`, incluido en `cargo test`, rechaza además carpetas de migraciones, claves no UUIDv7, restricciones sin nombre, extensiones sin esquema y metacomandos de `psql`.
-4. Revisar el plan contra la base de destino:
+   In a temporary database they create and drop, these check that applying to an empty database has no hazards and leaves an empty `plan`, and that `crates/database` matches Cornucopia output. They need `pg-schema-diff` and `cornucopia` in `PATH` (or `PG_SCHEMA_DIFF` / `CORNUCOPIA`). `tests/architecture.rs`, included in `cargo test`, also rejects migration directories, non-UUIDv7 keys, unnamed constraints, extensions without an explicit schema, and `psql` meta-commands.
+4. Review the plan against the target database:
 
    ```sh
    pg-schema-diff plan --from-dsn "$DATABASE_URL" --to-dir sql/schema
    ```
 
-5. Aplicarlo, autorizando explícitamente solo los hazards revisados:
+5. Apply it, explicitly authorizing only reviewed hazards:
 
    ```sh
    pg-schema-diff apply --from-dsn "$DATABASE_URL" --to-dir sql/schema --allow-hazards INDEX_BUILD
    ```
 
-Una base nueva y vacía se prepara con el mismo `apply`; no hace falta `psql`.
+A new empty database uses the same `apply`; `psql` is not needed.
 
-Si la URL de conexión lleva `sslmode=require`, pg-schema-diff la usa tal cual. No incluir credenciales en comandos que queden en el historial o en logs compartidos; usar `PGPASSWORD` o un archivo de credenciales.
+If the connection URL contains `sslmode=require`, pg-schema-diff uses it as supplied. Do not put credentials in commands retained in shell history or shared logs; use `PGPASSWORD` or a credentials file.
 
-## Extensiones
+## Extensions
 
-Las extensiones también se declaran en `schema.sql`, con esquema explícito: `CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;`. Los objetos que dependen de ellas los referencian cualificados (`public.gin_trgm_ops`), para no depender del `search_path`; así funcionan igual en las pruebas, que crean las tablas en un esquema aislado. pg-schema-diff planifica el `CREATE EXTENSION` antes de los índices que la usan.
+Extensions are also declared in `schema.sql`, with an explicit schema: `CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;`. Dependent objects use qualified references (`public.gin_trgm_ops`) rather than relying on `search_path`, so they also work in tests that create tables in isolated schemas. pg-schema-diff schedules `CREATE EXTENSION` before dependent indexes.
 
-`pg_trgm` es una extensión de confianza (PostgreSQL 13+): basta con el privilegio `CREATE` sobre la base, sin superusuario. Una extensión que no sea de confianza exige que un administrador la instale antes de aplicar el plan; acordarlo antes de añadirla.
+`pg_trgm` is a trusted extension (PostgreSQL 13+): database `CREATE` privilege is enough, without superuser access. An untrusted extension requires an administrator to install it before applying the plan; agree on this before adding one.
 
 ## Hazards
 
-pg-schema-diff anota las sentencias peligrosas y `apply` falla si el plan contiene hazards no autorizados con `--allow-hazards`.
+pg-schema-diff annotates dangerous statements, and `apply` fails if the plan includes hazards not authorized with `--allow-hazards`.
 
-- `INDEX_BUILD`: habitual al añadir índices; se construyen con `CONCURRENTLY`. Autorizable tras revisar el tamaño de la tabla.
-- `DELETES_DATA`: el plan borra una columna o tabla con datos. **Nunca se autoriza sin revisión humana**, aunque el cambio parezca un renombrado.
-- Cualquier otro hazard (bloqueos, rendimiento, dependencias): leer su descripción en el plan y decidir de forma explícita. No autorizar hazards en bloque.
+- `INDEX_BUILD`: common when adding indexes; they are built with `CONCURRENTLY`. May be authorized after reviewing table size.
+- `DELETES_DATA`: the plan drops a column or table containing data. **Never authorize without human review**, even if the change looks like a rename.
+- Any other hazard (locking, performance, dependencies): read its description and decide explicitly. Do not authorize hazards in bulk.
 
-Los agentes de programación no ejecutan `apply` contra bases compartidas, remotas o de producción: solo contra bases locales o contenedores desechables. Presentan el plan para su revisión.
+Coding agents must not run `apply` against shared, remote, or production databases: only local databases or disposable containers. They present the plan for review.
 
-## Lo que pg-schema-diff no resuelve
+## What pg-schema-diff cannot solve
 
-La herramienta compara estructura, no datos. Comprobado en PostgreSQL 18:
+The tool compares structure, not data. Verified with PostgreSQL 18:
 
-| Cambio | Qué genera | Consecuencia |
+| Change | Generated operation | Consequence |
 |---|---|---|
-| Renombrar una columna | `ADD COLUMN` nueva + `DROP COLUMN` antigua, con `DELETES_DATA` | Pérdida de los datos de la columna |
-| Añadir una columna `NOT NULL` sin default a una tabla con filas | `ADD COLUMN ... NOT NULL`, sin hazard | La validación pasa (la base temporal no tiene datos), pero `apply` falla en la base real |
-| Cambiar un tipo que requiere conversión o remapear referencias | Recreación o error | No se puede expresar de forma declarativa |
+| Rename a column | New `ADD COLUMN` + old `DROP COLUMN`, with `DELETES_DATA` | Column data is lost |
+| Add a `NOT NULL` column without a default to a populated table | `ADD COLUMN ... NOT NULL`, without a hazard | Validation passes (the temporary database is empty), but `apply` fails on the real database |
+| Change a type requiring conversion or remap references | Recreation or error | Cannot be expressed declaratively |
 
-Además, `apply` **no es atómico**: ejecuta cada sentencia por separado (`CONCURRENTLY` no admite transacción) y, si una falla, la base queda con parte del plan aplicado. Corregir la causa y volver a ejecutar `plan`/`apply`: converge desde el estado real. No reparar la base a mano.
+Also, `apply` **is not atomic**: it executes statements separately (`CONCURRENTLY` cannot run in a transaction), so a failure leaves part of the plan applied. Fix the cause and rerun `plan`/`apply`: it converges from the actual state. Do not repair the database manually.
 
-El plan se calcula contra cada base en el momento de aplicarlo: si dos entornos han divergido, reciben planes distintos. Revisar el plan de cada entorno, no solo el de desarrollo.
+The plan is computed against each database when applied: diverged environments receive different plans. Review each environment's plan, not just development's.
 
-### Cambios que afectan a datos existentes
+### Changes affecting existing data
 
-Se hacen en fases, cada una con su despliegue:
+Use phases, each with its own deployment:
 
-1. **Expand**: añadir lo nuevo de forma compatible (columna nullable o con default, tabla nueva) y desplegar código que escriba ambos formatos.
-2. **Backfill**: completar los datos existentes con SQL idempotente, revisado y ejecutado por una persona. No se guarda como migración en el repositorio.
-3. **Contract**: cuando el código ya no use lo antiguo, endurecer restricciones (`NOT NULL`) o eliminar lo obsoleto en `schema.sql`, revisando el `DELETES_DATA` correspondiente.
+1. **Expand**: add compatible structures (nullable or defaulted column, new table) and deploy code that writes both formats.
+2. **Backfill**: populate existing data with idempotent SQL, reviewed and executed by a person. Do not store it as a migration in this repository.
+3. **Contract**: once code no longer uses the old structure, tighten constraints (`NOT NULL`) or remove obsolete objects in `schema.sql`, reviewing the corresponding `DELETES_DATA` hazard.
 
-Un renombrado sigue el mismo procedimiento: columna nueva, copia de datos y eliminación de la antigua. Un agente que detecte que su cambio necesita transformar datos existentes debe detenerse y proponer las fases, no resolverlo editando `schema.sql` en un solo paso.
+Renaming follows the same procedure: new column, data copy, then removal of the old column. An agent detecting a change that transforms existing data must stop and propose phases, not implement it as a single `schema.sql` edit.
 
-### Compatibilidad durante el despliegue
+### Deployment compatibility
 
-Mientras se despliega, la versión anterior del código puede seguir atendiendo peticiones contra el esquema nuevo. Aplicar primero los cambios aditivos y eliminar columnas, tablas o restricciones que la versión anterior use solo después de retirarla.
+During deployment, the previous code version may still serve requests against the new schema. Apply additive changes first; remove columns, tables, or constraints used by the old version only after retiring it.

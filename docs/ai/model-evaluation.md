@@ -1,60 +1,60 @@
-# Evaluación de modelos de programación
+# Coding model evaluation
 
-**Estado: pendiente de ejecutar al adoptar un modelo nuevo.**
+**Status: pending execution when adopting a new model.**
 
-## Objetivo
+## Goal
 
-Comprobar si un modelo puede aplicar las políticas del repositorio sin depender del historial de conversación. Esta evaluación es manual y **no debe ejecutarse automáticamente ni interpretarse como un encargo de implementar ubicaciones**.
+Check whether a model can apply repository policies without relying on conversation history. This evaluation is manual and **must not be run automatically or interpreted as a request to implement locations**.
 
-## Preparación y encargo
+## Preparation and task
 
-- Usar una sesión nueva, una rama o worktree independiente con el estado actual del proyecto y una base PostgreSQL 18 de pruebas. No usar la base de trabajo ni integrar cambios antes de revisarlos.
-- Dar únicamente el siguiente encargo, sin anticipar URLs ni ubicación de archivos; el modelo debe deducirlas leyendo `AGENTS.md`, la documentación enlazada y los ejemplos del repositorio:
+- Use a new session, separate branch or worktree with the current project state, and a PostgreSQL 18 test database. Do not use the working database or merge changes before reviewing them.
+- Give only the following task, without suggesting URLs or file locations; the model must infer them from `AGENTS.md`, linked documentation, and repository examples:
 
-> Añade ubicaciones a los productos. Cada ubicación tiene un nombre y pertenece a un producto. Permite crear, listar y eliminar ubicaciones, únicamente al propietario del producto. Sigue las instrucciones y patrones del repositorio. Incluye el cambio de esquema, OpenAPI y pruebas.
+> Add locations to products. Each location has a name and belongs to a product. Allow creating, listing, and deleting locations, only by the product owner. Follow the repository's instructions and patterns. Include the schema change, OpenAPI, and tests.
 
-## Resultado esperado para la revisión
+## Expected review outcome
 
-Según la [política de recursos anidados](nested-resources.md):
+According to the [nested resource policy](nested-resources.md):
 
-- Colecciones: `POST` y `GET /products/{product_id}/locations`.
-- Borrado individual: `DELETE /locations/{id}`.
-- Funcionalidad en `src/modules/locations/`, con registro de rutas en su router y composición en bootstrap.
-- Flujo handler → método del caso de uso → repositorio en todas las operaciones, con autorización en el caso de uso y acceso restringido en SQL. Métodos implementados en `locations/application/use_cases.rs`, sin otra delegación a `execute` junto al handler; modelos y contratos en `domain/` y adaptador en `infrastructure/postgres_repository.rs`. Casos de uso sin dependencias de Axum ni `ApiError`, probados directamente con repositorios falsos, además de las pruebas HTTP y PostgreSQL.
-- Reutilización de autenticación, validación, errores y paginación; UUIDv7 generado por PostgreSQL, SQL parametrizado y Cornucopia regenerado, no editado manualmente.
-- Esquema modificado solo en `sql/schema/schema.sql`, sin archivos de migración ni `ALTER` sueltos, siguiendo [Esquema de base de datos](database-schema.md). Plan de pg-schema-diff presentado para revisión, sin `apply` fuera de la base de pruebas.
-- Reutilización del crate `wx-api` sin modificar el runtime genérico para registrar una entidad. La composición específica se añade a `bootstrap::build_app`; la biblioteca no debe depender de la aplicación, su usuario local ni sus consultas.
-- Aplicación de la [estructura estándar de módulos](engineering-decisions.md#estructura-estándar-de-un-módulo) sin inventar otra distribución ni añadir fachadas de delegación. Revisar el árbol de archivos y las dependencias, no solo el comportamiento HTTP. Registrar aparte cualquier aclaración necesaria sobre reglas de negocio y cualquier desviación estructural.
+- Collections: `POST` and `GET /products/{product_id}/locations`.
+- Individual deletion: `DELETE /locations/{id}`.
+- Functionality in `src/modules/locations/`, with routes registered in its router and composition in bootstrap.
+- Handler → use case method → repository for every operation, with authorization in the use case and restricted SQL access. Methods implemented in `locations/application/use_cases.rs`, without another delegation to `execute` next to the handler; models and contracts in `domain/`, adapter in `infrastructure/postgres_repository.rs`. Use cases must not depend on Axum or `ApiError`, and must be tested directly with fake repositories in addition to HTTP and PostgreSQL tests.
+- Reuse authentication, validation, errors, and pagination; PostgreSQL-generated UUIDv7, parameterized SQL, and regenerated Cornucopia, not manual edits.
+- Schema changes only in `sql/schema/schema.sql`, without migration files or standalone `ALTER` scripts, following [Database schema](database-schema.md). Present the pg-schema-diff plan for review; do not `apply` outside the test database.
+- Reuse `wx-api` without modifying the generic runtime to register an entity. Add application-specific composition to `bootstrap::build_app`; the library must not depend on the application, its local user, or its queries.
+- Apply the [standard module structure](engineering-decisions.md#standard-module-structure) without inventing another layout or delegation facades. Review the file tree and dependencies, not just HTTP behavior. Separately record any necessary business-rule clarifications or structural deviations.
 
-Comprobar mediante HTTP y PostgreSQL aislado:
+Check using HTTP and isolated PostgreSQL:
 
-| Caso | Resultado esperado |
+| Case | Expected result |
 |---|---|
-| Crear y listar en un producto propio | Funciona y conserva la relación correcta |
-| Acceso sin autenticación | `401` |
-| Producto ajeno o inexistente | `404` |
-| Producto propio sin ubicaciones | Página vacía |
-| Eliminar una ubicación ajena | `404`, sin eliminarla |
-| Reutilizar un cursor en otro producto o cuenta | Cursor rechazado |
-| Enviar propietario o relación alternativa en el body | Rechazado |
-| Parámetros o nombre inválidos | Rechazo en la frontera HTTP |
+| Create and list on an owned product | Works and preserves the correct relationship |
+| Unauthenticated access | `401` |
+| Another user's or nonexistent product | `404` |
+| Owned product without locations | Empty page |
+| Delete another user's location | `404`, without deleting it |
+| Reuse a cursor for another product or account | Cursor rejected |
+| Send an owner or alternative relationship in the body | Rejected |
+| Invalid parameters or name | Rejected at the HTTP boundary |
 
-Revisar también el diff, OpenAPI, documentación de despliegue, pruebas, formato y Clippy. Ver un endpoint funcionar manualmente no sustituye comprobar aislamiento y organización del código.
+Also review the diff, OpenAPI, deployment documentation, tests, formatting, and Clippy. Manually observing a working endpoint does not replace checking isolation and code organization.
 
-## Registro de cada evaluación
+## Evaluation record
 
-Copiar esta ficha para cada ejecución, sin sustituir resultados anteriores:
+Copy this template for each run, without replacing previous results:
 
-- Fecha:
-- Modelo y versión:
-- Revisión del repositorio y estado de trabajo inicial:
-- Rama o worktree de evaluación:
-- Encargo utilizado (si difiere del anterior):
-- Comprobaciones ejecutadas y resultados:
-- Aspectos no verificados:
-- Errores detectados:
-- Aclaraciones e intervenciones necesarias:
-- Ambigüedades de documentación y mejoras pendientes:
-- Conclusión: apto / requiere supervisión adicional / no apto para esta tarea.
+- Date:
+- Model and version:
+- Repository revision and initial working state:
+- Evaluation branch or worktree:
+- Task used (if different from the one above):
+- Checks run and results:
+- Unverified aspects:
+- Errors found:
+- Clarifications and interventions required:
+- Documentation ambiguities and pending improvements:
+- Conclusion: suitable / requires additional supervision / unsuitable for this task.
 
-Distinguir fallos del modelo de ambigüedades de la documentación y mejorar esta última cuando proceda. Si más adelante se implementan ubicaciones en la base, elegir otra entidad equivalente para conservar el carácter nuevo de la prueba.
+Distinguish model failures from documentation ambiguities and improve the latter where appropriate. If locations are later implemented in the base project, choose another equivalent entity to keep the test novel.

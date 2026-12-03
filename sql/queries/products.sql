@@ -8,13 +8,13 @@ DELETE FROM products
 WHERE id = :id AND user_id = :user_id;
 
 --! count_products_by_owner
--- Recorre solo el índice products_user_id_id_idx del propietario.
+-- Scans only the owner's range of the products_user_id_id_idx index.
 SELECT count(*) AS product_count
 FROM products
 WHERE user_id = :user_id;
 
 --! delete_products_by_owner
--- Idempotente: sin productos borra cero filas. Es el primer paso de la baja de una cuenta.
+-- Idempotent: with no products it deletes zero rows. First step of account deletion.
 DELETE FROM products
 WHERE user_id = :user_id;
 

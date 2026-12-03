@@ -10,7 +10,7 @@ pub struct Product {
     pub description: String,
 }
 
-/// Datos ya normalizados y validados en la frontera HTTP.
+/// Data already normalized and validated at the HTTP boundary.
 #[derive(Debug)]
 pub struct NewProduct {
     pub name: String,

@@ -1,7 +1,12 @@
-//! Pruebas reales en un esquema temporal, sin modificar las tablas existentes.
+//! Real tests in a temporary schema, without modifying the existing tables.
 //! TEST_DATABASE_URL=postgres://... cargo test postgres_cursor -- --ignored
 
-use anyhow::{Context, ensure};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+};
+
+use anyhow::{Context as _, ensure};
 use deadpool_postgres::{Manager, Pool};
 use serde_json::Value;
 use tokio_postgres::NoTls;
@@ -17,6 +22,80 @@ use crate::modules::users::{domain::repository::UserRepository, router};
 use wx_api::auth::{AuthIdentity, AuthProfile, AuthService, AuthenticationProvider, UserResolver};
 use wx_api::http::ApiError;
 use wx_api::metrics::testing::TestMetrics;
+use wx_api::tracing_subscriber::{Layer, layer::Context, layer::SubscriberExt as _};
+
+/// Spans created during a test, with the fields that received a value. Enough to check the
+/// instrumentation without exporting traces.
+#[derive(Clone, Default, Debug)]
+struct RecordedSpans(Arc<Mutex<HashMap<u64, Span>>>);
+
+/// Span name and its fields with a value.
+type Span = (&'static str, Vec<(String, String)>);
+
+impl RecordedSpans {
+    fn field(&self, span: &str, field: &str) -> Option<String> {
+        let spans = self.0.lock().unwrap();
+        spans
+            .values()
+            .filter(|(name, _)| *name == span)
+            .flat_map(|(_, fields)| fields)
+            .find(|(name, _)| name == field)
+            .map(|(_, value)| value.clone())
+    }
+
+    fn contains(&self, span: &str) -> bool {
+        self.0
+            .lock()
+            .unwrap()
+            .values()
+            .any(|(name, _)| *name == span)
+    }
+
+    fn any_value(&self, check: impl Fn(&str) -> bool) -> bool {
+        let spans = self.0.lock().unwrap();
+        spans
+            .values()
+            .flat_map(|(_, fields)| fields)
+            .any(|(_, value)| check(value))
+    }
+}
+
+struct Fields<'a>(&'a mut Vec<(String, String)>);
+
+impl tracing::field::Visit for Fields<'_> {
+    fn record_str(&mut self, field: &tracing::field::Field, value: &str) {
+        self.0.push((field.name().to_owned(), value.to_owned()));
+    }
+
+    fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+        self.0.push((field.name().to_owned(), format!("{value:?}")));
+    }
+}
+
+impl<S: tracing::Subscriber> Layer<S> for RecordedSpans {
+    fn on_new_span(
+        &self,
+        attributes: &tracing::span::Attributes<'_>,
+        id: &tracing::span::Id,
+        _: Context<'_, S>,
+    ) {
+        let mut fields = Vec::new();
+        attributes.record(&mut Fields(&mut fields));
+        let name = attributes.metadata().name();
+        self.0.lock().unwrap().insert(id.into_u64(), (name, fields));
+    }
+
+    fn on_record(
+        &self,
+        id: &tracing::span::Id,
+        values: &tracing::span::Record<'_>,
+        _: Context<'_, S>,
+    ) {
+        if let Some((_, fields)) = self.0.lock().unwrap().get_mut(&id.into_u64()) {
+            values.record(&mut Fields(fields));
+        }
+    }
+}
 
 struct FixedIdentity(AuthIdentity);
 
@@ -34,7 +113,7 @@ async fn exercise_identity(repository: &PostgresUserRepository, pool: &Pool) -> 
     let identity = AuthIdentity::new("https://auth.example.test", "external-user-1", None).unwrap();
     ensure!(
         repository.resolve(&identity).await?.is_none(),
-        "Sin perfil completo no debe crear ni vincular cuentas"
+        "Without a complete profile, no account must be created or linked"
     );
     client
         .execute(
@@ -50,23 +129,23 @@ async fn exercise_identity(repository: &PostgresUserRepository, pool: &Pool) -> 
     let hydrated = repository
         .resolve(&identity)
         .await?
-        .context("Falta usuario vinculado")?;
+        .context("Missing linked user")?;
     ensure!(
         hydrated.id == Uuid::from_u128(1)
             && hydrated.email == "local@example.test"
             && hydrated.first_name == "Ana",
-        "Usuario local no hidratado"
+        "Local user not hydrated"
     );
     let other_issuer =
         AuthIdentity::new("https://other.example.test", identity.subject.clone(), None).unwrap();
     ensure!(
         repository.resolve(&other_issuer).await?.is_none(),
-        "El subject no es global entre issuers"
+        "The subject is not global across issuers"
     );
     let hostile = AuthIdentity::new(identity.issuer.clone(), "' OR TRUE --", None).unwrap();
     ensure!(
         repository.resolve(&hostile).await?.is_none(),
-        "La identidad debe enlazarse por parámetros exactos"
+        "The identity must be linked by exact parameters"
     );
     let duplicate = client
         .execute(
@@ -79,10 +158,7 @@ async fn exercise_identity(repository: &PostgresUserRepository, pool: &Pool) -> 
             ],
         )
         .await;
-    ensure!(
-        duplicate.is_err(),
-        "El enlace issuer/subject debe ser único"
-    );
+    ensure!(duplicate.is_err(), "The issuer/subject link must be unique");
 
     let (app, _) = router::router(
         repository.clone(),
@@ -94,12 +170,12 @@ async fn exercise_identity(repository: &PostgresUserRepository, pool: &Pool) -> 
         .await?;
     ensure!(
         response.status().is_success(),
-        "Falla CurrentUser con repositorio PostgreSQL"
+        "CurrentUser fails with the PostgreSQL repository"
     );
     let body: Value = serde_json::from_slice(&to_bytes(response.into_body(), 4096).await?)?;
     ensure!(
         body["id"] == Uuid::from_u128(1).to_string() && body["email"] == "local@example.test",
-        "La identidad no devuelve el perfil local"
+        "The identity does not return the local profile"
     );
 
     Ok(())
@@ -111,11 +187,11 @@ async fn exercise_provisioning(
     metrics: &TestMetrics,
 ) -> anyhow::Result<()> {
     let client = pool.get().await?;
-    // El perfil coincide con el email de un usuario anterior: no debe vincularse por él.
+    // The profile matches the email of an earlier user: it must not be linked by it.
     let identity = AuthIdentity::new(
         "https://auth.example.test",
         "auto-provisioned",
-        Some(AuthProfile::new("Nombre completo", "local@example.test").unwrap()),
+        Some(AuthProfile::new("Full Name", "local@example.test").unwrap()),
     )
     .unwrap();
     let (app, _) = router::router(
@@ -123,58 +199,83 @@ async fn exercise_provisioning(
         wx_api::pagination::CursorSigner::from_key([9; 32]),
         AuthService::new(FixedIdentity(identity.clone()), repository.clone()),
     );
-    let response = app
-        .oneshot(Request::builder().uri("/me").body(Body::empty())?)
-        .await?;
+    let spans = RecordedSpans::default();
+    let response = {
+        let _guard = tracing::subscriber::set_default(
+            wx_api::tracing_subscriber::registry().with(spans.clone()),
+        );
+        app.oneshot(Request::builder().uri("/me").body(Body::empty())?)
+            .await?
+    };
     ensure!(
         response.status().is_success(),
-        "CurrentUser no aprovisiona la identidad nueva"
+        "CurrentUser does not provision the new identity"
+    );
+    ensure!(
+        spans.field("users.resolve", "user.resolution").as_deref() == Some("provisioned"),
+        "users.resolve must record the provisioning result: {spans:?}"
+    );
+    ensure!(
+        spans.contains("users.provision"),
+        "Provisioning must have its own span: {spans:?}"
+    );
+    ensure!(
+        !spans.any_value(|value| {
+            ["local@example.test", "auto-provisioned", "Full Name"]
+                .iter()
+                .any(|private| value.contains(private))
+        }),
+        "Spans must not record email, subject, or name: {spans:?}"
     );
     ensure!(
         metrics.total("users.provisioned") == 1.0,
-        "El alta automática debe registrar users.provisioned"
+        "Automatic provisioning must record users.provisioned"
     );
     let body: Value = serde_json::from_slice(&to_bytes(response.into_body(), 4096).await?)?;
-    let id = Uuid::parse_str(body["id"].as_str().context("Falta id del alta")?)?;
+    let id = Uuid::parse_str(
+        body["id"]
+            .as_str()
+            .context("Missing id of the provisioned user")?,
+    )?;
     ensure!(
         id.get_version_num() == 7 && id != Uuid::from_u128(1),
-        "Debe generar un UUIDv7 independiente, sin vincular por email"
+        "Must generate an independent UUIDv7, without linking by email"
     );
     ensure!(
-        body["first_name"] == "Nombre completo"
+        body["first_name"] == "Full Name"
             && body["last_name"] == ""
             && body["email"] == "local@example.test",
-        "No se ha aplicado el mapeo de name/email"
+        "The name/email mapping was not applied"
     );
     let public = repository
         .find_by_id(id)
         .await?
-        .context("Falta usuario creado")?;
+        .context("Missing created user")?;
     ensure!(
-        public.name == "Nombre completo",
-        "El nombre no debe acabar en un espacio cuando no hay apellidos"
+        public.name == "Full Name",
+        "The name must not end with a space when there is no last name"
     );
 
     let mut changed = identity.clone();
-    changed.profile = Some(AuthProfile::new("Otro nombre", "new@example.test").unwrap());
+    changed.profile = Some(AuthProfile::new("Other Name", "new@example.test").unwrap());
     let existing = repository
         .resolve(&changed)
         .await?
-        .context("Falta usuario existente")?;
+        .context("Missing existing user")?;
     ensure!(
         existing.id == id
-            && existing.first_name == "Nombre completo"
+            && existing.first_name == "Full Name"
             && existing.email == "local@example.test",
-        "El token no debe sobrescribir el perfil existente"
+        "The token must not overwrite the existing profile"
     );
     changed.profile = None;
     ensure!(
         repository.resolve(&changed).await?.is_some(),
-        "Una identidad vinculada no requiere volver a aportar perfil"
+        "A linked identity does not need to provide the profile again"
     );
     ensure!(
         metrics.total("users.provisioned") == 1.0,
-        "Resolver una cuenta existente no es un alta"
+        "Resolving an existing account is not a provisioning"
     );
 
     let mut other = identity;
@@ -182,13 +283,13 @@ async fn exercise_provisioning(
     let distinct = repository
         .resolve(&other)
         .await?
-        .context("Falta alta en otro issuer")?;
+        .context("Missing provisioning in another issuer")?;
     ensure!(
         distinct.id != id,
-        "No debe compartir cuenta entre emisores con el mismo subject"
+        "Must not share an account between issuers with the same subject"
     );
 
-    // Todas las peticiones concurrentes deben obtener la misma cuenta y el perfil ganador.
+    // All concurrent requests must get the same account and the winning profile.
     let mut tasks = Vec::new();
     let barrier = std::sync::Arc::new(tokio::sync::Barrier::new(12));
     for index in 0..12 {
@@ -211,7 +312,7 @@ async fn exercise_provisioning(
             repository
                 .resolve(&identity)
                 .await?
-                .context("Falta alta concurrente")
+                .context("Missing concurrent provisioning")
         }));
     }
     let mut winner = None;
@@ -221,7 +322,7 @@ async fn exercise_provisioning(
         if let Some(winner) = &winner {
             ensure!(
                 &profile == winner,
-                "El alta concurrente duplica o sobrescribe el perfil ganador"
+                "Concurrent provisioning duplicates or overwrites the winning profile"
             );
         } else {
             winner = Some(profile);
@@ -234,19 +335,19 @@ async fn exercise_provisioning(
         )
         .await?
         .get(0);
-    ensure!(count == 1, "Más de un usuario por identidad");
-    // Otro issuer (1) y la carrera de 12 peticiones (1): solo la sentencia ganadora cuenta.
+    ensure!(count == 1, "More than one user per identity");
+    // Another issuer (1) and the race of 12 requests (1): only the winning statement counts.
     ensure!(
         metrics.total("users.provisioned") == 3.0,
-        "Un alta concurrente debe contarse una sola vez"
+        "A concurrent provisioning must be counted only once"
     );
-    // La carrera no siempre llega al INSERT: se comprueba directamente que la sentencia
-    // perdedora devuelve `inserted = false`, que es lo que evita contarla.
+    // The race does not always reach the INSERT: check directly that the losing statement
+    // returns `inserted = false`, which is what prevents counting it.
     for (subject, expected) in [("flag-new", true), ("flag-new", false)] {
         let inserted = database::queries::users::provision_user_by_identity()
             .bind(
                 &client,
-                &"Nombre",
+                &"Name",
                 &"flag@example.test",
                 &"https://auth.example.test",
                 &subject,
@@ -256,23 +357,23 @@ async fn exercise_provisioning(
             .await?;
         ensure!(
             inserted == expected,
-            "inserted debe distinguir el alta de la fila existente"
+            "inserted must distinguish provisioning from the existing row"
         );
     }
 
-    // Varios apellidos vacíos no deben romper la continuación por last_name.
+    // Several empty last names must not break continuation by last_name.
     for direction in ["asc", "desc"] {
         let ids = collect_pages(
             repository,
             &format!("first_name=Concurrent&sort=last_name&direction={direction}"),
         )
         .await?;
-        ensure!(ids.len() == 1, "Falla paginación del apellido vacío");
+        ensure!(ids.len() == 1, "Pagination of the empty last name fails");
         let ids =
             collect_pages(repository, &format!("sort=last_name&direction={direction}")).await?;
         ensure!(
             ids.contains(&id) && ids.contains(&distinct.id),
-            "Falla navegación con varios apellidos vacíos"
+            "Navigation with several empty last names fails"
         );
     }
     Ok(())
@@ -310,29 +411,29 @@ async fn collect_pages(
             .map(|cursor| format!("&after={cursor}"))
             .unwrap_or_default();
         let body = page(repository, &format!("limit=2&{query}{suffix}")).await?;
-        let items = body["items"].as_array().context("items no es un array")?;
-        ensure!(items.len() <= 2, "El límite no se respeta");
+        let items = body["items"].as_array().context("items is not an array")?;
+        ensure!(items.len() <= 2, "The limit is not respected");
         for item in items {
-            let id = Uuid::parse_str(item["id"].as_str().context("Falta id")?)?;
-            ensure!(!ids.contains(&id), "Usuario repetido entre páginas: {id}");
+            let id = Uuid::parse_str(item["id"].as_str().context("Missing id")?)?;
+            ensure!(!ids.contains(&id), "User repeated across pages: {id}");
             ids.push(id);
         }
         if body["has_more"] == false {
             ensure!(
                 body["next_cursor"].is_null(),
-                "La última página no debe tener cursor"
+                "The last page must not have a cursor"
             );
             return Ok(ids);
         }
-        ensure!(items.len() == 2, "Página intermedia incompleta");
+        ensure!(items.len() == 2, "Incomplete intermediate page");
         after = Some(
             body["next_cursor"]
                 .as_str()
-                .context("Falta cursor")?
+                .context("Missing cursor")?
                 .to_owned(),
         );
     }
-    anyhow::bail!("La paginación no termina")
+    anyhow::bail!("Pagination does not end")
 }
 
 async fn exercise(
@@ -362,7 +463,7 @@ async fn exercise(
             .await?;
     }
     exercise_identity(repository, pool).await?;
-    // Comparar las seis variantes con el orden de PostgreSQL, incluida su collation.
+    // Compare the six variants with PostgreSQL's ordering, including its collation.
     for sort in ["id", "first_name", "last_name"] {
         for direction in ["asc", "desc"] {
             let query = format!("sort={sort}&direction={direction}");
@@ -383,7 +484,7 @@ async fn exercise(
             let actual = collect_pages(repository, &query).await?;
             ensure!(
                 actual == expected,
-                "Orden o cursor incorrecto: {query}: {actual:?} != {expected:?}"
+                "Wrong ordering or cursor: {query}: {actual:?} != {expected:?}"
             );
         }
     }
@@ -394,31 +495,31 @@ async fn exercise(
         )
         .await?
             == vec![Uuid::from_u128(1), Uuid::from_u128(2)],
-        "Los filtros deben combinarse con AND y ser case-insensitive"
+        "Filters must be combined with AND and be case-insensitive"
     );
     ensure!(
         collect_pages(repository, "first_name=0%25_&sort=last_name&direction=desc").await?
             == vec![Uuid::from_u128(6)],
-        "Porcentaje y guion bajo deben ser literales"
+        "Percent and underscore must be literal"
     );
     ensure!(
-        collect_pages(repository, "first_name=Inexistente")
+        collect_pages(repository, "first_name=Nonexistent")
             .await?
             .is_empty(),
-        "Filtro sin resultados"
+        "Filter without results"
     );
     let filtered =
         collect_pages(repository, "first_name=ana&sort=first_name&direction=desc").await?;
     ensure!(
         filtered.len() == 6,
-        "El filtro debe mantenerse durante toda la navegación"
+        "The filter must be kept throughout navigation"
     );
 
-    // El cursor no depende de que la fila ancla siga existiendo.
+    // The cursor does not depend on the anchor row still existing.
     let first = page(repository, "limit=2&sort=id&direction=asc").await?;
     let token = first["next_cursor"]
         .as_str()
-        .context("Falta cursor inicial")?;
+        .context("Missing initial cursor")?;
     client
         .execute(
             "DELETE FROM users WHERE id = $1 OR id = $2",
@@ -428,7 +529,7 @@ async fn exercise(
     for id in [0_u128, 9] {
         client
             .execute(
-                "INSERT INTO users (id, first_name, last_name) VALUES ($1, 'Nuevo', 'Usuario')",
+                "INSERT INTO users (id, first_name, last_name) VALUES ($1, 'New', 'User')",
                 &[&Uuid::from_u128(id)],
             )
             .await?;
@@ -440,13 +541,13 @@ async fn exercise(
     .await?;
     ensure!(
         next["items"][0]["id"] == Uuid::from_u128(4).to_string(),
-        "El borrado del ancla altera el cursor"
+        "Deleting the anchor alters the cursor"
     );
     ensure!(
         next["items"][1]["id"] == Uuid::from_u128(5).to_string(),
-        "OFFSET o salto incorrecto"
+        "OFFSET or wrong skip"
     );
-    // Recorrer desde la posición inicial original no debe incorporar el nuevo ID anterior.
+    // Walking from the original initial position must not include the new earlier ID.
     let mut token = token.to_owned();
     let mut remaining = Vec::new();
     loop {
@@ -455,28 +556,28 @@ async fn exercise(
             &format!("limit=2&sort=id&direction=asc&after={token}"),
         )
         .await?;
-        for item in body["items"].as_array().context("Falta items")? {
-            remaining.push(Uuid::parse_str(item["id"].as_str().context("Falta id")?)?);
+        for item in body["items"].as_array().context("Missing items")? {
+            remaining.push(Uuid::parse_str(item["id"].as_str().context("Missing id")?)?);
         }
         if body["has_more"] == false {
             break;
         }
         token = body["next_cursor"]
             .as_str()
-            .context("Falta cursor")?
+            .context("Missing cursor")?
             .to_owned();
     }
     ensure!(
         remaining == (4..=9).map(Uuid::from_u128).collect::<Vec<_>>(),
-        "Inserciones/borrados provocan saltos o duplicados"
+        "Inserts/deletes cause skips or duplicates"
     );
     exercise_provisioning(repository, pool, metrics).await?;
     exercise_search_fallback(repository, pool).await
 }
 
-/// Más filas que `SEARCH_SCAN_BUDGET` delante de las coincidencias: el recorrido ordenado
-/// agota el presupuesto y la página sale del índice de trigramas. El resultado debe ser
-/// idéntico al de la consulta de referencia en todas las variantes y páginas.
+/// More rows than `SEARCH_SCAN_BUDGET` ahead of the matches: the ordered scan exhausts the
+/// budget and the page comes from the trigram index. The result must be identical to the
+/// reference query in every variant and page.
 async fn exercise_search_fallback(
     repository: &PostgresUserRepository,
     pool: &Pool,
@@ -486,26 +587,26 @@ async fn exercise_search_fallback(
     client
         .execute(
             "INSERT INTO users (first_name, last_name)
-             SELECT 'Relleno ' || g, 'Apellido ' || g FROM generate_series(1, $1) g",
+             SELECT 'Filler ' || g, 'Surname ' || g FROM generate_series(1, $1) g",
             &[&filler],
         )
         .await?;
-    // Coincidencias raras al final del orden ascendente de cada campo (y de los UUIDv7).
+    // Rare matches at the end of each field's ascending order (and of the UUIDv7s).
     client
         .batch_execute(
             "INSERT INTO users (first_name, last_name)
-             SELECT 'Zz zafiro ' || g, 'Zz final ' || g FROM generate_series(1, 5) g",
+             SELECT 'Zz sapphire ' || g, 'Zz final ' || g FROM generate_series(1, 5) g",
         )
         .await?;
     for (filters, condition) in [
         (
-            "first_name=zafiro",
-            "strpos(lower(first_name), 'zafiro') > 0",
+            "first_name=sapphire",
+            "strpos(lower(first_name), 'sapphire') > 0",
         ),
         ("last_name=final", "strpos(lower(last_name), 'final') > 0"),
         (
-            "first_name=zafiro&last_name=final",
-            "strpos(lower(first_name), 'zafiro') > 0 AND strpos(lower(last_name), 'final') > 0",
+            "first_name=sapphire&last_name=final",
+            "strpos(lower(first_name), 'sapphire') > 0 AND strpos(lower(last_name), 'final') > 0",
         ),
     ] {
         for sort in ["id", "first_name", "last_name"] {
@@ -531,7 +632,7 @@ async fn exercise_search_fallback(
                 let actual = collect_pages(repository, &query).await?;
                 ensure!(
                     !expected.is_empty() && actual == expected,
-                    "Búsqueda con respaldo de trigramas incorrecta: {query}: {actual:?} != {expected:?}"
+                    "Wrong trigram fallback search: {query}: {actual:?} != {expected:?}"
                 );
             }
         }
@@ -540,9 +641,9 @@ async fn exercise_search_fallback(
 }
 
 #[tokio::test]
-#[ignore = "Requiere TEST_DATABASE_URL de PostgreSQL 18 con permiso CREATE SCHEMA"]
+#[ignore = "Requires TEST_DATABASE_URL for PostgreSQL 18 with CREATE SCHEMA permission"]
 async fn postgres_cursor_pagination_and_filters() -> anyhow::Result<()> {
-    let url = std::env::var("TEST_DATABASE_URL").context("Define TEST_DATABASE_URL")?;
+    let url = std::env::var("TEST_DATABASE_URL").context("Set TEST_DATABASE_URL")?;
     let (admin, connection) = tokio_postgres::connect(&url, NoTls).await?;
     let connection_task = tokio::spawn(connection);
     let unique = std::time::SystemTime::now()

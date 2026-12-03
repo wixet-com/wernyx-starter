@@ -1,5 +1,5 @@
-//! Proceso «cuenta del usuario autenticado»: coordina `users` y `products` a través de sus
-//! interfaces públicas. No tiene tablas, repositorio ni adaptadores (ver «Entre módulos» en
+//! "Authenticated user's account" process: coordinates `users` and `products` through their
+//! public interfaces. It has no tables, repository, or adapters (see the inter-module rules in
 //! AGENTS.md).
 
 pub mod application;

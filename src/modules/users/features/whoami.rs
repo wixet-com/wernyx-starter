@@ -1,4 +1,4 @@
-//! Tool MCP `whoami`: el usuario local del token, como `GET /me`.
+//! MCP tool `whoami`: the local user of the token, like `GET /me`.
 
 use std::sync::Arc;
 
@@ -9,7 +9,7 @@ use super::super::{
     domain::{model::AppUser, repository::UserRepository},
 };
 
-/// El usuario llega de la autorización de `wx_api::mcp`, nunca de los argumentos.
+/// The user comes from `wx_api::mcp` authorization, never from the arguments.
 pub async fn tool<R: UserRepository>(
     use_cases: UseCases<R>,
     user: Arc<AppUser>,

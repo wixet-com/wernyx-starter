@@ -12,12 +12,12 @@ use wx_api::input::trim;
 
 #[derive(Debug, Deserialize, ToSchema, Validate)]
 pub struct UserCreateRequest {
-    /// Entre 1 y 100 caracteres después de quitar espacios exteriores.
+    /// Between 1 and 100 characters after trimming surrounding whitespace.
     #[schema(min_length = 1, max_length = 100, example = "Ana")]
     #[serde(deserialize_with = "trim")]
     #[validate(length(min = 1, max = 100))]
     pub first_name: String,
-    /// Entre 1 y 100 caracteres después de quitar espacios exteriores.
+    /// Between 1 and 100 characters after trimming surrounding whitespace.
     #[schema(min_length = 1, max_length = 100, example = "García")]
     #[serde(deserialize_with = "trim")]
     #[validate(length(min = 1, max = 100))]
@@ -38,12 +38,12 @@ impl From<UserCreateRequest> for NewUser {
     path = "/users",
     request_body = UserCreateRequest,
     responses(
-        (status = 201, description = "Usuario creado"),
-        (status = 400, description = "JSON mal formado", body = ApiErrorResponse),
-        (status = 413, description = "Cuerpo demasiado grande", body = ApiErrorResponse),
-        (status = 415, description = "Se requiere Content-Type: application/json", body = ApiErrorResponse),
-        (status = 422, description = "Campos ausentes, tipos incorrectos o nombres inválidos", body = ApiErrorResponse),
-        (status = 500, description = "Error de persistencia", body = ApiErrorResponse)
+        (status = 201, description = "User created"),
+        (status = 400, description = "Malformed JSON", body = ApiErrorResponse),
+        (status = 413, description = "Body too large", body = ApiErrorResponse),
+        (status = 415, description = "Content-Type: application/json is required", body = ApiErrorResponse),
+        (status = 422, description = "Missing fields, wrong types, or invalid names", body = ApiErrorResponse),
+        (status = 500, description = "Persistence error", body = ApiErrorResponse)
     ),
     tag = "Users"
 )]

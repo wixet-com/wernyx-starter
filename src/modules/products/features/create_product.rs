@@ -22,7 +22,7 @@ use wx_api::{
 pub struct ProductCreateRequest {
     #[serde(deserialize_with = "trim")]
     #[validate(length(min = 1, max = 100), non_control_character)]
-    #[schema(min_length = 1, max_length = 100, example = "Teclado")]
+    #[schema(min_length = 1, max_length = 100, example = "Keyboard")]
     pub name: String,
     #[serde(deserialize_with = "trim")]
     #[validate(length(min = 1, max = 2000), non_control_character)]
@@ -44,15 +44,15 @@ impl From<ProductCreateRequest> for NewProduct {
     path = "/products",
     request_body = ProductCreateRequest,
     responses(
-        (status = 201, description = "Producto creado", body = Product),
-        (status = 400, description = "JSON mal formado", body = ApiErrorResponse),
-        (status = 401, description = "Se requiere autenticación", body = ApiErrorResponse),
-        (status = 403, description = "Identidad sin usuario local", body = ApiErrorResponse),
-        (status = 413, description = "Cuerpo demasiado grande", body = ApiErrorResponse),
-        (status = 415, description = "Se requiere JSON", body = ApiErrorResponse),
-        (status = 422, description = "Entrada inválida", body = ApiErrorResponse),
-        (status = 500, description = "Error interno", body = ApiErrorResponse),
-        (status = 503, description = "Autenticación no disponible", body = ApiErrorResponse)
+        (status = 201, description = "Product created", body = Product),
+        (status = 400, description = "Malformed JSON", body = ApiErrorResponse),
+        (status = 401, description = "Authentication required", body = ApiErrorResponse),
+        (status = 403, description = "Identity without a local user", body = ApiErrorResponse),
+        (status = 413, description = "Body too large", body = ApiErrorResponse),
+        (status = 415, description = "JSON required", body = ApiErrorResponse),
+        (status = 422, description = "Invalid input", body = ApiErrorResponse),
+        (status = 500, description = "Internal error", body = ApiErrorResponse),
+        (status = 503, description = "Authentication unavailable", body = ApiErrorResponse)
     ),
     security(("bearerAuth" = [])),
     tag = "Products"

@@ -1,8 +1,8 @@
-//! Interfaz pública de `products`: lo único que otros módulos pueden importar de él (ver
-//! «Entre módulos» en AGENTS.md). La tabla de productos solo la lee y escribe su propio SQL.
+//! Public interface of `products`: the only part other modules may import from it (see the
+//! inter-module rules in AGENTS.md). Only its own SQL reads and writes the products table.
 //!
-//! `owner_id` es siempre una identidad confiable que resuelve quien llama (el UUID local
-//! del usuario autenticado), nunca un valor enviado por el cliente.
+//! `owner_id` is always a trusted identity resolved by the caller (the local UUID of the
+//! authenticated user), never a value sent by the client.
 
 use std::future::Future;
 
@@ -11,14 +11,14 @@ use wx_api::{application::ApplicationError, pagination::CursorSigner};
 
 use super::{application::UseCases, domain::repository::ProductRepository};
 
-/// Operaciones de `products` que otros módulos pueden usar.
+/// `products` operations that other modules may use.
 pub trait Products: Clone + Send + Sync + 'static {
-    /// Número de productos del propietario.
+    /// Number of products of the owner.
     fn count_owned(
         &self,
         owner_id: Uuid,
     ) -> impl Future<Output = Result<i64, ApplicationError>> + Send;
-    /// Borra todos los productos del propietario y devuelve cuántos borró. Idempotente.
+    /// Deletes all products of the owner and returns how many were deleted. Idempotent.
     fn delete_all_owned(
         &self,
         owner_id: Uuid,
@@ -41,7 +41,7 @@ impl<R: ProductRepository> Products for UseCases<R> {
     }
 }
 
-/// Implementación de [`Products`] sobre un repositorio; la construye bootstrap.
+/// Implementation of [`Products`] over a repository; built by bootstrap.
 pub fn service(repository: impl ProductRepository, signer: CursorSigner) -> impl Products {
     UseCases::new(repository, signer)
 }

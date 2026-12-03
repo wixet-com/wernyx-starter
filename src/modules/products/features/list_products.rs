@@ -35,7 +35,7 @@ pub struct ListProductsRequest {
     #[serde(default)]
     #[param(inline, default = "desc")]
     pub direction: SortDirection,
-    /// Contenido literal case-insensitive; % y _ son caracteres literales.
+    /// Case-insensitive literal substring; % and _ are literal characters.
     #[serde(default, deserialize_with = "trim_optional")]
     #[validate(length(min = 1, max = 100), non_control_character)]
     #[param(min_length = 1, max_length = 100)]
@@ -59,13 +59,13 @@ impl ListProductsRequest {
     path = "/products",
     params(ListProductsRequest),
     responses(
-        (status = 200, description = "Página de productos propios", body = CursorPage<Product>),
-        (status = 400, description = "Parámetros o cursor inválidos", body = ApiErrorResponse),
-        (status = 401, description = "Se requiere autenticación", body = ApiErrorResponse),
-        (status = 403, description = "Identidad sin usuario local", body = ApiErrorResponse),
-        (status = 422, description = "Parámetros inválidos", body = ApiErrorResponse),
-        (status = 500, description = "Error interno", body = ApiErrorResponse),
-        (status = 503, description = "Autenticación no disponible", body = ApiErrorResponse)
+        (status = 200, description = "Page of owned products", body = CursorPage<Product>),
+        (status = 400, description = "Invalid parameters or cursor", body = ApiErrorResponse),
+        (status = 401, description = "Authentication required", body = ApiErrorResponse),
+        (status = 403, description = "Identity without a local user", body = ApiErrorResponse),
+        (status = 422, description = "Invalid parameters", body = ApiErrorResponse),
+        (status = 500, description = "Internal error", body = ApiErrorResponse),
+        (status = 503, description = "Authentication unavailable", body = ApiErrorResponse)
     ),
     security(("bearerAuth" = [])),
     tag = "Products"

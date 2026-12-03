@@ -1,6 +1,6 @@
-//! Interfaz pública de `users`: lo único que otros módulos pueden importar de él (ver
-//! «Entre módulos» en AGENTS.md). Sus métodos son casos de uso de este módulo, con sus
-//! mismas reglas; las tablas de usuarios solo las lee y escribe su propio SQL.
+//! Public interface of `users`: the only thing other modules may import from it (see the
+//! inter-module rules in AGENTS.md). Its methods are use cases of this module, with the
+//! same rules; only its own SQL reads and writes the user tables.
 
 use std::future::Future;
 
@@ -9,13 +9,14 @@ use wx_api::{application::ApplicationError, pagination::CursorSigner};
 
 use super::{application::UseCases, domain::repository::UserRepository};
 
-/// Usuario local autenticado: lo hidratan `CurrentUser` y MCP en cualquier módulo.
+/// Authenticated local user: hydrated by `CurrentUser` and MCP in any module.
 pub use super::domain::model::AppUser;
 
-/// Operaciones de `users` que otros módulos pueden usar.
+/// Operations of `users` that other modules may use.
 pub trait Users: Clone + Send + Sync + 'static {
-    /// Borra el usuario. `NotFound` si no existe; `Conflict { code: "user_in_use" }` si otro
-    /// módulo aún tiene datos suyos, que quien coordina la baja debe borrar antes.
+    /// Deletes the user. `NotFound` if it does not exist; `Conflict { code: "user_in_use" }` if
+    /// another module still has data of the user, which the caller coordinating the account
+    /// deletion must delete first.
     fn delete_user(&self, id: Uuid) -> impl Future<Output = Result<(), ApplicationError>> + Send;
 }
 
@@ -25,7 +26,7 @@ impl<R: UserRepository> Users for UseCases<R> {
     }
 }
 
-/// Implementación de [`Users`] sobre un repositorio; la construye bootstrap.
+/// Implementation of [`Users`] over a repository; built by bootstrap.
 pub fn service(repository: impl UserRepository, signer: CursorSigner) -> impl Users {
     UseCases::new(repository, signer)
 }

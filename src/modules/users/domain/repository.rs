@@ -7,12 +7,12 @@ use super::model::{NewUser, User, UserRecord};
 mod pagination;
 pub use pagination::{UserFilters, UserListQuery, UserPosition, UserSort};
 
-/// Resultado de borrar un usuario.
+/// Result of deleting a user.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UserDeletion {
     Deleted,
     NotFound,
-    /// Otro módulo aún tiene filas que lo referencian (una FK `ON DELETE RESTRICT`).
+    /// Another module still has rows referencing it (an `ON DELETE RESTRICT` FK).
     InUse,
 }
 

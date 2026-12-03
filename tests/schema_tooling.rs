@@ -1,22 +1,22 @@
-//! Comprobaciones del flujo de esquema (ver `docs/ai/database-schema.md`).
+//! Schema workflow checks (see `docs/ai/database-schema.md`).
 //!
-//! - `tooling_schema_converges`: en una base nueva, `pg-schema-diff apply` deja el esquema en el
-//!   estado de `schema.sql` y el siguiente `plan` sale vacío. Detecta objetos que pg-schema-diff
-//!   no sabe representar (se recrearían en cada despliegue) y hazards nuevos en un alta limpia.
-//! - `tooling_cornucopia_is_up_to_date`: regenerar Cornucopia desde `schema.sql` y `sql/queries/`
-//!   produce exactamente `crates/database`. Detecta SQL cambiado sin regenerar y ediciones
-//!   manuales del código generado.
+//! - `tooling_schema_converges`: on a new database, `pg-schema-diff apply` brings the schema to the
+//!   state of `schema.sql` and the next `plan` is empty. Detects objects pg-schema-diff cannot
+//!   represent (they would be recreated on every deployment) and new hazards in a clean install.
+//! - `tooling_cornucopia_is_up_to_date`: regenerating Cornucopia from `schema.sql` and
+//!   `sql/queries/` produces exactly `crates/database`. Detects SQL changed without regenerating
+//!   and manual edits to generated code.
 //!
-//! Ignoradas por defecto: necesitan un servidor PostgreSQL 18 **desechable** y las herramientas.
+//! Ignored by default: they need a **disposable** PostgreSQL 18 server and the tools.
 //!
 //! ```sh
-//! TEST_DATABASE_URL=postgres://usuario:clave@localhost:5432/postgres \
+//! TEST_DATABASE_URL=postgres://user:password@localhost:5432/postgres \
 //!   cargo test --test schema_tooling -- --ignored
 //! ```
 //!
-//! `PG_SCHEMA_DIFF` y `CORNUCOPIA` permiten indicar la ruta de los binarios (por defecto se buscan
-//! en el `PATH`). Solo se escribe en una base temporal creada y borrada por la propia prueba. Los
-//! mensajes nunca incluyen la URL, que lleva credenciales.
+//! `PG_SCHEMA_DIFF` and `CORNUCOPIA` set the binary paths (by default they are looked up in
+//! `PATH`). The test only writes to a temporary database it creates and drops itself. Messages
+//! never include the URL, which carries credentials.
 
 use std::{
     fs,
@@ -27,19 +27,19 @@ use std::{
 use tokio_postgres::NoTls;
 
 #[tokio::test]
-#[ignore = "requiere TEST_DATABASE_URL (PostgreSQL 18 desechable) y pg-schema-diff"]
+#[ignore = "requires TEST_DATABASE_URL (disposable PostgreSQL 18) and pg-schema-diff"]
 async fn tooling_schema_converges() {
     let url = test_database_url();
     let (admin, connection) = tokio_postgres::connect(&url, NoTls)
         .await
-        .expect("no se pudo conectar a TEST_DATABASE_URL");
+        .expect("could not connect to TEST_DATABASE_URL");
     tokio::spawn(connection);
 
     let database = format!("wx_schema_check_{}", unique_suffix());
     admin
         .batch_execute(&format!("CREATE DATABASE {database}"))
         .await
-        .expect("no se pudo crear la base temporal");
+        .expect("could not create the temporary database");
 
     let dsn = with_database(&url, &database);
     let result = check_convergence(&dsn);
@@ -47,7 +47,7 @@ async fn tooling_schema_converges() {
     admin
         .batch_execute(&format!("DROP DATABASE {database} WITH (FORCE)"))
         .await
-        .expect("no se pudo borrar la base temporal");
+        .expect("could not drop the temporary database");
     if let Err(message) = result {
         panic!("{message}");
     }
@@ -64,15 +64,15 @@ fn check_convergence(dsn: &str) -> Result<(), String> {
         dsn,
         "--to-dir",
         schema_dir,
-        // Sin --allow-hazards: un alta limpia del esquema actual no tiene ninguno.
+        // No --allow-hazards: a clean install of the current schema has none.
         "--skip-confirm-prompt",
     ]))?;
     if !apply.status.success() {
         return Err(format!(
-            "pg-schema-diff apply falló sobre una base vacía. Si es por un hazard, el esquema ha \
-             añadido un objeto que pg-schema-diff no puede ordenar con seguridad ni siquiera en un \
-             alta limpia (p. ej. funciones no SQL o secuencias sin propietario): revisarlo y acordar \
-             la excepción antes de autorizarlo aquí (docs/ai/database-schema.md).\n{}",
+            "pg-schema-diff apply failed on an empty database. If it is due to a hazard, the schema \
+             has added an object that pg-schema-diff cannot order safely even in a clean install \
+             (e.g. non-SQL functions or sequences without an owner): review it and agree on the \
+             exception before authorizing it here (docs/ai/database-schema.md).\n{}",
             stderr(&apply)
         ));
     }
@@ -87,16 +87,16 @@ fn check_convergence(dsn: &str) -> Result<(), String> {
         "json",
     ]))?;
     if !plan.status.success() {
-        return Err(format!("pg-schema-diff plan falló:\n{}", stderr(&plan)));
+        return Err(format!("pg-schema-diff plan failed:\n{}", stderr(&plan)));
     }
     let plan: serde_json::Value = serde_json::from_slice(&plan.stdout)
-        .map_err(|error| format!("salida JSON de pg-schema-diff no reconocida: {error}"))?;
+        .map_err(|error| format!("unrecognized pg-schema-diff JSON output: {error}"))?;
     let statements = &plan["statements"];
     let converged = statements.is_null() || statements.as_array().is_some_and(Vec::is_empty);
     if !converged {
         return Err(format!(
-            "schema.sql no converge: tras aplicarlo, pg-schema-diff sigue proponiendo cambios. \
-             Algún objeto no se representa de forma estable; reescribirlo en schema.sql.\n{}",
+            "schema.sql does not converge: after applying it, pg-schema-diff still proposes changes. \
+             Some object is not represented stably; rewrite it in schema.sql.\n{}",
             serde_json::to_string_pretty(statements).unwrap()
         ));
     }
@@ -104,7 +104,7 @@ fn check_convergence(dsn: &str) -> Result<(), String> {
 }
 
 #[test]
-#[ignore = "requiere TEST_DATABASE_URL (PostgreSQL 18 desechable) y cornucopia"]
+#[ignore = "requires TEST_DATABASE_URL (disposable PostgreSQL 18) and cornucopia"]
 fn tooling_cornucopia_is_up_to_date() {
     let server = server_url(&test_database_url());
     let generated = tempdir();
@@ -118,7 +118,7 @@ fn tooling_cornucopia_is_up_to_date() {
     .unwrap_or_else(|message| panic!("{message}"));
     assert!(
         output.status.success(),
-        "cornucopia fresh falló (¿SQL inválido contra el esquema?):\n{}",
+        "cornucopia fresh failed (invalid SQL against the schema?):\n{}",
         stderr(&output)
     );
 
@@ -127,28 +127,28 @@ fn tooling_cornucopia_is_up_to_date() {
     let _ = fs::remove_dir_all(&generated);
     assert!(
         differences.is_empty(),
-        "crates/database no coincide con lo que genera Cornucopia. Regenerar con \
-         `cornucopia fresh --url <servidor> sql/schema/schema.sql` y no editar el crate a mano \
+        "crates/database does not match what Cornucopia generates. Regenerate with \
+         `cornucopia fresh --url <server> sql/schema/schema.sql` and do not edit the crate by hand \
          (docs/ai/database-schema.md).\n{}",
         differences.join("\n")
     );
 }
 
-/// Diferencias entre dos árboles, ignorando `target/` y `Cargo.lock`.
+/// Differences between two trees, ignoring `target/` and `Cargo.lock`.
 fn compare_dirs(expected: &Path, actual: &Path) -> Vec<String> {
     let expected_files = files(expected);
     let actual_files = files(actual);
     let mut differences = Vec::new();
     for file in &expected_files {
         if !actual_files.contains(file) {
-            differences.push(format!("- sobra en crates/database: {}", file.display()));
+            differences.push(format!("- extra in crates/database: {}", file.display()));
         } else if fs::read(expected.join(file)).unwrap() != fs::read(actual.join(file)).unwrap() {
-            differences.push(format!("- distinto: {}", file.display()));
+            differences.push(format!("- different: {}", file.display()));
         }
     }
     for file in &actual_files {
         if !expected_files.contains(file) {
-            differences.push(format!("- falta en crates/database: {}", file.display()));
+            differences.push(format!("- missing in crates/database: {}", file.display()));
         }
     }
     differences
@@ -176,9 +176,9 @@ fn files(dir: &Path) -> Vec<PathBuf> {
 
 fn run(command: &mut Command) -> Result<Output, String> {
     let program = command.get_program().to_string_lossy().into_owned();
-    // No se formatea `command`: sus argumentos incluyen la URL con credenciales.
+    // `command` is not formatted: its arguments include the URL with credentials.
     command.output().map_err(|error| {
-        format!("no se pudo ejecutar `{program}`: {error}. Instalarlo o indicar su ruta con la variable correspondiente.")
+        format!("could not run `{program}`: {error}. Install it or set its path with the corresponding variable.")
     })
 }
 
@@ -196,10 +196,10 @@ fn tool(variable: &str, default: &str) -> String {
 }
 
 fn test_database_url() -> String {
-    std::env::var("TEST_DATABASE_URL").expect("TEST_DATABASE_URL es obligatoria para esta prueba")
+    std::env::var("TEST_DATABASE_URL").expect("TEST_DATABASE_URL is required for this test")
 }
 
-/// Sustituye el nombre de base de la URL, conservando credenciales y parámetros.
+/// Replaces the database name in the URL, keeping credentials and parameters.
 fn with_database(url: &str, database: &str) -> String {
     let (base, query) = url
         .split_once('?')
@@ -211,7 +211,7 @@ fn with_database(url: &str, database: &str) -> String {
     }
 }
 
-/// URL sin nombre de base ni parámetros, como la pide `cornucopia --url`.
+/// URL without database name or parameters, as `cornucopia --url` expects.
 fn server_url(url: &str) -> String {
     let url = url.split('?').next().unwrap();
     let authority_start = url.find("://").map_or(0, |index| index + 3);
@@ -227,7 +227,7 @@ fn tempdir() -> PathBuf {
     dir
 }
 
-/// Sufijo único para la base y el directorio temporales.
+/// Unique suffix for the temporary database and directory.
 fn unique_suffix() -> String {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

@@ -20,7 +20,7 @@ use wx_api::http::BearerAuth;
 )]
 struct AccountApi;
 
-/// Estado de las rutas: casos de uso y autenticación (para `CurrentUser<AppUser>`).
+/// Route state: use cases and authentication (for `CurrentUser<AppUser>`).
 #[derive(Clone)]
 pub struct AccountState<U, P> {
     use_cases: UseCases<U, P>,
@@ -39,7 +39,8 @@ impl<U, P> FromRef<AccountState<U, P>> for AuthService<AppUser> {
     }
 }
 
-/// `GET /me` es de `users`; bootstrap une ambos routers en la misma ruta con métodos distintos.
+/// `GET /me` belongs to `users`; bootstrap merges both routers on the same path with different
+/// methods.
 pub fn router<U: Users, P: Products>(
     users: U,
     products: P,

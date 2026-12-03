@@ -3,8 +3,8 @@ use utoipa::ToSchema;
 
 use crate::modules::users::api::AppUser;
 
-/// Resumen de la cuenta autenticada (`GET /me/summary`): el perfil de `users` y el recuento
-/// de `products`, cada uno obtenido de la interfaz pública de su módulo.
+/// Summary of the authenticated account (`GET /me/summary`): the `users` profile and the
+/// `products` count, each obtained from its module's public interface.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct AccountSummary {
     pub user: AppUser,

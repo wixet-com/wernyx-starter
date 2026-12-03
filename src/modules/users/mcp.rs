@@ -1,4 +1,4 @@
-//! Tools MCP del módulo: compone las de `features/` como `router.rs` compone los handlers.
+//! The module's MCP tools: composes those in `features/` as `router.rs` composes the handlers.
 
 use wx_api::{
     mcp::{Tool, Tools},
@@ -16,10 +16,10 @@ pub fn tools<R: UserRepository>(repository: R, signer: CursorSigner) -> Tools<Ap
     Tools::new().tool(
         Tool::read_only(
             "whoami",
-            "Devuelve el usuario autenticado en esta aplicación: id, email y nombre.",
+            "Returns the authenticated user in this application: id, email, and name.",
             use_cases,
             features::whoami::tool::<R>,
         )
-        .title("Quién soy"),
+        .title("Who am I"),
     )
 }

@@ -1,4 +1,4 @@
-//! Los casos de configuración inválida fallan antes de conectar a PostgreSQL.
+//! Invalid configuration cases fail before connecting to PostgreSQL.
 use std::process::Command;
 
 fn command() -> Command {
@@ -9,13 +9,13 @@ fn command() -> Command {
             "DATABASE_URL",
             "postgres://test:secret-not-for-logs@127.0.0.1:1/test",
         )
-        // Clave fija exclusivamente para este proceso de prueba.
+        // Fixed key used only for this test process.
         .env(
             "CURSOR_HMAC_KEY",
             "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
         )
         .env("MCP_RESOURCE_URL", "https://api.example.test/mcp")
-        // Estas pruebas cubren autenticación; las métricas tienen las suyas.
+        // These tests cover authentication; metrics have their own.
         .env("OTEL_SDK_DISABLED", "true");
     command
 }
@@ -41,20 +41,20 @@ fn startup(provider: Option<&str>) -> String {
 fn missing_and_unknown_providers_fail_closed() {
     assert!(startup(None).contains("AUTH_PROVIDER"));
     assert!(startup(Some("anonymous-fallback")).contains("AUTH_PROVIDER"));
-    // Eliminado en 0.2.0: la API siempre verifica el token (ver CHANGELOG).
+    // Removed in 0.2.0: the API always verifies the token (see CHANGELOG).
     assert!(
         startup(Some("aws-gateway"))
-            .contains("AUTH_PROVIDER debe ser better-auth-jwt, cognito o jwt")
+            .contains("AUTH_PROVIDER must be better-auth-jwt, cognito or jwt")
     );
 }
 
-/// Sin `AWS_LAMBDA_RUNTIME_API` ni `WX_RUNTIME`, el runtime es HTTP en cualquier build.
+/// Without `AWS_LAMBDA_RUNTIME_API` or `WX_RUNTIME`, the runtime is HTTP in any build.
 #[test]
 fn invalid_port_fails_before_authentication_and_database_access() {
     for value in ["", "0", "65536", "-1", "not-a-port"] {
         let mut command = command();
         command.env("PORT", value);
-        assert!(rejected(command).contains("PORT debe ser un entero entre 1 y 65535"));
+        assert!(rejected(command).contains("PORT must be an integer between 1 and 65535"));
     }
 }
 
@@ -65,11 +65,11 @@ fn lambda_is_detected_by_its_runtime_api_and_ignores_the_listener_port() {
         .env("AWS_LAMBDA_RUNTIME_API", "127.0.0.1:9001")
         .env("PORT", "not-a-port");
     let message = rejected(command);
-    assert!(!message.contains("PORT debe ser"));
+    assert!(!message.contains("PORT must be"));
     if cfg!(feature = "runtime-lambda") {
         assert!(message.contains("AUTH_PROVIDER"));
     } else {
-        // Sin el runtime compilado no se sirve HTTP en su lugar.
+        // Without the runtime compiled in, HTTP is not served instead.
         assert!(message.contains("--features runtime-lambda"));
         assert!(message.contains("WX_RUNTIME=http"));
     }
@@ -77,13 +77,13 @@ fn lambda_is_detected_by_its_runtime_api_and_ignores_the_listener_port() {
 
 #[test]
 fn explicit_runtime_overrides_detection() {
-    // Lambda Web Adapter: servidor HTTP dentro de Lambda.
+    // Lambda Web Adapter: HTTP server inside Lambda.
     let mut http_in_lambda = command();
     http_in_lambda
         .env("AWS_LAMBDA_RUNTIME_API", "127.0.0.1:9001")
         .env("WX_RUNTIME", "http")
         .env("PORT", "not-a-port");
-    assert!(rejected(http_in_lambda).contains("PORT debe ser"));
+    assert!(rejected(http_in_lambda).contains("PORT must be"));
 
     let mut forced_lambda = command();
     forced_lambda
@@ -99,13 +99,13 @@ fn explicit_runtime_overrides_detection() {
     let mut unknown = command();
     unknown.env("WX_RUNTIME", "container");
     let message = rejected(unknown);
-    assert!(message.contains("WX_RUNTIME debe ser http o lambda"));
+    assert!(message.contains("WX_RUNTIME must be http or lambda"));
     assert!(!message.contains("container"));
 }
 
 #[test]
 fn selected_provider_must_be_compiled_and_configured() {
-    // Cada provider exige su feature y, compilado, su primera variable obligatoria.
+    // Each provider requires its feature and, when compiled, its first required variable.
     for (provider, feature, compiled, first_variable) in [
         (
             "better-auth-jwt",
@@ -142,9 +142,9 @@ fn selected_provider_must_be_compiled_and_configured() {
 #[test]
 fn generic_jwt_requires_an_explicit_supported_algorithm() {
     for (algorithm, expected) in [
-        ("HS256", "AUTH_JWT_ALGORITHM debe ser EdDSA, RS256 o ES256"),
-        ("rs256", "AUTH_JWT_ALGORITHM debe ser EdDSA, RS256 o ES256"),
-        // Válido: la configuración sigue hasta la primera variable que falta.
+        ("HS256", "AUTH_JWT_ALGORITHM must be EdDSA, RS256 or ES256"),
+        ("rs256", "AUTH_JWT_ALGORITHM must be EdDSA, RS256 or ES256"),
+        // Valid: configuration continues up to the first missing variable.
         ("RS256", "AUTH_ISSUER"),
     ] {
         let mut command = command();
@@ -154,7 +154,10 @@ fn generic_jwt_requires_an_explicit_supported_algorithm() {
         let message = rejected(command);
         assert!(message.contains(expected), "{algorithm}: {message}");
         if algorithm != "RS256" {
-            assert!(!message.contains(algorithm), "no repetir el valor recibido");
+            assert!(
+                !message.contains(algorithm),
+                "do not repeat the received value"
+            );
         }
     }
 }
@@ -166,7 +169,7 @@ fn cognito_configuration_is_checked_before_jwks_or_database_access() {
         (
             "AUTH_COGNITO_TOKEN_USE",
             "refresh",
-            "AUTH_COGNITO_TOKEN_USE debe ser access o id",
+            "AUTH_COGNITO_TOKEN_USE must be access or id",
         ),
         (
             "AUTH_COGNITO_USER_POOL_ID",
@@ -213,7 +216,7 @@ fn jwt_configuration_is_checked_before_jwks_or_database_access() {
     }
 }
 
-/// Configuración válida hasta el arranque de métricas, que ocurre antes de conectar.
+/// Valid configuration up to metrics startup, which happens before connecting.
 #[cfg(all(feature = "otel", feature = "auth-better-auth-jwt"))]
 fn otel_startup() -> Command {
     let mut command = command();
@@ -245,8 +248,8 @@ fn otel_requires_explicit_valid_configuration() {
     assert!(rejected(command).contains("namespace"));
 }
 
-/// La URL del recurso MCP es la audiencia exacta de sus tokens: sin ella, o sin su forma
-/// canónica, la aplicación no arranca.
+/// The MCP resource URL is the exact audience of its tokens: without it, or without its canonical
+/// form, the application does not start.
 #[cfg(feature = "auth-better-auth-jwt")]
 #[test]
 fn mcp_resource_url_is_required_canonical_and_distinct_from_the_api_audience() {

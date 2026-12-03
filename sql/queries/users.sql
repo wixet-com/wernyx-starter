@@ -1,8 +1,8 @@
 -- queries/users.sql
 --
--- Listados con búsqueda híbrida (plantilla de wx_api::guides::pagination): recorren el
--- índice ordenado con un presupuesto de filas y, si no llenan la página, usan el índice de
--- trigramas. Los patrones llegan escapados desde wx_api::database::contains_pattern.
+-- Listings with hybrid search (template from wx_api::guides::pagination): they walk the
+-- ordered index with a row budget and, if that does not fill the page, use the trigram
+-- index. Patterns arrive escaped by wx_api::database::contains_pattern.
 
 --! insert_user
 INSERT INTO users (first_name, last_name)
@@ -252,9 +252,9 @@ WHERE auth_issuer = :issuer AND auth_subject = :subject
   AND email IS NOT NULL;
 
 --! provision_user_by_identity
--- El conflicto solo conserva el vínculo; nunca sobrescribe el perfil existente.
--- RETURNING obtiene también el usuario ganador de un alta concurrente; `inserted`
--- (xmax = 0) distingue la fila creada por esta sentencia de la que ya existía.
+-- On conflict, only the link is kept; the existing profile is never overwritten.
+-- RETURNING also returns the winning user of a concurrent provisioning; `inserted`
+-- (xmax = 0) distinguishes the row created by this statement from one that already existed.
 INSERT INTO users (first_name, last_name, email, auth_issuer, auth_subject)
 VALUES (:name, '', :email, :issuer, :subject)
 ON CONFLICT (auth_issuer, auth_subject)

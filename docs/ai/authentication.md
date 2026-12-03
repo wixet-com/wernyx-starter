@@ -1,45 +1,45 @@
-# Autenticación de esta aplicación
+# Application authentication
 
-## Referencias canónicas del core
+## Canonical core references
 
-Los contratos de identidad, extractores, providers, caché JWKS y seguridad de AWS se documentan en la [guía de autenticación de wx-api](../../../wx-api/docs/authentication.md). Las variables y features están en su [guía de configuración](../../../wx-api/docs/configuration.md). Ambas viajan con el crate y aparecen en rustdoc; no duplicar aquí sus implementaciones o contratos genéricos.
+Identity contracts, extractors, providers, JWKS caching, and AWS security are documented in the [wx-api authentication guide](../../../wx-api/docs/authentication.md). Variables and features are in its [configuration guide](../../../wx-api/docs/configuration.md). Both ship with the crate and appear in rustdoc; do not duplicate generic implementations or contracts here.
 
-Esta nota describe exclusivamente el resolver y las rutas de este backend.
+This note describes only this backend's resolver and routes.
 
-## Composición y rutas
+## Composition and routes
 
-`main` declara `.auth()` en `Components`. `bootstrap::build_app` construye `PostgresUserRepository`, lo proporciona a `resources.auth_service(...)` y pasa el `AuthService<AppUser>` resultante a los routers de usuarios y productos, que lo guardan en su estado (`UsersState`, `ProductsState`) con `impl FromRef`. El resolver está en `src/modules/users/infrastructure/postgres_repository.rs`; implementa el contrato de `wx_api::auth::UserResolver` usando el modelo local `AppUser` de `users/domain/model.rs`.
+`main` declares `.auth()` in `Components`. `bootstrap::build_app` constructs `PostgresUserRepository`, supplies it to `resources.auth_service(...)`, and passes the resulting `AuthService<AppUser>` to the user and product routers, which store it in their state (`UsersState`, `ProductsState`) using `impl FromRef`. The resolver is in `src/modules/users/infrastructure/postgres_repository.rs`; it implements `wx_api::auth::UserResolver` using the local `AppUser` model from `users/domain/model.rs`.
 
-- `GET /me`: protegido; devuelve el usuario local hidratado.
-- `DELETE /me` (módulo `account`): protegido; baja de la cuenta autenticada y de todos sus productos, en dos pasos que se pueden repetir si falla a medias. El UUID sale del usuario hidratado. Devuelve `404` si una baja concurrente ya la eliminó.
-- `GET /products`, `POST /products`, `DELETE /products/{id}`: protegidos y limitados al propietario autenticado.
-- `GET /users/{id}/products`: alias protegido del listado propio. El caso de uso exige que el padre coincida con el usuario autenticado o devuelve un resultado traducido a `404`. Reutiliza el caso de uso del listado y su contexto de cursor.
-- Los CRUD `/users` existentes siguen siendo demostraciones públicas; no representan una política de gestión de cuentas para producción.
+- `GET /me`: protected; returns the loaded local user.
+- `DELETE /me` (`account` module): protected; deletes the authenticated account and all its products in two steps that can be retried after partial failure. The UUID comes from the loaded user. Returns `404` if concurrent deletion already removed it.
+- `GET /products`, `POST /products`, `DELETE /products/{id}`: protected and restricted to the authenticated owner.
+- `GET /users/{id}/products`: protected alias of the own-products listing. The use case requires the parent to match the authenticated user or returns a result translated to `404`. It reuses the listing use case and cursor context.
+- Existing `/users` CRUD endpoints remain public demonstrations, not a production account management policy.
 
-Los handlers convierten identidad/DTO en datos del caso de uso; no pasan `CurrentUser` ni `ApiError` a la aplicación. El propietario SQL viene siempre del UUID local hidratado, nunca del body/query. Un producto ajeno o inexistente devuelve el mismo `404`. El núcleo no impone esta autorización: la implementa el módulo de productos.
+Handlers convert identity/DTOs into use case inputs; they do not pass `CurrentUser` or `ApiError` to the application layer. The SQL owner always comes from the loaded local UUID, never the body/query. Missing and other users' products return the same `404`. The core does not impose this authorization: the products module implements it.
 
 ## MCP
 
-`main` declara `.mcp()` después de `.auth()` y `build_app` pasa a `resources.mcp(...)` el mismo `PostgresUserRepository` como resolver, con las tools de `users::mcp::tools`. El servidor se monta con `Application::with_mcp`. Toda la autorización (reto OAuth, audiencia `MCP_RESOURCE_URL`, scope `mcp:read`, `Host`/`Origin`, usuario local) la hace `wx_api`; ver [`wx_api::guides::mcp`](../../../wx-api/docs/mcp.md).
+`main` declares `.mcp()` after `.auth()`, and `build_app` passes the same `PostgresUserRepository` resolver to `resources.mcp(...)`, with tools from `users::mcp::tools`. The server is mounted with `Application::with_mcp`. `wx_api` handles all authorization (OAuth challenge, `MCP_RESOURCE_URL` audience, `mcp:read` scope, `Host`/`Origin`, local user); see [`wx_api::guides::mcp`](../../../wx-api/docs/mcp.md).
 
-- Tool `whoami` (`users/features/whoami.rs`): llama a `UseCases::me` con el usuario del token, como `GET /me`. Sin argumentos.
-- Fase 2 prevista: `search_products` y `get_product`, limitadas al propietario con el mismo SQL que la API.
-- Better Auth debe actuar además como servidor OAuth (`oauthProvider`, `jwt` con `issuer` igual a `AUTH_ISSUER`, `cimd`, `MCP_RESOURCE_URL` en `resources`, scope `mcp:read` y `name`/`email` en el access token para el alta). La receta está en la guía del core.
-- Las pruebas de `users/features/mod.rs` usan `wx_api::mcp::testing::McpTestClient` con el repositorio simulado.
+- `whoami` tool (`users/features/whoami.rs`): calls `UseCases::me` with the token's user, like `GET /me`. No arguments.
+- Planned phase 2: `search_products` and `get_product`, owner-restricted using the same SQL as the API.
+- Better Auth must also act as an OAuth server (`oauthProvider`, `jwt` with `issuer` matching `AUTH_ISSUER`, `cimd`, `MCP_RESOURCE_URL` in `resources`, scope `mcp:read`, and `name`/`email` in the access token for provisioning). The recipe is in the core guide. The [local MCP recipe](../local-mcp.md) uses open dynamic registration instead of CIMD, for development only.
+- Tests in `users/features/mod.rs` use `wx_api::mcp::testing::McpTestClient` with a mock repository.
 
-## Resolver, alta y ciclo de vida
+## Resolver, provisioning, and lifecycle
 
-El esquema define email, issuer/subject y su restricción única. Las filas sin issuer/subject quedan sin vínculo y el CRUD público no permite asignar identidades externas.
+The schema defines email, issuer/subject, and their unique constraint. Rows without issuer/subject remain unlinked, and the public CRUD cannot assign external identities.
 
-El resolver busca por el par exacto issuer/subject. Si existe, hidrata sin sobrescribir el perfil. Si no existe y la identidad verificada aporta un perfil completo válido, crea el usuario local: `name → first_name`, `last_name = ''`, email normalizado y UUIDv7 generado por PostgreSQL. No enlaza por email ni copia roles. La validación del perfil se realiza en el provider del core, no se repite en persistencia. Con `AUTH_PROVIDER=cognito` y access tokens, Cognito no envía `name` ni `email` salvo que un trigger *pre token generation* los añada: sin ellos, las cuentas ya vinculadas funcionan, pero las nuevas reciben `403`.
+The resolver looks up the exact issuer/subject pair. If it exists, it loads the user without overwriting the profile. Otherwise, a verified identity with a complete valid profile creates a local user: `name → first_name`, `last_name = ''`, normalized email, and a PostgreSQL-generated UUIDv7. It does not link by email or copy roles. Profile validation happens in the core provider and is not repeated in persistence. With `AUTH_PROVIDER=cognito` and access tokens, Cognito does not send `name` or `email` unless a *pre token generation* trigger adds them: existing linked accounts work without them, but new ones receive `403`.
 
-La inserción parametrizada y el upsert sobre issuer/subject hacen el alta atómica: accesos concurrentes obtienen el UUID ganador sin sobrescribir sus nombres o email. Una identidad nueva sin perfil suficiente no se aprovisiona; una ya enlazada puede hidratarse sin volver a aportar perfil.
+The parameterized insert and issuer/subject upsert make provisioning atomic: concurrent access obtains the winning UUID without overwriting names or email. A new identity without enough profile data is not provisioned; an existing link can be loaded without providing a profile again.
 
-Eliminar el usuario local no revoca su identidad externa. Un token válido con perfil suficiente podría recrearlo como una cuenta nueva y vacía; la aplicación debe definir bloqueo, baja definitiva o sincronización si los necesita. Sin perfil en el token, tras la baja la identidad queda sin usuario local (`403`). La FK de productos usa `ON DELETE RESTRICT` para impedir borrados en cascada desde el CRUD público: `DELETE /users/{id}` responde `409 user_in_use` si el usuario tiene productos, y solo `DELETE /me` (proceso `account`) borra la cuenta con sus productos. Cada alta automática incrementa la métrica `users.provisioned`; la sentencia que pierde una carrera de alta no cuenta (`inserted = false`).
+Deleting the local user does not revoke the external identity. A valid token with enough profile data could recreate an empty account; the application must define blocking, permanent deletion, or synchronization if needed. Without profile claims, the deleted identity has no local user (`403`). The product FK uses `ON DELETE RESTRICT` to prevent cascading deletion through the public CRUD: `DELETE /users/{id}` returns `409 user_in_use` if products exist, and only `DELETE /me` (`account` process) deletes the account and products. Each automatic provisioning increments `users.provisioned`; the statement losing a provisioning race does not count (`inserted = false`).
 
-## Despliegue y pruebas específicas
+## Deployment and specific tests
 
-En Lambda, la API verifica el token con el mismo provider que en local (`runtime-lambda,auth-better-auth-jwt`); API Gateway no lleva authorizer JWT y la protección de las operaciones enumeradas arriba la aplica `CurrentUser`. Cumplir las obligaciones de despliegue de la guía del core (IAM, salida al JWKS, límite de peticiones). No se ha verificado un despliegue real en AWS.
+On Lambda, the API verifies tokens with the same provider as locally (`runtime-lambda,auth-better-auth-jwt`); API Gateway has no JWT authorizer, and `CurrentUser` protects the routes listed above. Follow the core deployment requirements (IAM, JWKS egress, request limits). A real AWS deployment has not been verified.
 
 ```sh
 cargo test --all-features
@@ -47,4 +47,4 @@ TEST_DATABASE_URL='postgres://...' cargo test postgres_cursor -- --ignored
 TEST_DATABASE_URL='postgres://...' cargo test postgres_products -- --ignored
 ```
 
-Las pruebas PostgreSQL de módulos crean esquemas aislados y requieren PostgreSQL 18 con permiso `CREATE SCHEMA`. No usar la base de producción. Los tests de arranque comprueban configuración y selección de provider; las pruebas JWT pertenecen al crate `wx-api`.
+Module PostgreSQL tests create isolated schemas and require PostgreSQL 18 with `CREATE SCHEMA` permission. Do not use production. Startup tests check configuration and provider selection; JWT tests belong to `wx-api`.

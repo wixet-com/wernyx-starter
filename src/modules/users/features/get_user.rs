@@ -15,10 +15,10 @@ use wx_api::input::IdRequest;
     path = "/users/{id}",
     params(IdRequest),
     responses(
-        (status = 200, description = "Usuario encontrado", body = User),
-        (status = 400, description = "ID con formato UUID inválido"),
-        (status = 404, description = "Usuario no encontrado", body = ApiErrorResponse),
-        (status = 500, description = "Error de persistencia", body = ApiErrorResponse)
+        (status = 200, description = "User found", body = User),
+        (status = 400, description = "ID is not a valid UUID"),
+        (status = 404, description = "User not found", body = ApiErrorResponse),
+        (status = 500, description = "Persistence error", body = ApiErrorResponse)
     ),
     tag = "Users"
 )]

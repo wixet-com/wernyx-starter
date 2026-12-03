@@ -1,15 +1,15 @@
-//! Comprueba el plan genérico de todas las consultas `--! list_*` de `sql/queries/`.
+//! Checks the generic plan of every `--! list_*` query in `sql/queries/`.
 //! TEST_DATABASE_URL=postgres://... cargo test postgres_list_query_plans -- --ignored
 //!
-//! Las sentencias preparadas pueden ejecutarse con un plan genérico, sin conocer los valores.
-//! Cada listado debe seguir una de las plantillas de `wx_api::guides::pagination`:
+//! Prepared statements may run with a generic plan, without knowing the values. Each listing
+//! must follow one of the templates in `wx_api::guides::pagination`:
 //!
-//! - Estable (filtros en un ámbito indexado): la posición del cursor llega al índice
-//!   (`Index Cond`), la rama sin cursor se descarta con un `One-Time Filter` y el orden sale
-//!   del índice, sin `Sort` ni recorridos completos de la tabla.
-//! - Búsqueda híbrida (consultas con `:scan_budget`): el recorrido rápido (`CTE fast`) cumple
-//!   lo anterior; el respaldo (`CTE matches`) usa un índice `*_trgm_idx`; sin recorridos
-//!   completos ni workers paralelos, cuyo arranque se pagaría aunque la rama no se ejecute.
+//! - Stable (filters within an indexed scope): the cursor position reaches the index
+//!   (`Index Cond`), the branch without a cursor is discarded by a `One-Time Filter`, and the
+//!   order comes from the index, with no `Sort` or full table scans.
+//! - Hybrid search (queries with `:scan_budget`): the fast scan (`CTE fast`) meets the above;
+//!   the fallback (`CTE matches`) uses a `*_trgm_idx` index; no full scans or parallel
+//!   workers, whose startup would be paid even if the branch does not run.
 
 use std::collections::HashMap;
 
@@ -17,7 +17,7 @@ use anyhow::{Context, bail, ensure};
 use serde_json::Value;
 use tokio_postgres::{Client, NoTls, SimpleQueryMessage};
 
-/// Consulta de listado con sus parámetros nombrados sustituidos por `$n`, como hace Cornucopia.
+/// Listing query with its named parameters replaced by `$n`, as Cornucopia does.
 struct ListQuery {
     name: String,
     sql: String,
@@ -38,7 +38,7 @@ fn list_queries() -> anyhow::Result<Vec<ListQuery>> {
     {
         let content = std::fs::read_to_string(file)?;
         for block in content.split("--! ").skip(1) {
-            let (header, body) = block.split_once('\n').context("Consulta sin cuerpo")?;
+            let (header, body) = block.split_once('\n').context("Query without body")?;
             let name = header.split_whitespace().next().unwrap_or_default();
             if !name.starts_with("list_") {
                 continue;
@@ -51,7 +51,7 @@ fn list_queries() -> anyhow::Result<Vec<ListQuery>> {
             let (sql, parameters) = positional(&body);
             let after_id = *parameters
                 .get("after_id")
-                .with_context(|| format!("{name}: el listado no usa :after_id"))?;
+                .with_context(|| format!("{name}: the listing does not use :after_id"))?;
             queries.push(ListQuery {
                 name: name.to_owned(),
                 sql,
@@ -63,7 +63,7 @@ fn list_queries() -> anyhow::Result<Vec<ListQuery>> {
     Ok(queries)
 }
 
-/// Sustituye `:nombre` por `$n` en orden de primera aparición, sin tocar los casts `::tipo`.
+/// Replaces `:name` with `$n` in order of first appearance, leaving `::type` casts untouched.
 fn positional(sql: &str) -> (String, HashMap<String, usize>) {
     let chars = sql.chars().collect::<Vec<_>>();
     let mut parameters = HashMap::new();
@@ -105,14 +105,14 @@ async fn generic_plan(client: &Client, sql: &str) -> anyhow::Result<Value> {
     let explain = format!("EXPLAIN (GENERIC_PLAN, FORMAT JSON) {sql}");
     for message in client.simple_query(&explain).await? {
         if let SimpleQueryMessage::Row(row) = message {
-            let json: Value = serde_json::from_str(row.get(0).context("EXPLAIN vacío")?)?;
+            let json: Value = serde_json::from_str(row.get(0).context("Empty EXPLAIN")?)?;
             return Ok(json[0]["Plan"].clone());
         }
     }
-    bail!("EXPLAIN no devolvió filas")
+    bail!("EXPLAIN returned no rows")
 }
 
-/// Subárbol de la CTE `name` dentro del plan.
+/// Subtree of the `name` CTE within the plan.
 fn cte<'a>(all: &[&'a Value], name: &str) -> Vec<&'a Value> {
     let label = format!("CTE {name}");
     let mut found = Vec::new();
@@ -138,27 +138,24 @@ fn check_hybrid(query: &ListQuery, all: &[&Value]) -> anyhow::Result<()> {
     let name = &query.name;
     for node in all {
         let kind = node["Node Type"].as_str().unwrap_or_default();
-        ensure!(
-            kind != "Seq Scan",
-            "{name}: el plan recorre la tabla entera"
-        );
+        ensure!(kind != "Seq Scan", "{name}: the plan scans the whole table");
         ensure!(
             !matches!(kind, "Gather" | "Gather Merge"),
-            "{name}: el plan lanza workers paralelos"
+            "{name}: the plan launches parallel workers"
         );
     }
     let fast = cte(all, "fast");
-    ensure!(!fast.is_empty(), "{name}: falta la CTE fast");
+    ensure!(!fast.is_empty(), "{name}: the fast CTE is missing");
     for node in &fast {
         let kind = node["Node Type"].as_str().unwrap_or_default();
         ensure!(
             !matches!(kind, "Sort" | "Incremental Sort" | "Bitmap Heap Scan"),
-            "{name}: el recorrido rápido no sigue el índice ordenado ({kind})"
+            "{name}: the fast scan does not follow the ordered index ({kind})"
         );
     }
     ensure!(
         reaches_index(&fast, query.after_id),
-        "{name}: la posición del cursor no llega al índice en la CTE fast"
+        "{name}: the cursor position does not reach the index in the fast CTE"
     );
     let gates = fast
         .iter()
@@ -166,7 +163,7 @@ fn check_hybrid(query: &ListQuery, all: &[&Value]) -> anyhow::Result<()> {
         .count();
     ensure!(
         gates >= 2,
-        "{name}: faltan las dos ramas condicionadas por :has_after en la CTE fast"
+        "{name}: the two branches gated by :has_after are missing in the fast CTE"
     );
     let trigram = cte(all, "matches").iter().any(|node| {
         node["Node Type"] == "Bitmap Index Scan"
@@ -176,7 +173,7 @@ fn check_hybrid(query: &ListQuery, all: &[&Value]) -> anyhow::Result<()> {
     });
     ensure!(
         trigram,
-        "{name}: el respaldo (CTE matches) no usa un índice *_trgm_idx"
+        "{name}: the fallback (CTE matches) does not use a *_trgm_idx index"
     );
     Ok(())
 }
@@ -192,11 +189,11 @@ fn check(query: &ListQuery, plan: &Value) -> anyhow::Result<()> {
         let kind = node["Node Type"].as_str().unwrap_or_default();
         ensure!(
             !matches!(kind, "Sort" | "Incremental Sort"),
-            "{name}: el plan ordena filas en lugar de usar el índice"
+            "{name}: the plan sorts rows instead of using the index"
         );
         ensure!(
             !matches!(kind, "Seq Scan" | "Bitmap Heap Scan"),
-            "{name}: el plan no recorre el índice en orden ({kind})"
+            "{name}: the plan does not scan the index in order ({kind})"
         );
     }
     let gates = all
@@ -205,11 +202,11 @@ fn check(query: &ListQuery, plan: &Value) -> anyhow::Result<()> {
         .count();
     ensure!(
         gates >= 2,
-        "{name}: faltan las dos ramas condicionadas por :has_after"
+        "{name}: the two branches gated by :has_after are missing"
     );
     ensure!(
         reaches_index(&all, query.after_id),
-        "{name}: la posición del cursor no llega al índice como Index Cond"
+        "{name}: the cursor position does not reach the index as Index Cond"
     );
     Ok(())
 }
@@ -222,12 +219,12 @@ fn positional_parameters_follow_cornucopia_order() {
 }
 
 #[tokio::test]
-#[ignore = "Requiere TEST_DATABASE_URL de PostgreSQL 18 y permiso CREATE SCHEMA"]
+#[ignore = "Requires TEST_DATABASE_URL for PostgreSQL 18 with CREATE SCHEMA permission"]
 async fn postgres_list_query_plans() -> anyhow::Result<()> {
     let queries = list_queries()?;
-    ensure!(!queries.is_empty(), "No se encontraron consultas list_*");
+    ensure!(!queries.is_empty(), "No list_* queries found");
 
-    let url = std::env::var("TEST_DATABASE_URL").context("Define TEST_DATABASE_URL")?;
+    let url = std::env::var("TEST_DATABASE_URL").context("Set TEST_DATABASE_URL")?;
     let (admin, connection) = tokio_postgres::connect(&url, NoTls).await?;
     let task = tokio::spawn(connection);
     let unique = std::time::SystemTime::now()
@@ -244,14 +241,14 @@ async fn postgres_list_query_plans() -> anyhow::Result<()> {
         admin
             .batch_execute(include_str!("../../sql/schema/schema.sql"))
             .await?;
-        // Volumen suficiente para que el planner elija como en una tabla real.
+        // Enough volume for the planner to choose as it would on a real table.
         admin
             .batch_execute(
                 "INSERT INTO users (first_name, last_name)
-                 SELECT 'nombre ' || (g % 5000), 'apellido ' || (g % 3000)
+                 SELECT 'first ' || (g % 5000), 'last ' || (g % 3000)
                  FROM generate_series(1, 50000) g;
                  INSERT INTO products (user_id, name, description)
-                 SELECT u.id, 'producto ' || g, ''
+                 SELECT u.id, 'product ' || g, ''
                  FROM (SELECT id FROM users ORDER BY id LIMIT 20) u, generate_series(1, 2500) g;
                  ANALYZE users; ANALYZE products;",
             )
@@ -260,7 +257,7 @@ async fn postgres_list_query_plans() -> anyhow::Result<()> {
         for query in &queries {
             let plan = generic_plan(&admin, &query.sql)
                 .await
-                .with_context(|| format!("{}: EXPLAIN falló", query.name))?;
+                .with_context(|| format!("{}: EXPLAIN failed", query.name))?;
             if let Err(error) = check(query, &plan) {
                 failures.push(format!("{error}\n{plan:#}"));
             }

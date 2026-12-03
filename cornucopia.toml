@@ -1,4 +1,4 @@
-# Directorio donde se genera el crate Rust
+# Directory where the Rust crate is generated
 destination = "crates/database"
 queries = "sql/queries"
 

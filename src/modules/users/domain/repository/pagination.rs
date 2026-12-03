@@ -1,5 +1,5 @@
-//! Contrato cerrado de los campos expuestos por el repositorio de usuarios.
-//! Añadir columnas al modelo o a la tabla no las expone automáticamente.
+//! Closed contract of the fields exposed by the user repository.
+//! Adding columns to the model or the table does not expose them automatically.
 
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;

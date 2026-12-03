@@ -24,7 +24,7 @@ pub struct ListUsersRequest {
     #[validate(range(min = 1, max = 100))]
     #[param(minimum = 1, maximum = 100, default = 20)]
     pub limit: u16,
-    /// Cursor opaco devuelto por la página anterior. No modificar.
+    /// Opaque cursor returned by the previous page. Do not modify.
     #[validate(length(min = 1, max = 4096))]
     #[param(min_length = 1, max_length = 4096)]
     pub after: Option<String>,
@@ -34,14 +34,14 @@ pub struct ListUsersRequest {
     #[serde(default)]
     #[param(inline, default = "desc")]
     pub direction: SortDirection,
-    /// Contenido literal, sin distinguir mayúsculas; vacío equivale a no filtrar. Al menos 3
-    /// caracteres: el índice de trigramas no ayuda con menos.
+    /// Literal, case-insensitive substring; empty means no filter. At least 3 characters: the
+    /// trigram index does not help with fewer.
     #[serde(default, deserialize_with = "trim_optional")]
     #[validate(length(min = 3, max = 100))]
     #[param(min_length = 3, max_length = 100)]
     pub first_name: Option<String>,
-    /// Se combina con first_name mediante AND. % y _ son caracteres literales. Al menos 3
-    /// caracteres.
+    /// Combined with first_name using AND. % and _ are literal characters. At least 3
+    /// characters.
     #[serde(default, deserialize_with = "trim_optional")]
     #[validate(length(min = 3, max = 100))]
     #[param(min_length = 3, max_length = 100)]
@@ -68,10 +68,10 @@ impl ListUsersRequest {
     path = "/users",
     params(ListUsersRequest),
     responses(
-        (status = 200, description = "Página de usuarios. No es una instantánea entre peticiones.", body = CursorPage<UserRecord>),
-        (status = 400, description = "Parámetros o cursor inválidos", body = ApiErrorResponse),
-        (status = 422, description = "Restricciones de parámetros incumplidas", body = ApiErrorResponse),
-        (status = 500, description = "Error de persistencia", body = ApiErrorResponse)
+        (status = 200, description = "Page of users. Not a snapshot across requests.", body = CursorPage<UserRecord>),
+        (status = 400, description = "Invalid parameters or cursor", body = ApiErrorResponse),
+        (status = 422, description = "Parameter constraints not met", body = ApiErrorResponse),
+        (status = 500, description = "Persistence error", body = ApiErrorResponse)
     ),
     tag = "Users"
 )]

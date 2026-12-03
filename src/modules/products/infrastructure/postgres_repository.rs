@@ -18,7 +18,11 @@ impl PostgresProductRepository {
     }
 }
 
+// One span per database operation: separates PostgreSQL time in the trace (including waiting
+// for a pool connection) from the rest of the request. `skip_all` does not record the
+// arguments, which may contain personal data.
 impl ProductRepository for PostgresProductRepository {
+    #[tracing::instrument(name = "products.create", skip_all, fields(db.system.name = "postgresql"))]
     async fn create(&self, user_id: Uuid, product: &NewProduct) -> anyhow::Result<Product> {
         let client = self.pool.get().await?;
         let row = database::queries::products::create_product()
@@ -33,6 +37,7 @@ impl ProductRepository for PostgresProductRepository {
         })
     }
 
+    #[tracing::instrument(name = "products.list", skip_all, fields(db.system.name = "postgresql"))]
     async fn list(&self, query: &ProductListQuery) -> anyhow::Result<Vec<Product>> {
         let client = self.pool.get().await?;
         let filter_name = query.filters.name.as_deref().unwrap_or("");
@@ -70,6 +75,7 @@ impl ProductRepository for PostgresProductRepository {
         })
     }
 
+    #[tracing::instrument(name = "products.delete", skip_all, fields(db.system.name = "postgresql"))]
     async fn delete(&self, user_id: Uuid, id: Uuid) -> anyhow::Result<bool> {
         let client = self.pool.get().await?;
         let affected = database::queries::products::delete_product_by_id()
@@ -78,6 +84,7 @@ impl ProductRepository for PostgresProductRepository {
         Ok(affected > 0)
     }
 
+    #[tracing::instrument(name = "products.count_by_owner", skip_all, fields(db.system.name = "postgresql"))]
     async fn count_by_owner(&self, user_id: Uuid) -> anyhow::Result<i64> {
         let client = self.pool.get().await?;
         Ok(database::queries::products::count_products_by_owner()
@@ -86,6 +93,7 @@ impl ProductRepository for PostgresProductRepository {
             .await?)
     }
 
+    #[tracing::instrument(name = "products.delete_by_owner", skip_all, fields(db.system.name = "postgresql"))]
     async fn delete_by_owner(&self, user_id: Uuid) -> anyhow::Result<u64> {
         let client = self.pool.get().await?;
         Ok(database::queries::products::delete_products_by_owner()

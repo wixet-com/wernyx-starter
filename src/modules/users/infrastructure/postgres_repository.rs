@@ -1,5 +1,6 @@
 use database::queries::users::{self, delete_user_by_id, get_user_by_id, insert_user};
 use deadpool_postgres::Pool;
+use tracing::Instrument as _;
 use uuid::Uuid;
 
 use super::super::domain::model::{AppUser, NewUser, User, UserRecord};
@@ -26,7 +27,27 @@ impl PostgresUserRepository {
 impl UserResolver for PostgresUserRepository {
     type User = AppUser;
 
+    /// Example of manual instrumentation. The usual approach is the one in `UserRepository`:
+    /// `#[tracing::instrument(skip_all)]` and nothing else. Added here, only to illustrate:
+    ///
+    /// - A field declared empty (`user.resolution`) that is filled in once the result is
+    ///   known, with a value from a closed list. It lets you search the tracing backend for,
+    ///   for example, the requests that provisioned a user.
+    /// - A child span (`users.provision`) for a specific step, created with `info_span!` and
+    ///   attached to the future with `.instrument(...)`. In `async` code, do not use
+    ///   `span.enter()`: the guard would stay active in other tasks when yielding at an
+    ///   `.await`.
+    ///
+    /// The issuer, subject, email, and name are never recorded: they are personal data or
+    /// external identifiers. It runs on every authenticated request, so its duration also
+    /// shows how much user hydration adds to each request.
+    #[tracing::instrument(
+        name = "users.resolve",
+        skip_all,
+        fields(db.system.name = "postgresql", user.resolution = tracing::field::Empty)
+    )]
     async fn resolve(&self, identity: &AuthIdentity) -> anyhow::Result<Option<AppUser>> {
+        let span = tracing::Span::current();
         let client = self.pool.get().await?;
         let user = users::get_user_by_identity()
             .bind(&client, &identity.issuer, &identity.subject)
@@ -39,13 +60,15 @@ impl UserResolver for PostgresUserRepository {
             .opt()
             .await?;
         if user.is_some() {
+            span.record("user.resolution", "existing");
             return Ok(user);
         }
         let Some(profile) = &identity.profile else {
+            span.record("user.resolution", "unlinked");
             return Ok(None);
         };
-        // El perfil ya fue normalizado y validado por el adaptador de entrada.
-        // El UUIDv7 lo genera PostgreSQL; email no se usa para vincular cuentas.
+        // The profile was already normalized and validated by the input adapter.
+        // PostgreSQL generates the UUIDv7; email is not used to link accounts.
         let (user, inserted) = users::provision_user_by_identity()
             .bind(
                 &client,
@@ -64,22 +87,33 @@ impl UserResolver for PostgresUserRepository {
                 (account, user.inserted)
             })
             .one()
+            .instrument(tracing::info_span!("users.provision"))
             .await?;
-        // Solo cuenta la sentencia que creó la fila: en un alta concurrente, las demás
-        // reciben la cuenta ganadora con `inserted = false`.
+        // Only the statement that created the row counts: in a concurrent provisioning, the
+        // others receive the winning account with `inserted = false`.
         if inserted {
             self.metrics.provisioned();
         }
+        span.record(
+            "user.resolution",
+            if inserted {
+                "provisioned"
+            } else {
+                "concurrent"
+            },
+        );
         Ok(Some(user))
     }
 }
 
+// One span per database operation, as in the products repository.
 impl UserRepository for PostgresUserRepository {
+    #[tracing::instrument(name = "users.delete", skip_all, fields(db.system.name = "postgresql"))]
     async fn delete(&self, id: Uuid) -> anyhow::Result<UserDeletion> {
         let client = self.pool.get().await?;
-        // Las FK de otros módulos deciden en la misma sentencia: sin comprobar antes, no hay
-        // carrera con una fila creada entre la comprobación y el borrado. `users` no conoce
-        // esas tablas ni el nombre de sus restricciones, solo que la fila sigue referenciada.
+        // Other modules' FKs decide in the same statement: with no prior check, there is no
+        // race with a row created between the check and the delete. `users` does not know
+        // those tables or their constraint names, only that the row is still referenced.
         match delete_user_by_id().bind(&client, &id).await {
             Ok(0) => Ok(UserDeletion::NotFound),
             Ok(_) => Ok(UserDeletion::Deleted),
@@ -88,6 +122,7 @@ impl UserRepository for PostgresUserRepository {
         }
     }
 
+    #[tracing::instrument(name = "users.find_by_id", skip_all, fields(db.system.name = "postgresql"))]
     async fn find_by_id(&self, id: Uuid) -> anyhow::Result<Option<User>> {
         let client = self.pool.get().await?;
         let user = get_user_by_id().bind(&client, &id).opt().await?;
@@ -101,9 +136,10 @@ impl UserRepository for PostgresUserRepository {
         }))
     }
 
+    #[tracing::instrument(name = "users.list", skip_all, fields(db.system.name = "postgresql"))]
     async fn list(&self, query: &UserListQuery) -> anyhow::Result<Vec<UserRecord>> {
         let client = self.pool.get().await?;
-        // Patrones ILIKE literales; '%' cuando el filtro está ausente.
+        // Literal ILIKE patterns; '%' when the filter is absent.
         let first_name = contains_pattern(query.filters.first_name.as_deref());
         let last_name = contains_pattern(query.filters.last_name.as_deref());
         let has_after = query.after.is_some();
@@ -116,8 +152,8 @@ impl UserRepository for PostgresUserRepository {
         };
         let page_limit = query.fetch_limit();
 
-        // Selección cerrada de SQL generado: no se interpolan campos ni órdenes.
-        // Las consultas tienen tipos de fila distintos, pero el mismo modelo de salida.
+        // Closed selection of generated SQL: no fields or orderings are interpolated.
+        // The queries have different row types but the same output model.
         macro_rules! page {
             ($statement:ident $(, $value:expr)?) => {
                 users::$statement()
@@ -144,6 +180,7 @@ impl UserRepository for PostgresUserRepository {
         })
     }
 
+    #[tracing::instrument(name = "users.create", skip_all, fields(db.system.name = "postgresql"))]
     async fn create(&self, user: &NewUser) -> anyhow::Result<()> {
         let client = self.pool.get().await?;
         insert_user()

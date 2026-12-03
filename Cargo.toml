@@ -3,6 +3,8 @@ name = "wx-api-example"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.89"
+license = "MIT OR Apache-2.0"
+publish = false
 
 [workspace]
 members = [".", "crates/database"]
@@ -24,21 +26,24 @@ serde_json = "1.0.154"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "sync", "time"] }
 utoipa = { version = "6.0.0", features = ["uuid"] }
 uuid = { version = "1", features = ["serde"] }
-# Base de datos
+# Database
 database = { path = "crates/database" }
 tokio-postgres = "0.7.18"
 deadpool-postgres = "0.14.2"
 anyhow = "1.0.104"
-# wx-api es un repositorio aparte, clonado junto a este (../wx-api).
+# Application spans (`#[tracing::instrument]`). With `otel` and `OTEL_TRACES_EXPORTER=otlp`,
+# wx-api exports them as traces; without them, they cost almost nothing.
+tracing = "0.1.44"
+# wx-api is a separate repository, cloned next to this one (../wx-api).
 wx-api = { path = "../wx-api", default-features = false, features = ["mcp"] }
-# Esquemas JSON de entrada y salida de las tools MCP (misma versión que `wx_api::schemars`).
+# JSON schemas for MCP tool input and output (same version as `wx_api::schemars`).
 schemars = { version = "1", features = ["uuid1"] }
 
 [dev-dependencies]
 base64 = "0.22"
 wx-api = { path = "../wx-api", default-features = false, features = ["mcp", "test-util"] }
 tower = { version = "0.5", features = ["util"] }
-# Prueba de arquitectura (tests/architecture.rs): analiza el código fuente.
+# Architecture test (tests/architecture.rs): parses the source code.
 proc-macro2 = "1"
 quote = "1"
 syn = { version = "2", features = ["full", "visit"] }

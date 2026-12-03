@@ -79,12 +79,12 @@ impl<R: ProductRepository> UseCases<R> {
         }
     }
 
-    /// Número de productos del propietario. Lo usan otros módulos a través de `api::Products`.
+    /// Number of products of the owner. Used by other modules through `api::Products`.
     pub async fn count_owned(&self, owner_id: Uuid) -> Result<i64, ApplicationError> {
         Ok(self.repository.count_by_owner(owner_id).await?)
     }
 
-    /// Borra todos los productos del propietario. Idempotente: sin productos no borra nada.
+    /// Deletes all products of the owner. Idempotent: with no products it deletes nothing.
     pub async fn delete_all_owned(&self, owner_id: Uuid) -> Result<u64, ApplicationError> {
         Ok(self.repository.delete_by_owner(owner_id).await?)
     }

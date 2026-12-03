@@ -15,11 +15,11 @@ use wx_api::{
     path = "/me",
     security(("bearerAuth" = [])),
     responses(
-        (status = 200, description = "Usuario local autenticado", body = AppUser),
-        (status = 401, description = "No hay identidad autenticada válida", body = ApiErrorResponse),
-        (status = 403, description = "La identidad no tiene usuario local vinculado", body = ApiErrorResponse),
-        (status = 500, description = "Error de hidratación", body = ApiErrorResponse),
-        (status = 503, description = "Proveedor de autenticación no disponible", body = ApiErrorResponse)
+        (status = 200, description = "Authenticated local user", body = AppUser),
+        (status = 401, description = "No valid authenticated identity", body = ApiErrorResponse),
+        (status = 403, description = "The identity has no linked local user", body = ApiErrorResponse),
+        (status = 500, description = "Hydration error", body = ApiErrorResponse),
+        (status = 503, description = "Authentication provider unavailable", body = ApiErrorResponse)
     ),
     tag = "Users"
 )]

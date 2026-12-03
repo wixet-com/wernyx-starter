@@ -16,13 +16,13 @@ use wx_api::{
     path = "/products/{id}",
     params(IdRequest),
     responses(
-        (status = 204, description = "Producto eliminado"),
-        (status = 400, description = "ID UUID inválido", body = ApiErrorResponse),
-        (status = 401, description = "Se requiere autenticación", body = ApiErrorResponse),
-        (status = 403, description = "Identidad sin usuario local", body = ApiErrorResponse),
-        (status = 404, description = "Producto no encontrado", body = ApiErrorResponse),
-        (status = 500, description = "Error interno", body = ApiErrorResponse),
-        (status = 503, description = "Autenticación no disponible", body = ApiErrorResponse)
+        (status = 204, description = "Product deleted"),
+        (status = 400, description = "Invalid UUID ID", body = ApiErrorResponse),
+        (status = 401, description = "Authentication required", body = ApiErrorResponse),
+        (status = 403, description = "Identity without a local user", body = ApiErrorResponse),
+        (status = 404, description = "Product not found", body = ApiErrorResponse),
+        (status = 500, description = "Internal error", body = ApiErrorResponse),
+        (status = 503, description = "Authentication unavailable", body = ApiErrorResponse)
     ),
     security(("bearerAuth" = [])),
     tag = "Products"

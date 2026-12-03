@@ -1,15 +1,16 @@
--- Estado deseado completo del esquema. No hay migraciones: los cambios se aplican
--- con pg-schema-diff (ver docs/ai/database-schema.md). DDL plano, sin metacomandos de psql.
+-- Complete desired state of the schema. There are no migrations: changes are applied
+-- with pg-schema-diff (see docs/ai/database-schema.md). Plain DDL, no psql metacommands.
 --
--- Cada tabla pertenece a un módulo, indicado con `-- Módulo: <nombre>` justo encima de su
--- CREATE TABLE. Solo el SQL de ese módulo (sql/queries/<nombre>.sql) la lee o la escribe
--- («Entre módulos» en AGENTS.md); una vista marcada igual es la interfaz pública del módulo.
+-- Each table belongs to a module, marked with `-- Module: <name>` right above its
+-- CREATE TABLE. Only that module's SQL (sql/queries/<name>.sql) reads or writes it
+-- (inter-module rules in AGENTS.md); a view marked the same way is the module's public
+-- interface.
 
--- Trigramas para filtros «contiene» en tablas globales (wx_api::guides::pagination).
--- En `public` y con el operador cualificado: así no depende del search_path.
+-- Trigrams for "contains" filters on global tables (wx_api::guides::pagination).
+-- In `public` and with the qualified operator, so it does not depend on search_path.
 CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;
 
--- Módulo: users
+-- Module: users
 CREATE TABLE users (
     id UUID PRIMARY KEY DEFAULT uuidv7(),
     first_name VARCHAR(100) NOT NULL,
@@ -28,19 +29,19 @@ CREATE TABLE users (
 
 CREATE INDEX users_first_name_id_idx ON users (first_name, id);
 CREATE INDEX users_last_name_id_idx ON users (last_name, id);
--- Respaldo de la búsqueda híbrida: una sola expresión con todos los campos buscables, para
--- que un filtro vacío ('%') no obligue a recorrer el índice entero.
+-- Hybrid search fallback: a single expression with all searchable fields, so that an
+-- empty filter ('%') does not force a scan of the whole index.
 CREATE INDEX users_search_trgm_idx ON users
     USING gin ((first_name || ' ' || last_name) public.gin_trgm_ops);
 
--- Módulo: products
+-- Module: products
 CREATE TABLE products (
     id UUID PRIMARY KEY DEFAULT uuidv7(),
     user_id UUID NOT NULL,
     name VARCHAR(100) NOT NULL,
     description VARCHAR(2000) NOT NULL,
-    -- RESTRICT: borrar un usuario con productos falla, y users lo traduce a
-    -- UserDeletion::InUse con database::is_referenced, sin conocer este nombre.
+    -- RESTRICT: deleting a user with products fails, and users translates it to
+    -- UserDeletion::InUse with database::is_referenced, without knowing this name.
     CONSTRAINT products_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT
 );
 

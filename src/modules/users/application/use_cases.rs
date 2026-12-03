@@ -59,15 +59,15 @@ impl<R: UserRepository> UseCases<R> {
         Ok(())
     }
 
-    /// No borra en cascada los datos de otros módulos: un usuario que aún los tiene es un
-    /// conflicto con el estado guardado. La baja completa es el proceso `account`.
+    /// Does not cascade to other modules' data: a user that still has data there conflicts
+    /// with the stored state. Full account deletion is the `account` process.
     pub async fn delete_user(&self, id: Uuid) -> Result<(), ApplicationError> {
         match self.repository.delete(id).await? {
             UserDeletion::Deleted => Ok(()),
             UserDeletion::NotFound => Err(ApplicationError::NotFound),
             UserDeletion::InUse => Err(ApplicationError::Conflict {
                 code: "user_in_use",
-                message: "El usuario tiene datos asociados y no puede eliminarse",
+                message: "The user has associated data and cannot be deleted",
             }),
         }
     }

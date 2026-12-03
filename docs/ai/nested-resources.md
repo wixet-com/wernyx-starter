@@ -1,24 +1,24 @@
-# Rutas anidadas de esta aplicación
+# Application nested routes
 
-La política genérica de diseño y ubicación de recursos está en la sección de recursos anidados de la [guía de estructura de wx-api](../../../wx-api/docs/application-structure.md#recursos-anidados). Usar esa guía como fuente canónica; esta nota describe el ejemplo concreto del backend.
+The generic resource design and placement policy is in the nested resources section of the [wx-api structure guide](../../../wx-api/docs/application-structure.md#nested-resources). Use that guide as the canonical source; this note describes the backend's concrete example.
 
-## Alias de productos propios
+## Own-products alias
 
-`GET /users/{id}/products` se registra con `Router::nest` en `src/modules/products/router.rs` y se declara con su ruta completa y seguridad en OpenAPI.
+`GET /users/{id}/products` is registered with `Router::nest` in `src/modules/products/router.rs` and documented with its full path and security in OpenAPI.
 
-- Handler y DTO compartido de listado: `products/features/`.
-- Autorización y operación: `products/application/use_cases.rs`.
-- Contratos: `products/domain/`.
-- SQL restringido por propietario: `products/infrastructure/postgres_repository.rs`.
+- Handler and shared listing DTO: `products/features/`.
+- Authorization and operation: `products/application/use_cases.rs`.
+- Contracts: `products/domain/`.
+- Owner-restricted SQL: `products/infrastructure/postgres_repository.rs`.
 
-La operación pertenece a productos aunque la URL empiece por usuarios. El caso de uso exige que el padre corresponda al UUID local autenticado; otro UUID devuelve un resultado que HTTP traduce a `404`, sin consultar productos ajenos. Sin autenticación, `401`.
+The operation belongs to products even though the URL starts with users. The use case requires the parent to match the authenticated local UUID; another UUID returns a result translated by HTTP to `404`, without querying other users' products. Without authentication, the result is `401`.
 
-Reutiliza el listado propio de `GET /products`, sus filtros, orden y motor de paginación. Ambas URLs comparten cursores para el mismo ámbito efectivo, sin otra consulta ni formato. No delegar entre handlers ni usar el ID del path como propietario sin autorizarlo.
+It reuses the own-products listing from `GET /products`, its filters, sorting, and pagination engine. Both URLs share cursors for the same effective scope, without another query or format. Do not delegate between handlers or use the path ID as the owner without authorization.
 
-El alias no amplía permisos, no protege automáticamente las operaciones públicas del padre y no obliga a crear POST/DELETE anidados.
+The alias does not expand permissions, automatically protect public parent operations, or require nested POST/DELETE routes.
 
-## Ejemplo futuro y evaluación
+## Future example and evaluation
 
-Las rutas de ubicaciones bajo productos son solo un ejemplo de diseño y el encargo de [evaluación de modelos](model-evaluation.md), no endpoints implementados. Si se añaden, seguir la plantilla y política de colecciones anidadas/elementos directos del core, con autorización sobre las relaciones.
+Product location routes are only a design example and a [model evaluation](model-evaluation.md) task, not implemented endpoints. If added, follow the core template and nested-collections/direct-items policy, authorizing the relationships.
 
-Las pruebas actuales cubren equivalencia del alias, continuación y acceso a otro padre. Ver las notas de [paginación](pagination.md) y [autenticación](authentication.md) para sus contratos específicos.
+Current tests cover alias equivalence, continuation, and access to another parent. See [pagination](pagination.md) and [authentication](authentication.md) for their specific contracts.
