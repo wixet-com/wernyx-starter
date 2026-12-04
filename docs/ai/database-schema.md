@@ -22,7 +22,7 @@ Keep one plain-DDL schema file without `psql` meta-commands: tests execute it wi
    cornucopia fresh --url 'postgres://user:password@localhost:5432' sql/schema/schema.sql
    ```
 
-   Do not edit `crates/database` manually.
+   Do not edit `crates/database` manually. `cornucopia.toml` sets the generated `deadpool-postgres` version to the one `wx_api` re-exports; keep them aligned when wx-api updates it.
 3. Run tests, including PostgreSQL tests that create an isolated schema from `schema.sql`, and schema workflow tests:
 
    ```sh

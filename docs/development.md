@@ -11,14 +11,16 @@ The `justfile` groups checks (requires [just](https://github.com/casey/just); ru
 ```sh
 just check          # formatting, clippy with and without features, tests
 just features       # clippy for each feature (requires cargo-hack)
+just msrv           # tests with the rust-version toolchain
 just test-postgres  # ignored tests with disposable PostgreSQL 18 in Docker
+just deny           # dependency advisories and licenses (requires cargo-deny)
 ```
 
 Install cargo-hack with `cargo install --locked cargo-hack`. If the quick start PostgreSQL is running on 55418, use `just test-postgres port=55419` to avoid a conflict.
 
 Library checks (feature combinations, MSRV, rustdoc, cargo-semver-checks, CHANGELOG, and `just release-check`) run in `../wx-api`, not here.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs `just check`, `just features`, the PostgreSQL 18 and schema tooling tests, and `just authorship` on every push to `master` and every pull request. It checks out wx-api next to the application; if wx-api is private, create a `WX_API_TOKEN` secret with read access to it. The `WX_API_REF` repository variable selects the wx-api branch or tag (`master` by default).
+GitHub Actions (`.github/workflows/ci.yml`) runs `just check`, `just features`, `just msrv`, the PostgreSQL 18 and schema tooling tests, `just deny` (dependency advisories and licenses), and `just authorship` on every push to `master` and every pull request. It checks out wx-api next to the application; if wx-api is private, create a `WX_API_TOKEN` secret with read access to it. The `WX_API_REF` repository variable selects the wx-api branch or tag (`master` by default).
 
 Individual commands:
 

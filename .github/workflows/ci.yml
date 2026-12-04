@@ -1,4 +1,5 @@
-# Same checks as `just check`, `just features`, `just test-postgres` and `just authorship`.
+# Same checks as `just check`, `just features`, `just msrv`, `just test-postgres`, `just deny`
+# and `just authorship`.
 #
 # The application depends on wx-api by path (`../wx-api`), so every job checks out both
 # repositories side by side. If wx-api is private, create a `WX_API_TOKEN` secret with read
@@ -33,10 +34,10 @@ jobs:
     name: fmt, clippy and tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: wx-api-example
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: wixet-limited/wixet-api
           ref: ${{ vars.WX_API_REF || 'master' }}
@@ -57,10 +58,10 @@ jobs:
     name: feature combinations
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: wx-api-example
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: wixet-limited/wixet-api
           ref: ${{ vars.WX_API_REF || 'master' }}
@@ -76,6 +77,28 @@ jobs:
         with:
           tool: just,cargo-hack
       - run: just features
+
+  msrv:
+    name: MSRV
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: wx-api-example
+      - uses: actions/checkout@v7
+        with:
+          repository: wixet-limited/wixet-api
+          ref: ${{ vars.WX_API_REF || 'master' }}
+          token: ${{ secrets.WX_API_TOKEN || github.token }}
+          path: wx-api
+      # `just msrv` installs the toolchain declared in `rust-version`.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: wx-api-example
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      - run: just msrv
 
   postgres:
     name: PostgreSQL 18 and schema tooling
@@ -96,10 +119,10 @@ jobs:
     env:
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: wx-api-example
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: wixet-limited/wixet-api
           ref: ${{ vars.WX_API_REF || 'master' }}
@@ -111,7 +134,7 @@ jobs:
           workspaces: wx-api-example
       # `tests/schema_tooling.rs` runs pg-schema-diff and cornucopia; pinned to the versions
       # the schema and the generated crate were checked with.
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: stable
           cache: false
@@ -121,11 +144,30 @@ jobs:
           tool: cornucopia@1.0.1
       - run: cargo test --workspace --all-features -- --ignored
 
+  deny:
+    name: dependency advisories and licenses
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: wx-api-example
+      - uses: actions/checkout@v7
+        with:
+          repository: wixet-limited/wixet-api
+          ref: ${{ vars.WX_API_REF || 'master' }}
+          token: ${{ secrets.WX_API_TOKEN || github.token }}
+          path: wx-api
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: wx-api-example/Cargo.toml
+          command: check advisories licenses
+          arguments: --all-features
+
   authorship:
     name: authorship policy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: wx-api-example
           # The whole history, and the branch head rather than GitHub's merge commit.

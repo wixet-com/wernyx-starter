@@ -1,9 +1,12 @@
 # Checks for the example application. `just` without arguments lists the recipes.
 #
-# Requires wx-api cloned at ../wx-api, cargo-hack (`cargo install --locked cargo-hack`), and
-# Docker for `test-postgres`. The library's checks are in its own justfile.
+# Requires wx-api cloned at ../wx-api, cargo-hack and cargo-deny (`cargo install --locked
+# cargo-hack cargo-deny`), and Docker for `test-postgres`. The library's checks are in its own justfile.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
+
+# MSRV declared in Cargo.toml.
+msrv := `sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml`
 
 default:
     @just --list
@@ -33,9 +36,18 @@ check:
     cargo clippy --workspace --all-targets -- -D warnings
     cargo test --workspace --all-features
 
+# Tests with the `rust-version` toolchain.
+msrv:
+    rustup toolchain install {{msrv}} --profile minimal
+    cargo +{{msrv}} test --workspace --all-features
+
 # Clippy on each application feature.
 features:
     cargo hack clippy -p wx-api-example --each-feature --exclude-features default --all-targets -- -D warnings
+
+# Dependency advisories (RustSec) and licenses, with deny.toml.
+deny:
+    cargo deny --all-features check advisories licenses
 
 # pg-schema-diff and cornucopia are looked up in PATH or in PG_SCHEMA_DIFF / CORNUCOPIA.
 # Ignored tests against a disposable PostgreSQL 18 in Docker, removed when finished.
