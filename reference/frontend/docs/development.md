@@ -97,7 +97,7 @@ E2E_BASE_URL=http://localhost:4200 pnpm e2e   # an app that is already running, 
 
 Each test fails if the API answers ≥ 400 where the test did not expect it (`apiFailures.allow(status, path)`), or if the browser logs an error. On failure, `test-results/` keeps a trace (`pnpm exec playwright show-trace <file>`).
 
-The CI workflow (`.github/workflows/ci.yml`) runs the same suite against PostgreSQL 18 and wx-api-example built from source, once the repository variable `WX_API_EXAMPLE_REPOSITORY` is set to `wixet-limited/wixet-api-example`; until then the job is skipped.
+The CI workflow (`.github/workflows/ci.yml`) runs the same suite against PostgreSQL 18 and wx-api-example built from source, once the repository variable `WX_API_EXAMPLE_REPOSITORY` is set to `wixet-limited/wixet-api-example`; until then the job is skipped. It also checks out wx-api and wx-resource, which wx-api-example builds from `../`. If the repositories are private, it needs the secrets `WX_API_EXAMPLE_TOKEN`, `WX_API_TOKEN` and `WX_RESOURCE_TOKEN` (read access); see the comment at the top of the workflow.
 
 ## Staying in sync with wx-api-example
 

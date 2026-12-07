@@ -1,13 +1,13 @@
 # `check` runs `pnpm check`. `e2e` runs `pnpm e2e` (Playwright) against the real wx-api-example,
 # built from source, PostgreSQL 18 and an in-memory Better Auth (e2e/auth-server.ts).
 #
-# The E2E job checks out wx-api-example and the wx-api library it depends on by path (`../wx-api`),
-# side by side with this repository. It only runs when the repository variable
+# The E2E job checks out wx-api-example and the libraries it depends on by path (`../wx-api` and
+# `../wx-resource`), side by side with this repository. It only runs when the repository variable
 # `WX_API_EXAMPLE_REPOSITORY` names the wx-api-example repository: `wixet-limited/wixet-api-example`.
-# `WX_API_EXAMPLE_REF` and `WX_API_REF` select their branch or tag (default `master`). If those
-# repositories are private, create the secrets `WX_API_EXAMPLE_TOKEN` and `WX_API_TOKEN` with read
-# access to them (a fine-grained token with "Contents: read"); for public ones the default token is
-# enough.
+# `WX_API_EXAMPLE_REF`, `WX_API_REF` and `WX_RESOURCE_REF` select their branch or tag (default
+# `master`). If those repositories are private, create the secrets `WX_API_EXAMPLE_TOKEN`,
+# `WX_API_TOKEN` and `WX_RESOURCE_TOKEN` with read access to them (a fine-grained token with
+# "Contents: read"); for public ones the default token is enough.
 name: CI
 
 on:
@@ -83,6 +83,12 @@ jobs:
           ref: ${{ vars.WX_API_REF || 'master' }}
           token: ${{ secrets.WX_API_TOKEN || github.token }}
           path: wx-api
+      - uses: actions/checkout@v7
+        with:
+          repository: wixet-limited/wixet-resource
+          ref: ${{ vars.WX_RESOURCE_REF || 'master' }}
+          token: ${{ secrets.WX_RESOURCE_TOKEN || github.token }}
+          path: wx-resource
 
       # The schema of the API, the same way its quickstart applies it. Pinned to the version its
       # own CI checks the schema with.

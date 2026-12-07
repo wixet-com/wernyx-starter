@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Reusable Angular base for wx-api frontends: components, decoupled authentication and a client generated from OpenAPI",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "hooks": "git config core.hooksPath .githooks",
@@ -19,7 +20,7 @@
     "typecheck": "tsc -p projects/ui/tsconfig.spec.json --noEmit && tsc -p projects/ui/.storybook/tsconfig.json --noEmit && tsc -p projects/auth/tsconfig.spec.json --noEmit && tsc -p projects/api/tsconfig.spec.json --noEmit && tsc -p apps/example/tsconfig.spec.json --noEmit && tsc -p e2e/tsconfig.json",
     "storybook": "ng run ui:storybook",
     "build-storybook": "ng run ui:build-storybook --quiet",
-    "test:pack": "node --test projects/ui/scripts/chart-pack.test.mjs projects/api/bin/wixet-api-lists.test.mjs projects/api/bin/wixet-api-forms.test.mjs",
+    "test:pack": "node --test projects/ui/scripts/chart-pack.test.mjs projects/api/bin/wixet-api-lists.test.mjs projects/api/bin/wixet-api-forms.test.mjs scripts/license.test.mjs",
     "e2e": "playwright test",
     "e2e:install": "playwright install chromium",
     "check": "pnpm typecheck && pnpm api:check && pnpm api:coverage && pnpm test && pnpm build && pnpm test:pack && pnpm build-storybook && pnpm authorship"
