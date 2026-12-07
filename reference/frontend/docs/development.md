@@ -76,6 +76,29 @@ Every operation of the wx-api-example contract has a screen; `pnpm api:coverage`
 
 The user directory is public in wx-api-example ("demonstration only"); the app shows it signed in, but the API does not ask for the token.
 
+## End-to-end tests
+
+`pnpm e2e` runs the Playwright suite in `e2e/` with Chromium (`pnpm e2e:install` downloads it once). By default it starts its own stack, on ports that do not clash with `pnpm start`:
+
+| Service | Port | How |
+| --- | --- | --- |
+| Better Auth | 3101 | `e2e/auth-server.ts`: the quickstart's configuration with an in-memory database and a new secret on every start, so each run begins with no accounts. |
+| wx-api-example | 3100 | `cargo run` in `E2E_API_DIR` (default `../wx-api-example`) with the Better Auth preset. The first build takes minutes. |
+| The app | 4300 | `ng serve example`, with the proxy pointed at both. |
+
+It needs `DATABASE_URL`: the API's PostgreSQL with its schema applied (steps 2 and 3 of the wx-api-example quickstart). The local development database is fine: each test signs up a new account and deletes its app user at the end.
+
+```sh
+export DATABASE_URL='postgres://postgres:postgres@127.0.0.1:55418/wx_api_example?sslmode=disable'
+pnpm e2e
+pnpm e2e --ui                         # Playwright's UI mode
+E2E_BASE_URL=http://localhost:4200 pnpm e2e   # an app that is already running, with its own services; starts nothing
+```
+
+Each test fails if the API answers ≥ 400 where the test did not expect it (`apiFailures.allow(status, path)`), or if the browser logs an error. On failure, `test-results/` keeps a trace (`pnpm exec playwright show-trace <file>`).
+
+The CI workflow (`.github/workflows/ci.yml`) runs the same suite against PostgreSQL 18 and wx-api-example built from source, once the repository variable `WX_API_EXAMPLE_REPOSITORY` is set to `wixet-limited/wixet-api-example`; until then the job is skipped.
+
 ## Staying in sync with wx-api-example
 
 ```sh

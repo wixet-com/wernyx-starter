@@ -26,7 +26,7 @@ Read `README.md` (inventory and scripts) and the guide for the area you are touc
 - Design decisions between reasonable alternatives (security, compatibility, public API) are recorded in `docs/decisions/` before they are considered settled; see its `README.md`. Read the existing records before changing the behaviour they describe.
 - Every visible change (public API of a library, scripts, requirements, peer dependencies) adds an entry under "Unreleased" in `CHANGELOG.md`; if it is breaking, it is marked **(breaking)** with how to migrate. While the libraries are `0.x`, a minor version may break.
 - `apps/example` covers every operation of `wx-api-example` (`pnpm api:coverage`, part of `pnpm check`). When the contract changes, bring it with `pnpm api:pull && pnpm api:generate` and adapt the screens; do not add an operation to `SKIPPED` without a reason.
-- Validate with `pnpm check` before considering a change done; for a narrow change, at least `pnpm typecheck` and `pnpm exec ng test <project> --watch=false`. If the contract changed, `pnpm api:check` and `pnpm api:coverage`. After a change to a library, the example must still build and pass its tests.
+- Validate with `pnpm check` before considering a change done; for a narrow change, at least `pnpm typecheck` and `pnpm exec ng test <project> --watch=false`. If the contract changed, `pnpm api:check` and `pnpm api:coverage`. After a change to a library, the example must still build and pass its tests. When a change touches a flow that `e2e/` covers (sign-in, forms, listings, API errors), also run `pnpm e2e` (docs/development.md); it needs the API's database and is not part of `pnpm check`.
 
 ## Code
 
