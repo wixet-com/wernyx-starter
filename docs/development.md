@@ -20,7 +20,7 @@ Install cargo-hack with `cargo install --locked cargo-hack`. If the quick start 
 
 Library checks (feature combinations, MSRV, rustdoc, cargo-semver-checks, CHANGELOG, and `just release-check`) run in `../wx-api`, not here.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs `just check`, `just features`, `just msrv`, the PostgreSQL 18 and schema tooling tests, `just deny` (dependency advisories and licenses), and `just authorship` on every push to `master` and every pull request. It checks out wx-api next to the application; if wx-api is private, create a `WX_API_TOKEN` secret with read access to it. The `WX_API_REF` repository variable selects the wx-api branch or tag (`master` by default).
+GitHub Actions (`.github/workflows/ci.yml`) runs `just check`, `just features`, `just msrv`, the PostgreSQL 18 and schema tooling tests, `just deny` (dependency advisories and licenses), and `just authorship` on every push to `master` and every pull request. It checks out wx-api and wx-resource next to the application; if they are private, create the `WX_API_TOKEN` and `WX_RESOURCE_TOKEN` secrets with read access to each. The `WX_API_REF` and `WX_RESOURCE_REF` repository variables select their branch or tag (`master` by default). `just contract-compat` also runs, against the target branch of a pull request or the previous head of `master`.
 
 Individual commands:
 

@@ -4,7 +4,7 @@ version = "0.2.0"
 description = "Reference application for wx-api: users and their products over REST and MCP."
 edition = "2024"
 rust-version = "1.89"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 publish = false
 
 [workspace]

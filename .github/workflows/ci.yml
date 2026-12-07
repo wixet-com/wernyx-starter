@@ -1,10 +1,11 @@
 # Same checks as `just check`, `just features`, `just msrv`, `just test-postgres`, `just deny`,
 # `just contract-compat` and `just authorship`.
 #
-# The application depends on wx-api by path (`../wx-api`), so every job checks out both
-# repositories side by side. If wx-api is private, create a `WX_API_TOKEN` secret with read
-# access to it (a fine-grained token with "Contents: read"); for a public wx-api the default
-# token is enough. `WX_API_REF` (repository variable) selects the wx-api branch or tag.
+# The application depends on wx-api and wx-resource by path (`../wx-api`, `../wx-resource`),
+# so every job that builds it checks out the three repositories side by side. If they are
+# private, create the `WX_API_TOKEN` and `WX_RESOURCE_TOKEN` secrets with read access to each
+# (a fine-grained token with "Contents: read"); for public repositories the default token is
+# enough. `WX_API_REF` and `WX_RESOURCE_REF` (repository variables) select their branch or tag.
 name: CI
 
 on:
@@ -43,6 +44,12 @@ jobs:
           ref: ${{ vars.WX_API_REF || 'master' }}
           token: ${{ secrets.WX_API_TOKEN || github.token }}
           path: wx-api
+      - uses: actions/checkout@v7
+        with:
+          repository: wixet-limited/wixet-resource
+          ref: ${{ vars.WX_RESOURCE_REF || 'master' }}
+          token: ${{ secrets.WX_RESOURCE_TOKEN || github.token }}
+          path: wx-resource
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -67,6 +74,12 @@ jobs:
           ref: ${{ vars.WX_API_REF || 'master' }}
           token: ${{ secrets.WX_API_TOKEN || github.token }}
           path: wx-api
+      - uses: actions/checkout@v7
+        with:
+          repository: wixet-limited/wixet-resource
+          ref: ${{ vars.WX_RESOURCE_REF || 'master' }}
+          token: ${{ secrets.WX_RESOURCE_TOKEN || github.token }}
+          path: wx-resource
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
@@ -91,6 +104,12 @@ jobs:
           ref: ${{ vars.WX_API_REF || 'master' }}
           token: ${{ secrets.WX_API_TOKEN || github.token }}
           path: wx-api
+      - uses: actions/checkout@v7
+        with:
+          repository: wixet-limited/wixet-resource
+          ref: ${{ vars.WX_RESOURCE_REF || 'master' }}
+          token: ${{ secrets.WX_RESOURCE_TOKEN || github.token }}
+          path: wx-resource
       # `just msrv` installs the toolchain declared in `rust-version`.
       - uses: Swatinem/rust-cache@v2
         with:
@@ -128,6 +147,12 @@ jobs:
           ref: ${{ vars.WX_API_REF || 'master' }}
           token: ${{ secrets.WX_API_TOKEN || github.token }}
           path: wx-api
+      - uses: actions/checkout@v7
+        with:
+          repository: wixet-limited/wixet-resource
+          ref: ${{ vars.WX_RESOURCE_REF || 'master' }}
+          token: ${{ secrets.WX_RESOURCE_TOKEN || github.token }}
+          path: wx-resource
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -157,6 +182,12 @@ jobs:
           ref: ${{ vars.WX_API_REF || 'master' }}
           token: ${{ secrets.WX_API_TOKEN || github.token }}
           path: wx-api
+      - uses: actions/checkout@v7
+        with:
+          repository: wixet-limited/wixet-resource
+          ref: ${{ vars.WX_RESOURCE_REF || 'master' }}
+          token: ${{ secrets.WX_RESOURCE_TOKEN || github.token }}
+          path: wx-resource
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           manifest-path: wx-api-example/Cargo.toml
