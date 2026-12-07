@@ -17,7 +17,7 @@ The runtime is selected with `WX_RUNTIME=http|lambda` or, if unset, by detecting
 
 ## Environment variables
 
-`src/main.rs` declares `Components::new().database().cursors().auth().mcp()`. `wx_api::run` validates the environment and supplies resources to `bootstrap::build_app`, which wires repositories, the resolver, routers, OpenAPI, and tools. Neither `main` nor bootstrap reads variables directly.
+`src/main.rs` declares `Components::new().database().cursors().auth().mcp()`. `wx_api::run` validates the environment and supplies resources to `bootstrap::build_app`, which wires repositories, the resolver, routers, OpenAPI, and tools. Neither `main` nor bootstrap reads variables directly; the exception is Sentry, an application integration that the Sentry client configures from its own variables.
 
 | Declaration | Variables |
 |---|---|
@@ -26,6 +26,7 @@ The runtime is selected with `WX_RUNTIME=http|lambda` or, if unset, by detecting
 | `.auth()` | `AUTH_PROVIDER` and the selected provider's variables |
 | `.mcp()` | `MCP_RESOURCE_URL`, the exact public `/mcp` URL, different from `AUTH_AUDIENCE` |
 | Always | `LOG_FORMAT`, `RUST_LOG`, `WX_RUNTIME`, `PORT`, `REQUEST_TIMEOUT_SECONDS`, `CORS_ALLOWED_ORIGINS`, `OTEL_*` |
+| Application (`bootstrap::sentry`) | Optional `SENTRY_DSN` (without it, nothing is sent to Sentry), `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE` (default `wx-api-example@<version>`); see «Errors to Sentry» in [operations](operations.md) |
 
 **`.env` is not loaded automatically.** Export variables or inject them through your execution tool. All options and limits are in the [core configuration guide](../../wx-api/docs/configuration.md).
 

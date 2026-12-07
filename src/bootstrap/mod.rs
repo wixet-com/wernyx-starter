@@ -18,6 +18,7 @@ use wx_api::{
 
 #[cfg(test)]
 mod contract_tests;
+pub mod sentry;
 
 /// Components declared by `main`: the signature of `build_app` must match.
 pub type AppResources = Resources<Database, Cursors, Auth, Mcp>;

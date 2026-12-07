@@ -47,6 +47,25 @@ Exports include per-route duration and, outside Lambda, in-flight requests and p
 
 `OTEL_METRICS_EXPORTER` selects `otlp` (default) or `emf` for CloudWatch. EMF writes metrics to stdout for CloudWatch Logs to extract. See [Exporter comparison](../../wx-api/docs/metrics-export.md#choosing-an-exporter).
 
+### Errors to Sentry
+
+Sentry is an application integration, not part of wx-api: `src/bootstrap/sentry.rs` starts the client in `main`, before the async runtime, and adds its `tracing` layers with `Components::tracing_layer`. It only sends with `SENTRY_DSN`:
+
+```sh
+export SENTRY_DSN='https://<key>@<org>.ingest.sentry.io/<project>'
+export SENTRY_ENVIRONMENT='production'
+```
+
+| What happens | In Sentry |
+|---|---|
+| Internal error (`500`) | An issue titled by its cause (`Internal error: connection refused`), so different failures are different issues; the cause chain is the one in the logs, without PostgreSQL `DETAIL`/`HINT` |
+| Panic | An issue titled by its message (`Panic: …`) |
+| `5xx` seen by the trace layer ("response failed"), `503` (database unavailable, timeout), `4xx` | No issue; `INFO` and `WARN` events are breadcrumbs of the next one |
+
+Each issue carries the request's `method`, `route`, `path`, `request_id` and, if hydrated, `user_id` (the local UUID): search the logs by `request_id`. The request ID is also the `api.request_id` tag, the same one the wx-angular frontend sets from `x-request-id`, so `api.request_id:<id>` finds the browser's error and the API's for one request. No headers, tokens, bodies, IP addresses or emails are sent (`send_default_pii` is off, and the core does not log them). Sentry does not receive traces or metrics: those go through OpenTelemetry. Availability alerts come from the metrics and `/health/ready`, not from issues.
+
+On Lambda, the process is frozen between invocations: an event is sent when the instance runs again and may be lost if the instance is recycled first. To change what is sent, edit `layers()` and `title_by_cause` and keep their tests (`cargo test sentry`) passing.
+
 ### Lambda metrics and local testing
 
 With `runtime-lambda,auth-better-auth-jwt,otel`, metrics are exported at the end of each invocation, after sending the response. For CloudWatch, `OTEL_METRICS_EXPORTER=emf` needs neither a layer nor network access. For another backend, use a collector layer and `OTEL_METRICS_EXPORTER=otlp`; `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta` may be appropriate. See [Lambda export](../../wx-api/docs/metrics-export.md#in-lambda).
