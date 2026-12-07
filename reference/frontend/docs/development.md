@@ -1,0 +1,94 @@
+# Local development with wx-api-example and Better Auth
+
+The example app needs two services. The browser only talks to the Angular server (`pnpm start`, port 4200), which forwards with `apps/example/proxy.conf.mjs`:
+
+| Path in the app | Target | Variable |
+| --- | --- | --- |
+| `/api/*` | wx-api-example, without the `/api` prefix | `API_URL` (default `http://localhost:3000`) |
+| `/auth/*` | Better Auth, at `/api/auth/*` | `AUTH_URL` (default `http://localhost:3001`) |
+
+That way no CORS is needed and the session cookie stays on the app's origin.
+
+## 1. Better Auth
+
+Follow the [wx-api-example quickstart](../../wx-api-example/docs/quickstart.md): Better Auth with `emailAndPassword` and the `jwt` plugin with **EdDSA/Ed25519**, explicit `issuer`/`audience` and `name`/`email` in the token:
+
+```ts
+jwt({
+  jwks: { keyPairConfig: { alg: 'EdDSA', crv: 'Ed25519' } },
+  jwt: {
+    issuer: 'http://localhost:3001',
+    audience: 'http://localhost:3001',
+    expirationTime: '15m',
+    definePayload: ({ user }) => ({ name: user.name, email: user.email }),
+  },
+}),
+```
+
+### Trusted origins
+
+Better Auth rejects requests whose `Origin` is not in `trustedOrigins` (`INVALID_ORIGIN`; the app shows it as "sign-in unavailable"). The development proxy rewrites `Origin` to Better Auth's own so it works with its default configuration. **This is for development only.** In production:
+
+- Serve the app and Better Auth on the same origin (`https://app.example.com/auth/*` → Better Auth), or
+- add the app's origin to `trustedOrigins` and adjust the cookies (`SameSite`, domain) to that deployment.
+
+## 2. wx-api-example
+
+With PostgreSQL running, `DATABASE_URL` and `CURSOR_HMAC_KEY` exported (steps 3 and 5 of its `docs/quickstart.md`) and the Better Auth preset:
+
+```sh
+export AUTH_PROVIDER='better-auth-jwt'
+export AUTH_ISSUER='http://localhost:3001'
+export AUTH_AUDIENCE='http://localhost:3001'
+export AUTH_JWKS_URL='http://localhost:3001/api/auth/jwks'
+export MCP_RESOURCE_URL='http://localhost:3000/mcp'
+cargo run --no-default-features --features auth-better-auth-jwt
+```
+
+`MCP_RESOURCE_URL` is required at startup even if the app does not use MCP; it is the public URL of the API's `/mcp` endpoint.
+
+The first access with a valid token creates the app user (`GET /me`) from `name` and `email`. Without those claims, the API answers `403`.
+
+If the app is served from another origin without a proxy, the API needs `CORS_ALLOWED_ORIGINS` with that exact origin, and `provideWixetApi({ baseUrl })` with the API URL.
+
+## 3. The app
+
+```sh
+pnpm start
+# other ports:
+API_URL=http://localhost:8080 AUTH_URL=http://localhost:4000 pnpm start
+```
+
+Create an account on the sign-in screen ("Create one"); Better Auth signs you in right away.
+
+## What the example covers
+
+Every operation of the wx-api-example contract has a screen; `pnpm api:coverage` fails if one is left out.
+
+| Screen | Operations |
+| --- | --- |
+| Header | `GET /me` (loads or creates the app user; its name is shown, and `403 account_not_linked` is explained once) |
+| Products | `GET /products` (filter, sort, cursor), `POST /products`, `PATCH /products/{id}`, `DELETE /products/{id}` |
+| Product page | `GET /products/{id}`, edit and delete |
+| Users | `GET /users` (search by first and last name, at least 3 characters), `POST /users` (returns the created user, which seeds its page's cache), `DELETE /users/{id}` (`409 user_in_use` if the user has products) |
+| User page | `GET /users/{id}`, delete |
+| Account | `GET /me/summary`, latest products with `GET /users/{id}/products`, `DELETE /me` and sign out |
+
+The user directory is public in wx-api-example ("demonstration only"); the app shows it signed in, but the API does not ask for the token.
+
+## Staying in sync with wx-api-example
+
+```sh
+pnpm api:outdated                    # does apps/example/openapi.json match ../wx-api-example/contract/openapi.json?
+pnpm api:pull && pnpm api:generate   # bring the new contract and regenerate the client
+pnpm check                           # types, the generated client and api:coverage point at what to adapt
+```
+
+## Common problems
+
+| Symptom | Cause |
+| --- | --- |
+| "Sign-in is unavailable" when signing in | Better Auth does not answer or rejects the `Origin` (check `AUTH_URL` and `trustedOrigins`). |
+| `403` on `/products` or `/me` | The token lacks `name`/`email` (`definePayload`), or `issuer`/`audience` do not match the API's. |
+| Constant `401` | The API cannot find the key: `AUTH_JWKS_URL`, or an algorithm other than EdDSA in Better Auth. |
+| The client does not compile after an API change | `pnpm api:pull && pnpm api:generate`. |

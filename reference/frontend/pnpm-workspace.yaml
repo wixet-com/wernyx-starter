@@ -1,0 +1,14 @@
+# Single repository with one install at the root: the libraries in projects/ are not workspace
+# packages (ng-packagr publishes their dist/), so they are not listed here.
+packages: []
+allowBuilds:
+  msgpackr-extract: true
+  '@parcel/watcher': true
+  sharp: false
+  lmdb: true
+  esbuild: true
+  better-sqlite3: false
+overrides:
+  '@angular/animations': 22.2.2
+  vite: 8.3.6
+  vitest: 5.0.3

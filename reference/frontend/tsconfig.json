@@ -1,0 +1,31 @@
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "paths": {
+      "@wixet/ui": ["./projects/ui/src/public-api.ts"],
+      "@wixet/ui/chart": ["./projects/ui/chart/public-api.ts"],
+      "@wixet/ui/data-table": ["./projects/ui/data-table/public-api.ts"],
+      "@wixet/auth": ["./projects/auth/src/public-api.ts"],
+      "@wixet/auth/better-auth": ["./projects/auth/better-auth/public-api.ts"],
+      "@wixet/api": ["./projects/api/src/public-api.ts"]
+    }
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
+  },
+  "files": []
+}

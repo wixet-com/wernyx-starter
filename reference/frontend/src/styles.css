@@ -1,0 +1,6 @@
+/* Tailwind + the @wixet/ui styles (themes, tokens and base). Everything else, with utilities in the templates. */
+@import 'tailwindcss';
+@import '../../../projects/ui/styles/ui.css';
+
+/* In this repository the library is used from its sources: Tailwind must read its templates too. */
+@source '../../../projects/ui';
