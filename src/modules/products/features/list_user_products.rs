@@ -1,47 +1,39 @@
-use wx_api::axum::{
-    Json,
-    extract::{Path, State},
-};
+use std::sync::Arc;
+
+use uuid::Uuid;
 
 use super::super::{
     application::UseCases,
-    domain::{model::Product, repository::ProductRepository},
+    domain::{
+        model::Product,
+        repository::{ProductFilters, ProductRepository},
+    },
 };
 use super::list_products::ListProductsRequest;
 use crate::modules::users::api::AppUser;
-use wx_api::{
-    auth::CurrentUser,
-    http::{ApiError, ApiErrorResponse, ValidatedQuery},
-    input::IdRequest,
-    pagination::CursorPage,
-};
+use wx_api::{application::ApplicationError, pagination::CursorPage};
+use wx_resource::Owner;
 
-#[utoipa::path(
-    get,
-    path = "/users/{id}/products",
-    params(IdRequest, ListProductsRequest),
-    responses(
-        (status = 200, description = "Page of products of the authenticated user given in the path", body = CursorPage<Product>),
-        (status = 400, description = "Invalid ID, parameters, or cursor", body = ApiErrorResponse),
-        (status = 401, description = "Authentication required", body = ApiErrorResponse),
-        (status = 403, description = "Identity without a local user", body = ApiErrorResponse),
-        (status = 404, description = "The user in the path is not the authenticated user", body = ApiErrorResponse),
-        (status = 422, description = "Invalid parameters", body = ApiErrorResponse),
-        (status = 500, description = "Internal error", body = ApiErrorResponse),
-        (status = 503, description = "Authentication unavailable", body = ApiErrorResponse)
-    ),
-    security(("bearerAuth" = [])),
-    tag = "Products"
-)]
-pub async fn handler<R: ProductRepository>(
-    State(use_cases): State<UseCases<R>>,
-    CurrentUser(user): CurrentUser<AppUser>,
-    Path(parent): Path<IdRequest>,
-    query: ValidatedQuery<ListProductsRequest>,
-) -> Result<Json<CursorPage<Product>>, ApiError> {
-    Ok(Json(
-        use_cases
-            .list_user_products(user.id, parent.id, query.0.into_input())
-            .await?,
-    ))
+/// Lists the products of the user in the path, who must be the authenticated user.
+///
+/// The nested form of `GET /products`, with the same filters, order and cursor. Only through
+/// REST: `list_products` is the tool.
+#[wx_resource::operation(http(
+    get = "/users/{id}/products",
+    tag = "Products",
+    response = "Page of products of the authenticated user given in the path",
+    not_found = "The user in the path is not the authenticated user"
+))]
+pub async fn list_user_products<R: ProductRepository>(
+    use_cases: UseCases<R>,
+    user: Arc<AppUser>,
+    id: Uuid,
+    query: ListProductsRequest,
+) -> Result<CursorPage<Product>, ApplicationError> {
+    let filters = ProductFilters {
+        name: query.filters.name,
+    };
+    use_cases
+        .list_user_products(Owner::of(&*user), id, query.page, filters)
+        .await
 }

@@ -1,7 +1,8 @@
 # Checks for the example application. `just` without arguments lists the recipes.
 #
 # Requires wx-api cloned at ../wx-api, cargo-hack and cargo-deny (`cargo install --locked
-# cargo-hack cargo-deny`), and Docker for `test-postgres`. The library's checks are in its own justfile.
+# cargo-hack cargo-deny`), Docker for `test-postgres` and `contract-compat`, and jq. The
+# library's checks are in its own justfile.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
@@ -66,3 +67,25 @@ test-postgres port="55418":
     [ "$ready" -ge 2 ] || { echo "PostgreSQL did not start within 60 s"; exit 1; }
     TEST_DATABASE_URL="postgres://postgres:postgres@localhost:{{port}}/postgres" \
         cargo test --workspace --all-features -- --ignored
+
+# Breaking changes pass only with a major version bump in Cargo.toml (minor in 0.x), which the
+# contract carries as `info.version`; see docs/api.md, «Compatibility».
+# `--flatten-allof` compares each error body (`ApiErrorResponse` plus its `code` enum) as a whole.
+# Breaking changes in contract/openapi.json since `base` (a git ref), with oasdiff in Docker.
+contract-compat base="master":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    git rev-parse --verify --quiet "{{base}}^{commit}" > /dev/null \
+        || { echo "{{base}} is not a commit of this repository" >&2; exit 1; }
+    specs=$(mktemp -d)
+    trap 'rm -rf "$specs"' EXIT
+    if ! git show "{{base}}:contract/openapi.json" > "$specs/base.json" 2> /dev/null; then
+        echo "{{base}} has no contract/openapi.json: nothing to compare."
+        exit 0
+    fi
+    cp contract/openapi.json "$specs/current.json"
+    echo "API $(jq -r .info.version "$specs/base.json") at {{base}} -> $(jq -r .info.version "$specs/current.json") here"
+    docker run --rm -v "$specs:/specs:ro" \
+        tufin/oasdiff:v1.39.0@sha256:004bef22058ace818b61f0eb2f05efb89fc6a3882f68bf4db0b6a86f40723fe0 \
+        breaking /specs/base.json /specs/current.json --flatten-allof --fail-on MISSING-VERSION-BUMP \
+        || { echo "Breaking changes need a new major version in Cargo.toml (minor in 0.x); then regenerate the contract." >&2; exit 1; }

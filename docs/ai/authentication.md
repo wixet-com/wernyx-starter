@@ -8,11 +8,11 @@ This note describes only this backend's resolver and routes.
 
 ## Composition and routes
 
-`main` declares `.auth()` in `Components`. `bootstrap::build_app` constructs `PostgresUserRepository`, supplies it to `resources.auth_service(...)`, and passes the resulting `AuthService<AppUser>` to the user and product routers, which store it in their state (`UsersState`, `ProductsState`) using `impl FromRef`. The resolver is in `src/modules/users/infrastructure/postgres_repository.rs`; it implements `wx_api::auth::UserResolver` using the local `AppUser` model from `users/domain/model.rs`.
+`main` declares `.auth()` in `Components`. `bootstrap::build_app` constructs `PostgresUserRepository`, supplies it to `resources.auth_service(...)`, and passes the resulting `AuthService<AppUser>` to the user and product routers, which store it in their state (`UsersState`, `ProductsState`, which derive `wx_api::FromRef`). The resolver is in `src/modules/users/infrastructure/postgres_repository.rs`; it implements `wx_api::auth::UserResolver` using the local `AppUser` model from `users/domain/model.rs`.
 
 - `GET /me`: protected; returns the loaded local user.
 - `DELETE /me` (`account` module): protected; deletes the authenticated account and all its products in two steps that can be retried after partial failure. The UUID comes from the loaded user. Returns `404` if concurrent deletion already removed it.
-- `GET /products`, `POST /products`, `DELETE /products/{id}`: protected and restricted to the authenticated owner.
+- `GET /products`, `POST /products`, `GET`/`PATCH`/`DELETE /products/{id}`: protected and restricted to the authenticated owner.
 - `GET /users/{id}/products`: protected alias of the own-products listing. The use case requires the parent to match the authenticated user or returns a result translated to `404`. It reuses the listing use case and cursor context.
 - Existing `/users` CRUD endpoints remain public demonstrations, not a production account management policy.
 
@@ -20,12 +20,12 @@ Handlers convert identity/DTOs into use case inputs; they do not pass `CurrentUs
 
 ## MCP
 
-`main` declares `.mcp()` after `.auth()`, and `build_app` passes the same `PostgresUserRepository` resolver to `resources.mcp(...)`, with tools from `users::mcp::tools`. The server is mounted with `Application::with_mcp`. `wx_api` handles all authorization (OAuth challenge, `MCP_RESOURCE_URL` audience, `mcp:read` scope, `Host`/`Origin`, local user); see [`wx_api::guides::mcp`](../../../wx-api/docs/mcp.md).
+`main` declares `.mcp()` after `.auth()`, and `build_app` passes the same `PostgresUserRepository` resolver to `resources.mcp(...)`, with the tools of `users::mcp::tools` and `products::mcp::tools` merged. The server is mounted with `Application::with_mcp`. `wx_api` handles all authorization (OAuth challenge, `MCP_RESOURCE_URL` audience, `mcp:read` scope and `mcp:write` for write tools, `Host`/`Origin`, local user); see [`wx_api::guides::mcp`](../../../wx-api/docs/mcp.md).
 
-- `whoami` tool (`users/features/whoami.rs`): calls `UseCases::me` with the token's user, like `GET /me`. No arguments.
-- Planned phase 2: `search_products` and `get_product`, owner-restricted using the same SQL as the API.
-- Better Auth must also act as an OAuth server (`oauthProvider`, `jwt` with `issuer` matching `AUTH_ISSUER`, `cimd`, `MCP_RESOURCE_URL` in `resources`, scope `mcp:read`, and `name`/`email` in the access token for provisioning). The recipe is in the core guide. The [local MCP recipe](../local-mcp.md) uses open dynamic registration instead of CIMD, for development only.
-- Tests in `users/features/mod.rs` use `wx_api::mcp::testing::McpTestClient` with a mock repository.
+- `whoami` tool: the same `#[wx_resource::operation]` as `GET /me` (`users/features/me.rs`), with `mcp(name = "whoami")`. No arguments.
+- `list_products` and `get_product` (read), `create_product` (additive write), `update_product` (idempotent write, input `{"id": …, "changes": {…}}`), and `delete_product` (destructive, idempotent write): the operations of `GET /products`, `GET /products/{id}`, `POST /products`, `PATCH /products/{id}`, and `DELETE /products/{id}`, restricted to the token's user by the same use cases and SQL.
+- Better Auth must also act as an OAuth server (`oauthProvider`, `jwt` with `issuer` matching `AUTH_ISSUER`, `cimd`, `MCP_RESOURCE_URL` in `resources`, scopes `mcp:read` and `mcp:write`, and `name`/`email` in the access token for provisioning). The recipe is in the core guide. The [local MCP recipe](../local-mcp.md) uses open dynamic registration instead of CIMD, for development only.
+- Tests in `users/features/mod.rs` and `products/tests.rs` use `wx_api::mcp::testing::McpTestClient` with a mock repository.
 
 ## Resolver, provisioning, and lifecycle
 

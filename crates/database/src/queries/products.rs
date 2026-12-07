@@ -7,6 +7,18 @@ pub struct CreateProductParams<T1: crate::StringSql, T2: crate::StringSql> {
     pub description: T2,
 }
 #[derive(Clone, Copy, Debug)]
+pub struct GetProductParams {
+    pub id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+}
+#[derive(Debug)]
+pub struct UpdateProductParams<T1: crate::StringSql, T2: crate::StringSql> {
+    pub name: Option<T1>,
+    pub description: Option<T2>,
+    pub id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+}
+#[derive(Clone, Copy, Debug)]
 pub struct DeleteProductByIdParams {
     pub id: uuid::Uuid,
     pub user_id: uuid::Uuid,
@@ -66,6 +78,66 @@ impl<'a> From<CreateProductBorrowed<'a>> for CreateProduct {
             name,
             description,
         }: CreateProductBorrowed<'a>,
+    ) -> Self {
+        Self {
+            id,
+            user_id,
+            name: name.into(),
+            description: description.into(),
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct GetProduct {
+    pub id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+    pub name: String,
+    pub description: String,
+}
+pub struct GetProductBorrowed<'a> {
+    pub id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+    pub name: &'a str,
+    pub description: &'a str,
+}
+impl<'a> From<GetProductBorrowed<'a>> for GetProduct {
+    fn from(
+        GetProductBorrowed {
+            id,
+            user_id,
+            name,
+            description,
+        }: GetProductBorrowed<'a>,
+    ) -> Self {
+        Self {
+            id,
+            user_id,
+            name: name.into(),
+            description: description.into(),
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct UpdateProduct {
+    pub id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+    pub name: String,
+    pub description: String,
+}
+pub struct UpdateProductBorrowed<'a> {
+    pub id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+    pub name: &'a str,
+    pub description: &'a str,
+}
+impl<'a> From<UpdateProductBorrowed<'a>> for UpdateProduct {
+    fn from(
+        UpdateProductBorrowed {
+            id,
+            user_id,
+            name,
+            description,
+        }: UpdateProductBorrowed<'a>,
     ) -> Self {
         Self {
             id,
@@ -214,6 +286,140 @@ where
         mapper: fn(CreateProductBorrowed) -> R,
     ) -> CreateProductQuery<'c, 'a, 's, C, R, N> {
         CreateProductQuery {
+            client: self.client,
+            params: self.params,
+            query: self.query,
+            cached: self.cached,
+            extractor: self.extractor,
+            mapper,
+        }
+    }
+    pub async fn one(self) -> Result<T, tokio_postgres::Error> {
+        let row =
+            crate::client::async_::one(self.client, self.query, &self.params, self.cached).await?;
+        Ok((self.mapper)((self.extractor)(&row)?))
+    }
+    pub async fn all(self) -> Result<Vec<T>, tokio_postgres::Error> {
+        self.iter().await?.try_collect().await
+    }
+    pub async fn opt(self) -> Result<Option<T>, tokio_postgres::Error> {
+        let opt_row =
+            crate::client::async_::opt(self.client, self.query, &self.params, self.cached).await?;
+        Ok(opt_row
+            .map(|row| {
+                let extracted = (self.extractor)(&row)?;
+                Ok((self.mapper)(extracted))
+            })
+            .transpose()?)
+    }
+    pub async fn iter(
+        self,
+    ) -> Result<
+        impl futures::Stream<Item = Result<T, tokio_postgres::Error>> + 'c,
+        tokio_postgres::Error,
+    > {
+        let stream = crate::client::async_::raw(
+            self.client,
+            self.query,
+            crate::slice_iter(&self.params),
+            self.cached,
+        )
+        .await?;
+        let mapped = stream
+            .map(move |res| {
+                res.and_then(|row| {
+                    let extracted = (self.extractor)(&row)?;
+                    Ok((self.mapper)(extracted))
+                })
+            })
+            .into_stream();
+        Ok(mapped)
+    }
+}
+pub struct GetProductQuery<'c, 'a, 's, C: GenericClient, T, const N: usize> {
+    client: &'c C,
+    params: [&'a (dyn postgres_types::ToSql + Sync); N],
+    query: &'static str,
+    cached: Option<&'s tokio_postgres::Statement>,
+    extractor: fn(&tokio_postgres::Row) -> Result<GetProductBorrowed, tokio_postgres::Error>,
+    mapper: fn(GetProductBorrowed) -> T,
+}
+impl<'c, 'a, 's, C, T: 'c, const N: usize> GetProductQuery<'c, 'a, 's, C, T, N>
+where
+    C: GenericClient,
+{
+    pub fn map<R>(
+        self,
+        mapper: fn(GetProductBorrowed) -> R,
+    ) -> GetProductQuery<'c, 'a, 's, C, R, N> {
+        GetProductQuery {
+            client: self.client,
+            params: self.params,
+            query: self.query,
+            cached: self.cached,
+            extractor: self.extractor,
+            mapper,
+        }
+    }
+    pub async fn one(self) -> Result<T, tokio_postgres::Error> {
+        let row =
+            crate::client::async_::one(self.client, self.query, &self.params, self.cached).await?;
+        Ok((self.mapper)((self.extractor)(&row)?))
+    }
+    pub async fn all(self) -> Result<Vec<T>, tokio_postgres::Error> {
+        self.iter().await?.try_collect().await
+    }
+    pub async fn opt(self) -> Result<Option<T>, tokio_postgres::Error> {
+        let opt_row =
+            crate::client::async_::opt(self.client, self.query, &self.params, self.cached).await?;
+        Ok(opt_row
+            .map(|row| {
+                let extracted = (self.extractor)(&row)?;
+                Ok((self.mapper)(extracted))
+            })
+            .transpose()?)
+    }
+    pub async fn iter(
+        self,
+    ) -> Result<
+        impl futures::Stream<Item = Result<T, tokio_postgres::Error>> + 'c,
+        tokio_postgres::Error,
+    > {
+        let stream = crate::client::async_::raw(
+            self.client,
+            self.query,
+            crate::slice_iter(&self.params),
+            self.cached,
+        )
+        .await?;
+        let mapped = stream
+            .map(move |res| {
+                res.and_then(|row| {
+                    let extracted = (self.extractor)(&row)?;
+                    Ok((self.mapper)(extracted))
+                })
+            })
+            .into_stream();
+        Ok(mapped)
+    }
+}
+pub struct UpdateProductQuery<'c, 'a, 's, C: GenericClient, T, const N: usize> {
+    client: &'c C,
+    params: [&'a (dyn postgres_types::ToSql + Sync); N],
+    query: &'static str,
+    cached: Option<&'s tokio_postgres::Statement>,
+    extractor: fn(&tokio_postgres::Row) -> Result<UpdateProductBorrowed, tokio_postgres::Error>,
+    mapper: fn(UpdateProductBorrowed) -> T,
+}
+impl<'c, 'a, 's, C, T: 'c, const N: usize> UpdateProductQuery<'c, 'a, 's, C, T, N>
+where
+    C: GenericClient,
+{
+    pub fn map<R>(
+        self,
+        mapper: fn(UpdateProductBorrowed) -> R,
+    ) -> UpdateProductQuery<'c, 'a, 's, C, R, N> {
+        UpdateProductQuery {
             client: self.client,
             params: self.params,
             query: self.query,
@@ -656,6 +862,128 @@ impl<'c, 'a, 's, C: GenericClient, T1: crate::StringSql, T2: crate::StringSql>
         params: &'a CreateProductParams<T1, T2>,
     ) -> CreateProductQuery<'c, 'a, 's, C, CreateProduct, 3> {
         self.bind(client, &params.user_id, &params.name, &params.description)
+    }
+}
+pub struct GetProductStmt(&'static str, Option<tokio_postgres::Statement>);
+pub fn get_product() -> GetProductStmt {
+    GetProductStmt(
+        "SELECT id, user_id, name, description FROM products WHERE id = $1 AND user_id = $2",
+        None,
+    )
+}
+impl GetProductStmt {
+    pub async fn prepare<'a, C: GenericClient>(
+        mut self,
+        client: &'a C,
+    ) -> Result<Self, tokio_postgres::Error> {
+        self.1 = Some(client.prepare(self.0).await?);
+        Ok(self)
+    }
+    pub fn bind<'c, 'a, 's, C: GenericClient>(
+        &'s self,
+        client: &'c C,
+        id: &'a uuid::Uuid,
+        user_id: &'a uuid::Uuid,
+    ) -> GetProductQuery<'c, 'a, 's, C, GetProduct, 2> {
+        GetProductQuery {
+            client,
+            params: [id, user_id],
+            query: self.0,
+            cached: self.1.as_ref(),
+            extractor:
+                |row: &tokio_postgres::Row| -> Result<GetProductBorrowed, tokio_postgres::Error> {
+                    Ok(GetProductBorrowed {
+                        id: row.try_get(0)?,
+                        user_id: row.try_get(1)?,
+                        name: row.try_get(2)?,
+                        description: row.try_get(3)?,
+                    })
+                },
+            mapper: |it| GetProduct::from(it),
+        }
+    }
+}
+impl<'c, 'a, 's, C: GenericClient>
+    crate::client::async_::Params<
+        'c,
+        'a,
+        's,
+        GetProductParams,
+        GetProductQuery<'c, 'a, 's, C, GetProduct, 2>,
+        C,
+    > for GetProductStmt
+{
+    fn params(
+        &'s self,
+        client: &'c C,
+        params: &'a GetProductParams,
+    ) -> GetProductQuery<'c, 'a, 's, C, GetProduct, 2> {
+        self.bind(client, &params.id, &params.user_id)
+    }
+}
+pub struct UpdateProductStmt(&'static str, Option<tokio_postgres::Statement>);
+pub fn update_product() -> UpdateProductStmt {
+    UpdateProductStmt(
+        "UPDATE products SET name = COALESCE($1, name), description = COALESCE($2, description) WHERE id = $3 AND user_id = $4 RETURNING id, user_id, name, description",
+        None,
+    )
+}
+impl UpdateProductStmt {
+    pub async fn prepare<'a, C: GenericClient>(
+        mut self,
+        client: &'a C,
+    ) -> Result<Self, tokio_postgres::Error> {
+        self.1 = Some(client.prepare(self.0).await?);
+        Ok(self)
+    }
+    pub fn bind<'c, 'a, 's, C: GenericClient, T1: crate::StringSql, T2: crate::StringSql>(
+        &'s self,
+        client: &'c C,
+        name: &'a Option<T1>,
+        description: &'a Option<T2>,
+        id: &'a uuid::Uuid,
+        user_id: &'a uuid::Uuid,
+    ) -> UpdateProductQuery<'c, 'a, 's, C, UpdateProduct, 4> {
+        UpdateProductQuery {
+            client,
+            params: [name, description, id, user_id],
+            query: self.0,
+            cached: self.1.as_ref(),
+            extractor:
+                |row: &tokio_postgres::Row| -> Result<UpdateProductBorrowed, tokio_postgres::Error> {
+                    Ok(UpdateProductBorrowed {
+                        id: row.try_get(0)?,
+                        user_id: row.try_get(1)?,
+                        name: row.try_get(2)?,
+                        description: row.try_get(3)?,
+                    })
+                },
+            mapper: |it| UpdateProduct::from(it),
+        }
+    }
+}
+impl<'c, 'a, 's, C: GenericClient, T1: crate::StringSql, T2: crate::StringSql>
+    crate::client::async_::Params<
+        'c,
+        'a,
+        's,
+        UpdateProductParams<T1, T2>,
+        UpdateProductQuery<'c, 'a, 's, C, UpdateProduct, 4>,
+        C,
+    > for UpdateProductStmt
+{
+    fn params(
+        &'s self,
+        client: &'c C,
+        params: &'a UpdateProductParams<T1, T2>,
+    ) -> UpdateProductQuery<'c, 'a, 's, C, UpdateProduct, 4> {
+        self.bind(
+            client,
+            &params.name,
+            &params.description,
+            &params.id,
+            &params.user_id,
+        )
     }
 }
 pub struct DeleteProductByIdStmt(&'static str, Option<tokio_postgres::Statement>);

@@ -1,6 +1,7 @@
 [package]
 name = "wx-api-example"
-version = "0.1.0"
+version = "0.2.0"
+description = "Reference application for wx-api: users and their products over REST and MCP."
 edition = "2024"
 rust-version = "1.89"
 license = "MIT OR Apache-2.0"
@@ -22,7 +23,7 @@ otel = ["wx-api/otel"]
 [dependencies]
 validator = { version = "0.20.0", features = ["derive", "unic"] }
 serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "sync", "time"] }
 utoipa = { version = "6.0.0", features = ["uuid"] }
 uuid = { version = "1.29.3", features = ["serde"] }
@@ -36,12 +37,17 @@ anyhow = "1.0.105"
 tracing = "0.1.44"
 # wx-api is a separate repository, cloned next to this one (../wx-api).
 wx-api = { path = "../wx-api", default-features = false, features = ["mcp"] }
+# Operations defined once for REST and MCP (`#[wx_resource::operation]`); sibling repository
+# (../wx-resource), built only on wx-api's public API.
+wx-resource = { path = "../wx-resource" }
 # JSON schemas for MCP tool input and output (same version as `wx_api::schemars`).
 schemars = { version = "1.2.3", features = ["uuid1"] }
 
 [dev-dependencies]
 base64 = "0.23.1"
 wx-api = { path = "../wx-api", default-features = false, features = ["mcp", "test-util"] }
+# The owned-resource contract checks (`wx_resource::testing`).
+wx-resource = { path = "../wx-resource", features = ["test-util"] }
 tower = { version = "0.5.3", features = ["util"] }
 # Architecture test (tests/architecture.rs): parses the source code.
 proc-macro2 = "1.0.107"

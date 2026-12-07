@@ -3,7 +3,6 @@ pub mod delete_user;
 pub mod get_user;
 pub mod list_users;
 pub mod me;
-pub mod whoami;
 
 #[cfg(test)]
 mod tests {
@@ -27,7 +26,7 @@ mod tests {
 
     use crate::modules::users::{
         domain::{
-            model::{NewUser, User, UserRecord},
+            model::{NewUser, UserRecord},
             repository::{UserDeletion, UserListQuery, UserRepository},
         },
         router,
@@ -59,12 +58,13 @@ mod tests {
             Ok(UserDeletion::Deleted)
         }
 
-        async fn find_by_id(&self, id: Uuid) -> anyhow::Result<Option<User>> {
+        async fn find_by_id(&self, id: Uuid) -> anyhow::Result<Option<UserRecord>> {
             self.requested_ids.lock().unwrap().push(id);
             anyhow::ensure!(!self.fail, "Repository unavailable");
-            Ok((id == USER_ID).then(|| User {
+            Ok((id == USER_ID).then(|| UserRecord {
                 id: USER_ID,
-                name: "Ana García".into(),
+                first_name: "Ana".into(),
+                last_name: "García".into(),
             }))
         }
 
@@ -81,13 +81,17 @@ mod tests {
             }])
         }
 
-        async fn create(&self, user: &NewUser) -> anyhow::Result<()> {
+        async fn create(&self, user: &NewUser) -> anyhow::Result<UserRecord> {
             anyhow::ensure!(!self.fail, "Repository unavailable");
             self.created
                 .lock()
                 .unwrap()
                 .push((user.first_name.clone(), user.last_name.clone()));
-            Ok(())
+            Ok(UserRecord {
+                id: USER_ID,
+                first_name: user.first_name.clone(),
+                last_name: user.last_name.clone(),
+            })
         }
     }
 
@@ -101,7 +105,8 @@ mod tests {
             repository.clone(),
             wx_api::pagination::CursorSigner::from_key([7; 32]),
             wx_api::auth::testing::anonymous(),
-        );
+        )
+        .split_for_parts();
         let mut request = Request::builder().method(method).uri(uri);
         let body = match body {
             Some(value) => {
@@ -132,7 +137,8 @@ mod tests {
             repository.clone(),
             wx_api::pagination::CursorSigner::from_key([7; 32]),
             auth,
-        );
+        )
+        .split_for_parts();
         app.oneshot(
             Request::builder()
                 .method(method)
@@ -142,6 +148,23 @@ mod tests {
         )
         .await
         .unwrap()
+    }
+
+    /// Every route that requires a user answers `401` anonymous and `403` unlinked.
+    #[tokio::test]
+    async fn every_protected_route_requires_a_linked_user() {
+        let repository = FakeRepository::default();
+        let checked = wx_api::auth::testing::assert_user_required(|auth| {
+            router::router(
+                repository.clone(),
+                wx_api::pagination::CursorSigner::from_key([7; 32]),
+                auth,
+            )
+        })
+        .await;
+        // The `/users` CRUD is public, a demonstration (`docs/api.md`): only `/me` needs a user.
+        // A route that changes either way has to change this list.
+        assert_eq!(checked, ["GET /me"]);
     }
 
     #[tokio::test]
@@ -224,7 +247,7 @@ mod tests {
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(
             response_json(response).await,
-            json!({"id": USER_ID, "name": "Ana García"})
+            json!({"id": USER_ID, "first_name": "Ana", "last_name": "García"})
         );
         assert_eq!(*repository.requested_ids.lock().unwrap(), vec![USER_ID]);
     }
@@ -490,7 +513,8 @@ mod tests {
             repository.clone(),
             wx_api::pagination::CursorSigner::from_key([8; 32]),
             wx_api::auth::testing::anonymous(),
-        );
+        )
+        .split_for_parts();
         let response = other_app
             .oneshot(
                 Request::builder()
@@ -541,18 +565,23 @@ mod tests {
             *repository.created.lock().unwrap(),
             vec![("Ana".into(), "García".into())]
         );
+        assert_eq!(
+            response_json(response).await,
+            json!({"id": USER_ID, "first_name": "Ana", "last_name": "García"})
+        );
     }
 
     #[tokio::test]
     async fn invalid_names_are_rejected_before_persistence() {
         let repository = FakeRepository::default();
         let too_long = "á".repeat(101);
-        for (first_name, last_name, field) in [
-            ("", "García", "first_name"),
-            (" \t\n", "García", "first_name"),
-            ("Ana", "", "last_name"),
-            (too_long.as_str(), "García", "first_name"),
-            ("Ana", too_long.as_str(), "last_name"),
+        // A blank name is a required field left empty; a long one breaks its length.
+        for (first_name, last_name, field, code) in [
+            ("", "García", "first_name", "required"),
+            (" \t\n", "García", "first_name", "required"),
+            ("Ana", "", "last_name", "required"),
+            (too_long.as_str(), "García", "first_name", "length"),
+            ("Ana", too_long.as_str(), "last_name", "length"),
         ] {
             let response = send(
                 &repository,
@@ -564,7 +593,7 @@ mod tests {
             assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
             let body = response_json(response).await;
             assert_eq!(body["code"], "validation_error");
-            assert_eq!(body["errors"][field][0]["code"], "length");
+            assert_eq!(body["errors"][field][0]["code"], code);
         }
         assert!(repository.created.lock().unwrap().is_empty());
     }
@@ -612,7 +641,8 @@ mod tests {
             repository.clone(),
             wx_api::pagination::CursorSigner::from_key([7; 32]),
             wx_api::auth::testing::anonymous(),
-        );
+        )
+        .split_for_parts();
         let malformed = Request::builder()
             .method(Method::POST)
             .uri("/users")
@@ -660,12 +690,12 @@ mod tests {
     #[tokio::test]
     async fn use_cases_are_transport_independent_and_map_repository_and_not_found_errors() {
         use crate::modules::users::{
-            application::{ListUsersInput, UseCases},
+            application::UseCases,
             domain::repository::{UserFilters, UserSort},
         };
         use wx_api::{
             application::ApplicationError,
-            pagination::{CursorSigner, SortDirection},
+            pagination::{CursorSigner, PageRequest},
         };
 
         let repository = FakeRepository::default();
@@ -695,16 +725,13 @@ mod tests {
         ));
 
         let page = cases
-            .list_users(ListUsersInput {
-                limit: 20,
-                sort: UserSort::Id,
-                direction: SortDirection::Desc,
-                filters: UserFilters {
+            .list_users(
+                PageRequest::<UserSort>::first(),
+                UserFilters {
                     first_name: None,
                     last_name: None,
                 },
-                after: None,
-            })
+            )
             .await
             .unwrap();
         assert_eq!(page.items.len(), 1);
@@ -734,5 +761,101 @@ mod tests {
                 .id,
             USER_ID
         );
+    }
+
+    #[test]
+    fn openapi_preserves_endpoints_and_response_schemas() {
+        let openapi = router::router(
+            FakeRepository::default(),
+            wx_api::pagination::CursorSigner::from_key([7; 32]),
+            wx_api::auth::testing::anonymous(),
+        )
+        .into_openapi();
+        let document = serde_json::to_value(openapi).unwrap();
+        assert_eq!(
+            document["paths"]["/me"]["get"]["security"][0]["bearerAuth"],
+            serde_json::json!([])
+        );
+        for status in ["401", "403", "500", "503"] {
+            assert!(document["paths"]["/me"]["get"]["responses"][status].is_object());
+        }
+
+        for path in ["/users/{id}", "/users"] {
+            let operation = &document["paths"][path]["get"];
+            assert!(operation.is_object(), "Missing GET {path}");
+            assert!(operation["responses"]["200"].is_object());
+            assert!(operation["responses"]["500"].is_object());
+        }
+
+        let create = &document["paths"]["/users"]["post"];
+        let delete = &document["paths"]["/users/{id}"]["delete"];
+        for status in ["204", "404", "409", "500"] {
+            assert!(delete["responses"][status].is_object());
+        }
+        for method in ["get", "delete"] {
+            let operation = &document["paths"]["/users/{id}"][method];
+            assert!(operation["responses"]["400"].is_object());
+            let id_schema = &operation["parameters"][0]["schema"];
+            assert_eq!(id_schema["type"], "string");
+            assert_eq!(id_schema["format"], "uuid");
+        }
+        assert!(document["paths"]["/users/{id}"]["get"]["responses"]["404"].is_object());
+        assert!(create["responses"]["201"].is_object());
+        assert!(create["responses"]["422"].is_object());
+        let list = &document["paths"]["/users"]["get"];
+        for status in ["400", "422"] {
+            assert!(list["responses"][status].is_object());
+        }
+        let parameters = list["parameters"].as_array().unwrap();
+        for name in [
+            "limit",
+            "after",
+            "sort",
+            "direction",
+            "first_name",
+            "last_name",
+        ] {
+            assert!(parameters.iter().any(|parameter| parameter["name"] == name));
+        }
+        let response_ref =
+            list["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
+                .as_str()
+                .unwrap();
+        let page_schema =
+            &document["components"]["schemas"][response_ref.rsplit('/').next().unwrap()];
+        for field in ["items", "next_cursor", "has_more"] {
+            assert!(page_schema["properties"][field].is_object());
+        }
+        assert_eq!(
+            create["requestBody"]["content"]["application/json"]["schema"]["$ref"],
+            "#/components/schemas/UserCreateRequest"
+        );
+
+        // The detail and the creation return the model of the listing.
+        for (path, method, status) in [("/users/{id}", "get", "200"), ("/users", "post", "201")] {
+            assert_eq!(
+                document["paths"][path][method]["responses"][status]["content"]["application/json"]
+                    ["schema"]["$ref"],
+                "#/components/schemas/UserRecord"
+            );
+        }
+        for schema in [
+            "UserRecord",
+            "UserCreateRequest",
+            "ApiErrorResponse",
+            "ValidationIssue",
+        ] {
+            assert!(document["components"]["schemas"][schema].is_object());
+        }
+        assert_eq!(
+            document["components"]["schemas"]["UserRecord"]["properties"]["id"]["format"],
+            "uuid"
+        );
+        for field in ["first_name", "last_name"] {
+            let schema =
+                &document["components"]["schemas"]["UserCreateRequest"]["properties"][field];
+            assert_eq!(schema["minLength"], 1);
+            assert_eq!(schema["maxLength"], 100);
+        }
     }
 }

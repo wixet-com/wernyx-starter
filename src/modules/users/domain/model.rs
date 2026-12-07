@@ -3,12 +3,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-#[derive(Debug, Serialize, ToSchema)]
-pub struct User {
-    pub id: Uuid,
-    pub name: String,
-}
-
+/// A user, as `GET /users/{id}`, `POST /users` and the listing return it.
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct UserRecord {
     pub id: Uuid,

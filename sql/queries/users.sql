@@ -6,7 +6,8 @@
 
 --! insert_user
 INSERT INTO users (first_name, last_name)
-VALUES (:first_name, :last_name);
+VALUES (:first_name, :last_name)
+RETURNING id, first_name, last_name;
 
 --! list_users_by_id_asc
 WITH scanned AS NOT MATERIALIZED (

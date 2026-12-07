@@ -1,30 +1,25 @@
-use wx_api::axum::{
-    Json,
-    extract::{Path, State},
-};
+use wx_api::axum::{Json, extract::State};
 
 use super::super::{
     application::UseCases,
-    domain::{model::User, repository::UserRepository},
+    domain::{model::UserRecord, repository::UserRepository},
 };
-use wx_api::http::{ApiError, ApiErrorResponse};
+use wx_api::http::{ApiError, ApiErrorResponse, ValidatedPath};
 use wx_api::input::IdRequest;
 
+#[wx_api::endpoint]
 #[utoipa::path(
     get,
     path = "/users/{id}",
-    params(IdRequest),
     responses(
-        (status = 200, description = "User found", body = User),
-        (status = 400, description = "ID is not a valid UUID"),
-        (status = 404, description = "User not found", body = ApiErrorResponse),
-        (status = 500, description = "Persistence error", body = ApiErrorResponse)
+        (status = 200, description = "User found", body = UserRecord),
+        (status = 404, description = "User not found", body = ApiErrorResponse)
     ),
     tag = "Users"
 )]
 pub async fn handler<R: UserRepository>(
     State(use_cases): State<UseCases<R>>,
-    Path(request): Path<IdRequest>,
-) -> Result<Json<User>, ApiError> {
+    ValidatedPath(request): ValidatedPath<IdRequest>,
+) -> Result<Json<UserRecord>, ApiError> {
     Ok(Json(use_cases.get_user(request.id).await?))
 }

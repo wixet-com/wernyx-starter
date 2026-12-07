@@ -46,22 +46,21 @@ fn app(pool: &Pool, subject: Option<&str>) -> Router {
             user_repository.clone(),
         );
     let product_repository = products::infrastructure::PostgresProductRepository::new(pool.clone());
-    let (account_router, account_api) = account::router::router(
+    let account_router = account::router::router(
         users::api::service(user_repository.clone(), signer.clone()),
         products::api::service(product_repository.clone(), signer.clone()),
         auth.clone(),
     );
-    let (user_router, mut openapi) =
-        users::router::router(user_repository, signer.clone(), auth.clone());
-    let (product_router, product_api) = products::router::router(product_repository, signer, auth);
-    openapi.merge(product_api);
-    openapi.merge(account_api);
+    let (router, openapi) = users::router::router(user_repository, signer.clone(), auth.clone())
+        .merge(products::router::router(product_repository, signer, auth))
+        .merge(account_router)
+        .split_for_parts();
     // The merged document keeps the modules; `/me` combines GET (users) and DELETE (account).
     assert!(openapi.paths.paths.contains_key("/users"));
     assert!(openapi.paths.paths.contains_key("/products"));
     let me = &openapi.paths.paths["/me"];
     assert!(me.get.is_some() && me.delete.is_some());
-    user_router.merge(product_router).merge(account_router)
+    router
 }
 
 async fn send(
@@ -170,6 +169,12 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
             Method::POST,
             "/products".to_owned(),
             Some(json!({"name":"Product", "description":"Description"})),
+        ),
+        (Method::GET, format!("/products/{}", Uuid::nil()), None),
+        (
+            Method::PATCH,
+            format!("/products/{}", Uuid::nil()),
+            Some(json!({"name":"Product"})),
         ),
         (Method::DELETE, format!("/products/{}", Uuid::nil()), None),
     ] {
@@ -329,6 +334,55 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
         .await?
         .0 == StatusCode::BAD_REQUEST,
         "Cursor of another entity accepted"
+    );
+
+    // Reading and changing one product: the owner is part of the SQL condition.
+    let (status, body) = send(&alice, Method::GET, &format!("/products/{own}"), None).await?;
+    ensure!(
+        status == StatusCode::OK && body["name"] == "SharedName" && body["user_id"] == json!(ALICE),
+        "Reading an owned product failed: {status} {body}"
+    );
+    ensure!(
+        send(&alice, Method::GET, &format!("/products/{foreign}"), None)
+            .await?
+            .0
+            == StatusCode::NOT_FOUND,
+        "Reading another user's product is allowed"
+    );
+    let (status, body) = send(
+        &alice,
+        Method::PATCH,
+        &format!("/products/{own}"),
+        Some(json!({"description": " Changed "})),
+    )
+    .await?;
+    ensure!(
+        status == StatusCode::OK
+            && body["name"] == "SharedName"
+            && body["description"] == "Changed",
+        "A partial update must change only the fields sent: {status} {body}"
+    );
+    ensure!(
+        send(
+            &alice,
+            Method::PATCH,
+            &format!("/products/{foreign}"),
+            Some(json!({"name": "Taken"})),
+        )
+        .await?
+        .0 == StatusCode::NOT_FOUND,
+        "Changing another user's product is allowed"
+    );
+    let foreign_unchanged: bool = client
+        .query_one(
+            "SELECT name = 'SharedName' AND description = 'PRIVATE_B' FROM products WHERE id = $1",
+            &[&foreign],
+        )
+        .await?
+        .get(0);
+    ensure!(
+        foreign_unchanged,
+        "Another user's attempt changed the product"
     );
 
     ensure!(

@@ -1,23 +1,15 @@
 use uuid::Uuid;
 
+use super::super::api::UserInUse;
 use super::super::domain::repository::{UserDeletion, UserFilters, UserSort};
 use super::super::domain::{
-    model::{AppUser, NewUser, User, UserRecord},
+    model::{AppUser, NewUser, UserRecord},
     repository::{UserListQuery, UserRepository},
 };
 use wx_api::{
     application::ApplicationError,
-    pagination::{CursorPage, CursorSigner, SortDirection},
+    pagination::{CursorPage, CursorSigner, PageRequest},
 };
-
-#[derive(Debug, Clone)]
-pub struct ListUsersInput {
-    pub limit: u16,
-    pub sort: UserSort,
-    pub direction: SortDirection,
-    pub filters: UserFilters,
-    pub after: Option<String>,
-}
 
 /// Application entrypoints for user operations; handlers cannot access the repository.
 #[derive(Clone)]
@@ -31,7 +23,7 @@ impl<R: UserRepository> UseCases<R> {
         Self { repository, signer }
     }
 
-    pub async fn get_user(&self, id: Uuid) -> Result<User, ApplicationError> {
+    pub async fn get_user(&self, id: Uuid) -> Result<UserRecord, ApplicationError> {
         self.repository
             .find_by_id(id)
             .await?
@@ -40,23 +32,16 @@ impl<R: UserRepository> UseCases<R> {
 
     pub async fn list_users(
         &self,
-        input: ListUsersInput,
+        page: PageRequest<UserSort>,
+        filters: UserFilters,
     ) -> Result<CursorPage<UserRecord>, ApplicationError> {
-        let query = UserListQuery::new(
-            input.limit,
-            input.sort,
-            input.direction,
-            input.filters,
-            input.after.as_deref(),
-            &self.signer,
-        )?;
+        let query = UserListQuery::new(page, filters, &self.signer)?;
         let rows = self.repository.list(&query).await?;
         Ok(query.into_page(rows, &self.signer)?)
     }
 
-    pub async fn create_user(&self, user: NewUser) -> Result<(), ApplicationError> {
-        self.repository.create(&user).await?;
-        Ok(())
+    pub async fn create_user(&self, user: NewUser) -> Result<UserRecord, ApplicationError> {
+        Ok(self.repository.create(&user).await?)
     }
 
     /// Does not cascade to other modules' data: a user that still has data there conflicts
@@ -65,10 +50,7 @@ impl<R: UserRepository> UseCases<R> {
         match self.repository.delete(id).await? {
             UserDeletion::Deleted => Ok(()),
             UserDeletion::NotFound => Err(ApplicationError::NotFound),
-            UserDeletion::InUse => Err(ApplicationError::Conflict {
-                code: "user_in_use",
-                message: "The user has associated data and cannot be deleted",
-            }),
+            UserDeletion::InUse => Err(UserInUse.into()),
         }
     }
 

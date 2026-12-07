@@ -5,21 +5,14 @@ use crate::modules::{
     products::api::Products,
     users::api::{AppUser, Users},
 };
-use wx_api::{
-    auth::CurrentUser,
-    http::{ApiError, ApiErrorResponse},
-};
+use wx_api::{auth::CurrentUser, http::ApiError};
 
+#[wx_api::endpoint]
 #[utoipa::path(
     get,
     path = "/me/summary",
-    security(("bearerAuth" = [])),
     responses(
-        (status = 200, description = "Profile of the authenticated user and number of owned products", body = AccountSummary),
-        (status = 401, description = "No valid authenticated identity", body = ApiErrorResponse),
-        (status = 403, description = "The identity has no linked local user", body = ApiErrorResponse),
-        (status = 500, description = "Persistence error", body = ApiErrorResponse),
-        (status = 503, description = "Authentication provider unavailable", body = ApiErrorResponse)
+        (status = 200, description = "Profile of the authenticated user and number of owned products", body = AccountSummary)
     ),
     tag = "Account"
 )]

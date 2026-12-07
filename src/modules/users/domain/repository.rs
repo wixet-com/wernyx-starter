@@ -2,7 +2,7 @@ use std::future::Future;
 
 use uuid::Uuid;
 
-use super::model::{NewUser, User, UserRecord};
+use super::model::{NewUser, UserRecord};
 
 mod pagination;
 pub use pagination::{UserFilters, UserListQuery, UserPosition, UserSort};
@@ -17,11 +17,14 @@ pub enum UserDeletion {
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {
-    fn find_by_id(&self, id: Uuid) -> impl Future<Output = anyhow::Result<Option<User>>> + Send;
+    fn find_by_id(
+        &self,
+        id: Uuid,
+    ) -> impl Future<Output = anyhow::Result<Option<UserRecord>>> + Send;
     fn list(
         &self,
         query: &UserListQuery,
     ) -> impl Future<Output = anyhow::Result<Vec<UserRecord>>> + Send;
-    fn create(&self, user: &NewUser) -> impl Future<Output = anyhow::Result<()>> + Send;
+    fn create(&self, user: &NewUser) -> impl Future<Output = anyhow::Result<UserRecord>> + Send;
     fn delete(&self, id: Uuid) -> impl Future<Output = anyhow::Result<UserDeletion>> + Send;
 }

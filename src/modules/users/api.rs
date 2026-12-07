@@ -5,7 +5,10 @@
 use std::future::Future;
 
 use uuid::Uuid;
-use wx_api::{application::ApplicationError, pagination::CursorSigner};
+use wx_api::{
+    application::{ApplicationError, ConflictCode},
+    pagination::CursorSigner,
+};
 
 use super::{application::UseCases, domain::repository::UserRepository};
 
@@ -14,10 +17,19 @@ pub use super::domain::model::AppUser;
 
 /// Operations of `users` that other modules may use.
 pub trait Users: Clone + Send + Sync + 'static {
-    /// Deletes the user. `NotFound` if it does not exist; `Conflict { code: "user_in_use" }` if
-    /// another module still has data of the user, which the caller coordinating the account
-    /// deletion must delete first.
+    /// Deletes the user. `NotFound` if it does not exist; [`UserInUse`] if another module still
+    /// has data of the user, which the caller coordinating the account deletion must delete
+    /// first.
     fn delete_user(&self, id: Uuid) -> impl Future<Output = Result<(), ApplicationError>> + Send;
+}
+
+/// `409 user_in_use`: other modules still have data of the user. Handlers that may return it,
+/// here or in another module, document it with `Conflicts<UserInUse>`.
+pub struct UserInUse;
+
+impl ConflictCode for UserInUse {
+    const CODE: &'static str = "user_in_use";
+    const MESSAGE: &'static str = "The user has associated data and cannot be deleted";
 }
 
 impl<R: UserRepository> Users for UseCases<R> {

@@ -1,24 +1,28 @@
 use serde::Deserialize;
 use utoipa::ToSchema;
 use validator::Validate;
-use wx_api::axum::{extract::State, http::StatusCode};
+use wx_api::axum::{Json, extract::State, http::StatusCode};
 
 use super::super::{
     application::UseCases,
-    domain::{model::NewUser, repository::UserRepository},
+    domain::{
+        model::{NewUser, UserRecord},
+        repository::UserRepository,
+    },
 };
-use wx_api::http::{ApiError, ApiErrorResponse, ValidatedJson};
+use wx_api::http::{ApiError, ValidatedJson};
 use wx_api::input::trim;
 
+#[wx_api::dto]
 #[derive(Debug, Deserialize, ToSchema, Validate)]
 pub struct UserCreateRequest {
     /// Between 1 and 100 characters after trimming surrounding whitespace.
-    #[schema(min_length = 1, max_length = 100, example = "Ana")]
+    #[schema(example = "Ana")]
     #[serde(deserialize_with = "trim")]
     #[validate(length(min = 1, max = 100))]
     pub first_name: String,
     /// Between 1 and 100 characters after trimming surrounding whitespace.
-    #[schema(min_length = 1, max_length = 100, example = "García")]
+    #[schema(example = "García")]
     #[serde(deserialize_with = "trim")]
     #[validate(length(min = 1, max = 100))]
     pub last_name: String,
@@ -33,27 +37,19 @@ impl From<UserCreateRequest> for NewUser {
     }
 }
 
+#[wx_api::endpoint]
 #[utoipa::path(
     post,
     path = "/users",
-    request_body = UserCreateRequest,
     responses(
-        (status = 201, description = "User created"),
-        (status = 400, description = "Malformed JSON", body = ApiErrorResponse),
-        (status = 413, description = "Body too large", body = ApiErrorResponse),
-        (status = 415, description = "Content-Type: application/json is required", body = ApiErrorResponse),
-        (status = 422, description = "Missing fields, wrong types, or invalid names", body = ApiErrorResponse),
-        (status = 500, description = "Persistence error", body = ApiErrorResponse)
+        (status = 201, description = "User created", body = UserRecord)
     ),
     tag = "Users"
 )]
 pub async fn handler<R: UserRepository>(
     State(use_cases): State<UseCases<R>>,
     ValidatedJson(request): ValidatedJson<UserCreateRequest>,
-) -> Result<StatusCode, ApiError> {
-    let user = NewUser::from(request);
-
-    use_cases.create_user(user).await?;
-
-    Ok(StatusCode::CREATED)
+) -> Result<(StatusCode, Json<UserRecord>), ApiError> {
+    let user = use_cases.create_user(NewUser::from(request)).await?;
+    Ok((StatusCode::CREATED, Json(user)))
 }

@@ -12,12 +12,12 @@
 | `GET /me` | Protected; loads or provisions the local user |
 | `GET /me/summary` | Protected; user and product count (`user`, `product_count`) |
 | `DELETE /me` | Protected; deletes the user and their products (`204`) |
-| `GET /products`, `POST /products`, `DELETE /products/{id}` | Protected and restricted to the authenticated owner |
+| `GET /products`, `POST /products`, `GET /products/{id}`, `PATCH /products/{id}`, `DELETE /products/{id}` | Protected and restricted to the authenticated owner; `PATCH` changes only the fields sent |
 | `GET /users/{id}/products` | Protected; only if the parent is the authenticated user |
-| `POST /mcp` | OAuth-protected; `whoami` tool, audience `MCP_RESOURCE_URL`, scope `mcp:read` |
+| `POST /mcp` | OAuth-protected, audience `MCP_RESOURCE_URL`; `whoami`, `list_products` and `get_product` (scope `mcp:read`), `create_product`, `update_product` and `delete_product` (also `mcp:write`) |
 | `GET /.well-known/oauth-protected-resource[/mcp]` | Public; OAuth discovery for MCP |
 
-**Do not deploy the public user CRUD without deciding on its access policy.** The base imposes no roles or ACLs; each application implements its business permissions. Use the stable error `code` values for programmatic handling, not the `message` text.
+**Do not deploy the public user CRUD without deciding on its access policy.** The base imposes no roles or ACLs; each application implements its business permissions. Use the stable error `code` values for programmatic handling, not the `message` text: each error response of `contract/openapi.json` lists its codes as an enum (`ApiErrorResponse_user_in_use`, `ApiErrorResponse_account_not_linked`…), and a `422 validation_error` keys its `errors` by field path, both for broken rules and for values of the wrong type.
 
 ## Identity and the local user
 
@@ -77,7 +77,7 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \
 
 The nested listing requires the parent to be the authenticated user; another UUID returns `404`, and unauthenticated access returns `401`. It reuses the DTO, use case, and pagination of the own-products listing; both URLs can share cursors for the same user, filters, and order. There are no nested POST/DELETE routes.
 
-The code belongs to `src/modules/products/`, not users: `router.rs` registers `Router::nest`, `features/list_user_products.rs` calls the use case, and the use case checks the parent. See [Nested resources](ai/nested-resources.md).
+The code belongs to `src/modules/products/`, not users: `router.rs` registers the handler that `#[wx_resource::operation]` generates in `features/list_user_products.rs` (REST only, with the full path; `{id}` is its `id` argument), which calls the use case, and the use case checks the parent. See [Nested resources](ai/nested-resources.md).
 
 ## Delete the account
 
@@ -88,3 +88,12 @@ curl -X DELETE -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:3000/me
 The `account` process module uses `users::api` and `products::api`, with no tables of its own. It deletes products first, then the user, using idempotent steps rather than a cross-module transaction. If it fails partway through (`500`, or `409 user_in_use` if a product was created between steps), repeating the request completes deletion.
 
 A later request with a valid identity and profile can create another empty account: deletion is not revocation.
+
+## Compatibility
+
+`contract/openapi.json` is what frontends generate their clients from, and its `info.version` is the `version` of `Cargo.toml` (`wx_api::service_info!()`). `just contract-compat [base]` compares it with the contract at a git ref (`master` by default; in CI, the target of the pull request or the previous head of `master`) using [oasdiff](https://github.com/oasdiff/oasdiff) in Docker:
+
+- Additive changes pass: a new route, an optional request field, a new response field.
+- Breaking changes fail: a removed route or response field, a new required request field, a stricter limit, a removed enum value, a field that stops accepting `null`, a new error `code` in a response (a client may switch over them). They pass only with a new major version in `Cargo.toml`, or minor while it is `0.x` (`0.1.0` → `0.2.0`), and the contract regenerated with it. The output lists them, to tell the frontends what to change.
+
+A ref without `contract/openapi.json` has nothing to compare and passes.

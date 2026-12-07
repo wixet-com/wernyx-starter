@@ -313,6 +313,8 @@ const LAYER_RULES: &[LayerRule] = &[
             "wx_api::database",
             "wx_api::application",
             "wx_api::mcp",
+            "wx_resource::operation",
+            "wx_resource::crud::Crud",
         ],
         internal: &["application", "infrastructure", "features", "router", "mcp"],
         idents: &[
@@ -338,6 +340,7 @@ const LAYER_RULES: &[LayerRule] = &[
             "wx_api::http",
             "wx_api::database",
             "wx_api::mcp",
+            "wx_resource::operation",
         ],
         internal: &["infrastructure", "features", "router", "mcp"],
         idents: &[
@@ -361,6 +364,8 @@ const LAYER_RULES: &[LayerRule] = &[
             "wx_api::http",
             "wx_api::application",
             "wx_api::mcp",
+            "wx_resource::operation",
+            "wx_resource::crud::Crud",
         ],
         internal: &["application", "features", "router", "mcp"],
         idents: &[
@@ -655,6 +660,365 @@ fn layers_only_depend_on_what_they_may() {
         }
     }
     violations.assert_none("dependencies between layers");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Routes
+// ---------------------------------------------------------------------------------------------
+
+const ROUTES_GUIDE: &str = "wx_api::guides::components (../wx-api/docs/components.md), «Routes and OpenAPI, declared once»";
+
+/// In `router.rs`, the method and path of each handler come only from its `#[utoipa::path]`:
+/// registering a route or listing OpenAPI paths by hand lets the router and `/openapi.json`
+/// disagree.
+#[test]
+fn routes_are_declared_once_in_their_openapi_attribute() {
+    let mut violations = Violations::default();
+    for module in module_dirs() {
+        let file = module.join("router.rs");
+        if !file.exists() {
+            continue;
+        }
+        let mut finder = ManualRoutes::default();
+        finder.visit_file(&parse(&file));
+        for what in finder.found {
+            violations.push(
+                &rel(&file),
+                what,
+                "register handlers with wx_api::routes! on an OpenApiRouter; the path lives only in #[utoipa::path]",
+                ROUTES_GUIDE,
+            );
+        }
+    }
+    violations.assert_none("routes");
+}
+
+/// Extractors whose rejection would skip the common error envelope (`ApiErrorResponse`) that
+/// the OpenAPI document promises for every error.
+const RAW_EXTRACTORS: &[(&str, &str)] = &[
+    ("Path", "ValidatedPath"),
+    ("Query", "ValidatedQuery"),
+    ("Json", "ValidatedJson"),
+];
+
+#[test]
+fn handlers_extract_input_with_the_common_error_envelope() {
+    let mut violations = Violations::default();
+    for module in module_dirs() {
+        for file in production_files(&module.join("features")) {
+            let refs = References::of(&parse(&file));
+            for (raw, validated) in RAW_EXTRACTORS {
+                let imported = refs.paths.iter().any(|path| {
+                    path.len() >= 2
+                        && path[path.len() - 2] == "extract"
+                        && path.last().is_some_and(|last| last == raw)
+                });
+                if imported {
+                    violations.push(
+                        &rel(&file),
+                        format!("extracts input with axum's `{raw}`"),
+                        &format!("use wx_api::http::{validated}: its errors use ApiErrorResponse, as the OpenAPI document states"),
+                        ROUTES_GUIDE,
+                    );
+                }
+            }
+        }
+    }
+    violations.assert_none("input extractors");
+}
+
+const DTO_GUIDE: &str =
+    "wx_api::guides::components (../wx-api/docs/components.md), «Input declared once»";
+
+#[test]
+fn validated_inputs_document_their_rules_with_dto() {
+    let mut violations = Violations::default();
+    for module in module_dirs() {
+        for file in production_files(&module) {
+            let mut finder = UndeclaredDtos::default();
+            finder.visit_file(&parse(&file));
+            for name in finder.found {
+                violations.push(
+                    &rel(&file),
+                    format!("`{name}` derives `Validate` and a utoipa schema without `#[wx_api::dto]`"),
+                    "put #[wx_api::dto] above its #[derive(...)]: the OpenAPI constraints and defaults then come from #[validate] and #[serde(default)], and writing them by hand does not compile",
+                    DTO_GUIDE,
+                );
+            }
+        }
+    }
+    violations.assert_none("validated input DTOs");
+}
+
+/// Parameters that `wx_api::pagination::PageRequest` declares for every listing.
+const PAGE_PARAMETERS: &[&str] = &["limit", "after", "sort", "direction"];
+
+#[test]
+fn listing_dtos_take_page_parameters_from_list_query() {
+    let mut violations = Violations::default();
+    for module in module_dirs() {
+        for file in production_files(&module) {
+            let mut finder = UndeclaredDtos::default();
+            finder.visit_file(&parse(&file));
+            for (name, field) in finder.page_fields {
+                violations.push(
+                    &rel(&file),
+                    format!("`{name}` declares the page parameter `{field}`"),
+                    "declare only the filters and use `type ListXRequest = ListQuery<XSort, ListXFilters>`; pass `query.page` to `PageQuery::new`",
+                    PAGINATION_GUIDE,
+                );
+            }
+        }
+    }
+    violations.assert_none("listing DTOs");
+}
+
+const ENDPOINT_GUIDE: &str = "wx_api::guides::components (../wx-api/docs/components.md), «Operation derived from the signature»";
+
+#[test]
+fn handler_security_is_derived_from_the_signature() {
+    let mut violations = Violations::default();
+    for file in production_files(&root().join("src")) {
+        let mut finder = UndeclaredSecurity::default();
+        finder.visit_file(&parse(&file));
+        for (problem, rule) in finder.found {
+            violations.push(&rel(&file), problem, rule, ENDPOINT_GUIDE);
+        }
+    }
+    violations.assert_none("handler security");
+}
+
+#[test]
+fn undeclared_security_is_detected() {
+    let found = |code: &str| {
+        let mut finder = UndeclaredSecurity::default();
+        finder.visit_file(&syn::parse_file(code).unwrap());
+        finder
+            .found
+            .into_iter()
+            .map(|(problem, _)| problem)
+            .collect::<Vec<_>>()
+    };
+    let code = r#"
+        #[utoipa::path(get, path = "/a")]
+        async fn missing() {}
+        #[utoipa::path(get, path = "/b")]
+        #[wx_api::endpoint]
+        async fn below() {}
+        #[wx_api::endpoint]
+        #[utoipa::path(get, path = "/c")]
+        async fn declared(CurrentUser(user): CurrentUser<User>) {}
+        type Me = wx_api::auth::CurrentUser<User>;
+        type Maybe = Option<OptionalUser<User>>;
+        #[cfg(test)]
+        mod tests {
+            #[utoipa::path(get, path = "/d")]
+            async fn fixture() {}
+        }
+    "#;
+    assert_eq!(
+        found(code),
+        [
+            "`missing` has `#[utoipa::path]` without `#[wx_api::endpoint]` right above it",
+            "`below` has `#[utoipa::path]` without `#[wx_api::endpoint]` right above it",
+            "type alias `Me` hides `CurrentUser`",
+            "type alias `Maybe` hides `OptionalUser`",
+        ]
+    );
+}
+
+/// Handlers outside `#[cfg(test)]` whose `#[utoipa::path]` is not preceded by
+/// `#[wx_api::endpoint]`, and type aliases that hide the user extractors from it.
+#[derive(Default)]
+struct UndeclaredSecurity {
+    found: Vec<(String, &'static str)>,
+}
+
+impl<'ast> Visit<'ast> for UndeclaredSecurity {
+    fn visit_item(&mut self, item: &'ast Item) {
+        if !is_cfg_test(item_attrs(item)) {
+            visit::visit_item(self, item);
+        }
+    }
+
+    fn visit_item_fn(&mut self, function: &'ast syn::ItemFn) {
+        let last = |attribute: &Attribute| {
+            attribute
+                .path()
+                .segments
+                .last()
+                .map(|segment| segment.ident.to_string())
+        };
+        let path = function.attrs.iter().position(|attribute| {
+            let segments: Vec<String> = attribute
+                .path()
+                .segments
+                .iter()
+                .map(|segment| segment.ident.to_string())
+                .collect();
+            segments == ["utoipa", "path"]
+        });
+        if let Some(path) = path {
+            let declared =
+                path > 0 && last(&function.attrs[path - 1]).as_deref() == Some("endpoint");
+            if !declared {
+                self.found.push((
+                    format!(
+                        "`{}` has `#[utoipa::path]` without `#[wx_api::endpoint]` right above it",
+                        function.sig.ident
+                    ),
+                    "put #[wx_api::endpoint] right above #[utoipa::path]: it documents the security that CurrentUser/OptionalUser apply, and writing security(...) by hand does not compile",
+                ));
+            }
+        }
+        visit::visit_item_fn(self, function);
+    }
+
+    fn visit_item_type(&mut self, alias: &'ast syn::ItemType) {
+        let mut idents = Vec::new();
+        collect_idents(alias.ty.to_token_stream(), &mut idents);
+        for extractor in ["CurrentUser", "OptionalUser"] {
+            if idents.iter().any(|ident| ident == extractor) {
+                self.found.push((
+                    format!("type alias `{}` hides `{extractor}`", alias.ident),
+                    "write CurrentUser<User>/OptionalUser<User> in the handler signature: #[wx_api::endpoint] recognises them by name to document the security",
+                ));
+            }
+        }
+    }
+}
+
+#[test]
+fn undeclared_dtos_are_detected() {
+    let found = |code: &str| {
+        let mut finder = UndeclaredDtos::default();
+        finder.visit_file(&syn::parse_file(code).unwrap());
+        finder.found
+    };
+    let code = r#"
+        #[derive(Deserialize, ToSchema, Validate)]
+        struct Body { #[validate(length(max = 3))] #[schema(max_length = 3)] name: String }
+        #[derive(Deserialize, utoipa::IntoParams, validator::Validate)]
+        struct Query { limit: u16 }
+        #[wx_api::dto]
+        #[derive(Deserialize, ToSchema, Validate)]
+        struct Declared { name: String }
+        #[derive(Serialize, ToSchema)]
+        struct Response { name: String }
+        #[cfg(test)]
+        mod tests {
+            #[derive(Deserialize, ToSchema, Validate)]
+            struct Fixture { name: String }
+        }
+    "#;
+    assert_eq!(found(code), ["Body", "Query"]);
+
+    let mut finder = UndeclaredDtos::default();
+    finder.visit_file(&syn::parse_file(code).unwrap());
+    assert_eq!(
+        finder.page_fields,
+        [("Query".to_owned(), "limit".to_owned())]
+    );
+}
+
+/// Structs outside `#[cfg(test)]` that derive `Validate` and `ToSchema`/`IntoParams` without
+/// `#[wx_api::dto]`, and `IntoParams` structs that declare a page parameter.
+#[derive(Default)]
+struct UndeclaredDtos {
+    found: Vec<String>,
+    page_fields: Vec<(String, String)>,
+}
+
+impl<'ast> Visit<'ast> for UndeclaredDtos {
+    fn visit_item(&mut self, item: &'ast Item) {
+        if !is_cfg_test(item_attrs(item)) {
+            visit::visit_item(self, item);
+        }
+    }
+
+    fn visit_item_struct(&mut self, item: &'ast syn::ItemStruct) {
+        let mut derives = Vec::new();
+        for attribute in item.attrs.iter().filter(|a| a.path().is_ident("derive")) {
+            let _ = attribute.parse_nested_meta(|meta| {
+                if let Some(last) = meta.path.segments.last() {
+                    derives.push(last.ident.to_string());
+                }
+                Ok(())
+            });
+        }
+        let derives = |name: &str| derives.iter().any(|derive| derive == name);
+        let declared = item.attrs.iter().any(|attribute| {
+            attribute
+                .path()
+                .segments
+                .last()
+                .is_some_and(|last| last.ident == "dto")
+        });
+        if derives("Validate") && (derives("ToSchema") || derives("IntoParams")) && !declared {
+            self.found.push(item.ident.to_string());
+        }
+        if derives("IntoParams") {
+            for field in &item.fields {
+                if let Some(ident) = &field.ident
+                    && PAGE_PARAMETERS.iter().any(|name| ident == name)
+                {
+                    self.page_fields
+                        .push((item.ident.to_string(), ident.to_string()));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn manual_routes_are_detected() {
+    let count = |code: &str| {
+        let mut finder = ManualRoutes::default();
+        finder.visit_file(&syn::parse_file(code).unwrap());
+        finder.found.len()
+    };
+    let manual = r#"
+        #[derive(OpenApi)]
+        #[openapi(paths(features::me::handler))]
+        struct Api;
+        fn router() -> Router {
+            Router::new().route("/me", get(me)).nest("/a", Router::new())
+        }
+    "#;
+    assert_eq!(count(manual), 4);
+    let declared_once = r#"
+        fn router() -> OpenApiRouter {
+            OpenApiRouter::new().routes(wx_api::routes!(features::me::handler::<R>)).with_state(s)
+        }
+    "#;
+    assert_eq!(count(declared_once), 0);
+}
+
+#[derive(Default)]
+struct ManualRoutes {
+    found: Vec<String>,
+}
+
+impl<'ast> Visit<'ast> for ManualRoutes {
+    fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
+        if ["route", "nest"].iter().any(|name| call.method == name) {
+            self.found.push(format!(
+                "registers a path by hand with `.{}(...)`",
+                call.method
+            ));
+        }
+        visit::visit_expr_method_call(self, call);
+    }
+
+    fn visit_attribute(&mut self, attribute: &'ast Attribute) {
+        if attribute.path().is_ident("openapi")
+            || attribute.to_token_stream().to_string().contains("OpenApi")
+        {
+            self.found
+                .push("declares an OpenAPI document by hand (`#[derive(OpenApi)]`)".to_owned());
+        }
+        visit::visit_attribute(self, attribute);
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

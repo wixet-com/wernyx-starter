@@ -11,9 +11,9 @@ Both modules default to limit 20 (1–100), order `id desc`, an ID tie-breaker i
 | Users | `id`, `first_name`, `last_name` | `first_name` and `last_name` (3–100 characters), AND between fields |
 | Products | `id`, `name` | `name` and an internal owner from the authenticated user |
 
-Specifications live in `src/modules/<resource>/domain/repository/pagination.rs`. Text filters are case-insensitive literal substrings with outer whitespace trimmed and empty values treated as absent: `%` and `_` are not wildcards. Keyset comparison, ordering, and indexes use the same PostgreSQL collation.
+Specifications live in `src/modules/<resource>/domain/repository/pagination.rs`, declared with `wx_api::keyset!` (the sortable fields and their types; the sort, position, and `PaginationSpec` are generated). Text filters are case-insensitive literal substrings with outer whitespace trimmed and empty values treated as absent: `%` and `_` are not wildcards. Keyset comparison, ordering, and indexes use the same PostgreSQL collation.
 
-Provisioned users may have empty last names; last-name sort positions must allow this. UUIDv7 does not replace `created_at` or guarantee global transaction ordering. Pagination is not a snapshot: changes to sort fields between requests may move rows.
+Provisioned users may have empty last names; sorting and continuation treat them like any other value (the generated `position_matches` only checks the position variant, not its value). UUIDv7 does not replace `created_at` or guarantee global transaction ordering. Pagination is not a snapshot: changes to sort fields between requests may move rows.
 
 The product owner is included in the signed context and every SQL query, without being an HTTP parameter. The `/users/{id}/products` alias authorizes the parent in the use case and shares the effective context of `/products`: cursors are interchangeable for the same account, filters, and order. Do not create a separate cursor format for the alias.
 

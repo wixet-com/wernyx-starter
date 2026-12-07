@@ -1,32 +1,28 @@
+use std::sync::Arc;
+
+use schemars::JsonSchema;
 use serde::Deserialize;
 use utoipa::ToSchema;
 use validator::Validate;
-use wx_api::axum::{Json, extract::State, http::StatusCode};
 
-use super::super::{
-    application::UseCases,
-    domain::{
-        model::{NewProduct, Product},
-        repository::ProductRepository,
-    },
+use super::super::domain::{
+    model::{NewProduct, Product},
+    repository::ProductRepository,
 };
 use crate::modules::users::api::AppUser;
-use wx_api::{
-    auth::CurrentUser,
-    http::{ApiError, ApiErrorResponse, ValidatedJson},
-    input::trim,
-};
+use wx_api::{application::ApplicationError, input::trim};
+use wx_resource::{Owner, crud::Crud};
 
-#[derive(Debug, Deserialize, ToSchema, Validate)]
+#[wx_api::dto]
+#[derive(Debug, Deserialize, ToSchema, JsonSchema, Validate)]
 #[serde(deny_unknown_fields)]
 pub struct ProductCreateRequest {
     #[serde(deserialize_with = "trim")]
     #[validate(length(min = 1, max = 100), non_control_character)]
-    #[schema(min_length = 1, max_length = 100, example = "Keyboard")]
+    #[schema(example = "Keyboard")]
     pub name: String,
     #[serde(deserialize_with = "trim")]
     #[validate(length(min = 1, max = 2000), non_control_character)]
-    #[schema(min_length = 1, max_length = 2000)]
     pub description: String,
 }
 
@@ -39,31 +35,16 @@ impl From<ProductCreateRequest> for NewProduct {
     }
 }
 
-#[utoipa::path(
-    post,
-    path = "/products",
-    request_body = ProductCreateRequest,
-    responses(
-        (status = 201, description = "Product created", body = Product),
-        (status = 400, description = "Malformed JSON", body = ApiErrorResponse),
-        (status = 401, description = "Authentication required", body = ApiErrorResponse),
-        (status = 403, description = "Identity without a local user", body = ApiErrorResponse),
-        (status = 413, description = "Body too large", body = ApiErrorResponse),
-        (status = 415, description = "JSON required", body = ApiErrorResponse),
-        (status = 422, description = "Invalid input", body = ApiErrorResponse),
-        (status = 500, description = "Internal error", body = ApiErrorResponse),
-        (status = 503, description = "Authentication unavailable", body = ApiErrorResponse)
-    ),
-    security(("bearerAuth" = [])),
-    tag = "Products"
+/// Creates a product owned by the authenticated user and returns it with its id.
+#[wx_resource::operation(
+    http(post = "/products", tag = "Products", response = "Product created"),
+    mcp(additive)
 )]
-pub async fn handler<R: ProductRepository>(
-    State(use_cases): State<UseCases<R>>,
-    CurrentUser(user): CurrentUser<AppUser>,
-    ValidatedJson(request): ValidatedJson<ProductCreateRequest>,
-) -> Result<(StatusCode, Json<Product>), ApiError> {
-    let product = use_cases
-        .create_product(user.id, NewProduct::from(request))
-        .await?;
-    Ok((StatusCode::CREATED, Json(product)))
+pub async fn create_product<R: ProductRepository>(
+    crud: Crud<R>,
+    user: Arc<AppUser>,
+    request: ProductCreateRequest,
+) -> Result<Product, ApplicationError> {
+    crud.create(Owner::of(&*user), NewProduct::from(request))
+        .await
 }

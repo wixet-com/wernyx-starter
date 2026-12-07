@@ -23,6 +23,7 @@ mod tests {
         products::api::Products,
         users::api::{AppUser, Users},
     };
+    use wx_resource::Owner;
 
     const USER_ID: Uuid = Uuid::from_u128(1);
     const OTHER_ID: Uuid = Uuid::from_u128(2);
@@ -65,26 +66,28 @@ mod tests {
     }
 
     impl Products for FakeModules {
-        async fn count_owned(&self, owner_id: Uuid) -> Result<i64, ApplicationError> {
+        async fn count_owned(&self, owner: Owner) -> Result<i64, ApplicationError> {
             let mut state = self.state();
             state.calls.push("count_owned");
             if state.fail_products {
                 return Err(internal());
             }
-            Ok(state.products.iter().filter(|o| **o == owner_id).count() as i64)
+            Ok(state.products.iter().filter(|o| **o == owner.id()).count() as i64)
         }
 
-        async fn delete_all_owned(&self, owner_id: Uuid) -> Result<u64, ApplicationError> {
+        async fn delete_all_owned(&self, owner: Owner) -> Result<u64, ApplicationError> {
             let mut state = self.state();
             state.calls.push("delete_all_owned");
             if state.fail_products {
                 return Err(internal());
             }
             let before = state.products.len();
-            state.products.retain(|owner| *owner != owner_id);
+            state
+                .products
+                .retain(|product_owner| *product_owner != owner.id());
             let deleted = (before - state.products.len()) as u64;
             if std::mem::take(&mut state.product_created_concurrently) {
-                state.products.push(owner_id);
+                state.products.push(owner.id());
             }
             Ok(deleted)
         }
@@ -101,10 +104,7 @@ mod tests {
                 return Err(ApplicationError::NotFound);
             }
             if state.products.contains(&id) {
-                return Err(ApplicationError::Conflict {
-                    code: "user_in_use",
-                    message: "The user has associated data and cannot be deleted",
-                });
+                return Err(crate::modules::users::api::UserInUse.into());
             }
             state.users.retain(|user| *user != id);
             Ok(())
@@ -122,7 +122,7 @@ mod tests {
         } else {
             testing::anonymous()
         };
-        let (app, _) = router::router(fake.clone(), fake.clone(), auth);
+        let (app, _) = router::router(fake.clone(), fake.clone(), auth).split_for_parts();
         app.oneshot(
             Request::builder()
                 .method(method)
@@ -136,6 +136,18 @@ mod tests {
 
     async fn json(response: Response) -> Value {
         serde_json::from_slice(&to_bytes(response.into_body(), 4096).await.unwrap()).unwrap()
+    }
+
+    /// Every route requires a linked user, before reaching the modules.
+    #[tokio::test]
+    async fn every_route_requires_a_linked_user() {
+        let fake = FakeModules::new();
+        let mut checked =
+            testing::assert_user_required(|auth| router::router(fake.clone(), fake.clone(), auth))
+                .await;
+        checked.sort();
+        assert_eq!(checked, ["DELETE /me", "GET /me/summary"]);
+        assert!(fake.state().calls.is_empty());
     }
 
     #[tokio::test]
@@ -218,7 +230,8 @@ mod tests {
 
     #[test]
     fn openapi_declares_both_operations_as_protected() {
-        let (_, api) = router::router(FakeModules::new(), FakeModules::new(), testing::anonymous());
+        let api = router::router(FakeModules::new(), FakeModules::new(), testing::anonymous())
+            .into_openapi();
         let document = serde_json::to_value(api).unwrap();
         let summary = &document["paths"]["/me/summary"]["get"];
         let delete_me = &document["paths"]["/me"]["delete"];

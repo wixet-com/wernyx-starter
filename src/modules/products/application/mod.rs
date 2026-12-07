@@ -1,3 +1,3 @@
 mod use_cases;
 
-pub use use_cases::{ListProductsInput, UseCases};
+pub use use_cases::UseCases;

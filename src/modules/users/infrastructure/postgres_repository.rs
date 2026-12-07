@@ -3,7 +3,7 @@ use deadpool_postgres::Pool;
 use tracing::Instrument as _;
 use uuid::Uuid;
 
-use super::super::domain::model::{AppUser, NewUser, User, UserRecord};
+use super::super::domain::model::{AppUser, NewUser, UserRecord};
 use super::super::domain::repository::{
     UserDeletion, UserListQuery, UserPosition, UserRepository, UserSort,
 };
@@ -123,17 +123,18 @@ impl UserRepository for PostgresUserRepository {
     }
 
     #[tracing::instrument(name = "users.find_by_id", skip_all, fields(db.system.name = "postgresql"))]
-    async fn find_by_id(&self, id: Uuid) -> anyhow::Result<Option<User>> {
+    async fn find_by_id(&self, id: Uuid) -> anyhow::Result<Option<UserRecord>> {
         let client = self.pool.get().await?;
-        let user = get_user_by_id().bind(&client, &id).opt().await?;
-        Ok(user.map(|user| User {
-            id: user.id,
-            name: if user.last_name.is_empty() {
-                user.first_name
-            } else {
-                format!("{} {}", user.first_name, user.last_name)
-            },
-        }))
+        let user = get_user_by_id()
+            .bind(&client, &id)
+            .map(|row| UserRecord {
+                id: row.id,
+                first_name: row.first_name.into(),
+                last_name: row.last_name.into(),
+            })
+            .opt()
+            .await?;
+        Ok(user)
     }
 
     #[tracing::instrument(name = "users.list", skip_all, fields(db.system.name = "postgresql"))]
@@ -181,12 +182,18 @@ impl UserRepository for PostgresUserRepository {
     }
 
     #[tracing::instrument(name = "users.create", skip_all, fields(db.system.name = "postgresql"))]
-    async fn create(&self, user: &NewUser) -> anyhow::Result<()> {
+    async fn create(&self, user: &NewUser) -> anyhow::Result<UserRecord> {
         let client = self.pool.get().await?;
-        insert_user()
+        let user = insert_user()
             .bind(&client, &user.first_name, &user.last_name)
+            .map(|row| UserRecord {
+                id: row.id,
+                first_name: row.first_name.into(),
+                last_name: row.last_name.into(),
+            })
+            .one()
             .await?;
-        Ok(())
+        Ok(user)
     }
 }
 

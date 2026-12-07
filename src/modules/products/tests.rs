@@ -1,4 +1,7 @@
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicU64, Ordering},
+};
 
 use serde_json::{Value, json};
 use tower::ServiceExt;
@@ -10,8 +13,8 @@ use wx_api::axum::{
 
 use super::{
     domain::{
-        model::{NewProduct, Product},
-        repository::{ProductListQuery, ProductRepository},
+        model::{NewProduct, Product, ProductChanges},
+        repository::{ProductFilters, ProductListQuery, ProductPagination, ProductRepository},
     },
     router,
 };
@@ -19,11 +22,19 @@ use crate::modules::users::api::AppUser;
 use wx_api::{
     auth::{AuthIdentity, AuthService, AuthenticationProvider, UserResolver},
     http::ApiError,
-    pagination::{CursorSigner, SortDirection},
+    pagination::{CursorSigner, PageRequest, SortDirection},
+};
+use wx_resource::{
+    Owner,
+    crud::{Create, Crud, Delete, Get, List, Resource, Update},
+    testing::OwnedResource,
 };
 
 const USER_A: Uuid = Uuid::from_u128(11);
 const USER_B: Uuid = Uuid::from_u128(22);
+
+/// Ids of created products, never reused (they start above the users' ids).
+static NEXT_ID: AtomicU64 = AtomicU64::new(100);
 
 #[derive(Clone)]
 struct FakeRepository(Arc<Mutex<Vec<Product>>>, Arc<Mutex<usize>>);
@@ -34,17 +45,42 @@ impl Default for FakeRepository {
     }
 }
 
-impl ProductRepository for FakeRepository {
-    async fn create(&self, user_id: Uuid, product: &NewProduct) -> anyhow::Result<Product> {
+fn user(id: Uuid) -> AppUser {
+    AppUser {
+        id,
+        email: format!("{id}@example.test"),
+        first_name: String::new(),
+        last_name: String::new(),
+    }
+}
+
+/// The owner of the test user `id`: an `Owner` only comes from an authenticated user.
+fn owner(id: Uuid) -> Owner {
+    Owner::of(&user(id))
+}
+
+impl Resource for FakeRepository {
+    type Item = Product;
+}
+
+impl Create for FakeRepository {
+    type New = NewProduct;
+
+    async fn create(&self, owner: Owner, product: &NewProduct) -> anyhow::Result<Product> {
         let item = Product {
-            id: Uuid::from_u128(self.0.lock().unwrap().len() as u128 + 100),
-            user_id,
+            id: Uuid::from_u128(u128::from(NEXT_ID.fetch_add(1, Ordering::Relaxed))),
+            user_id: owner.id(),
             name: product.name.clone(),
             description: product.description.clone(),
         };
         self.0.lock().unwrap().push(item.clone());
         Ok(item)
     }
+}
+
+impl List for FakeRepository {
+    type Pagination = ProductPagination;
+    type Filters = ProductFilters;
 
     async fn list(&self, query: &ProductListQuery) -> anyhow::Result<Vec<Product>> {
         *self.1.lock().unwrap() += 1;
@@ -53,10 +89,11 @@ impl ProductRepository for FakeRepository {
             .lock()
             .unwrap()
             .iter()
-            .filter(|item| item.user_id == query.filters.user_id)
+            .filter(|item| item.user_id == query.filters.owner().id())
             .filter(|item| {
                 query
                     .filters
+                    .filters()
                     .name
                     .as_ref()
                     .is_none_or(|name| item.name.to_lowercase().contains(&name.to_lowercase()))
@@ -104,28 +141,71 @@ impl ProductRepository for FakeRepository {
         rows.truncate(query.fetch_limit() as usize);
         Ok(rows)
     }
+}
 
-    async fn delete(&self, user_id: Uuid, id: Uuid) -> anyhow::Result<bool> {
+impl Get for FakeRepository {
+    async fn get(&self, owner: Owner, id: Uuid) -> anyhow::Result<Option<Product>> {
+        let rows = self.0.lock().unwrap();
+        Ok(rows
+            .iter()
+            .find(|item| item.id == id && item.user_id == owner.id())
+            .cloned())
+    }
+}
+
+impl Update for FakeRepository {
+    type Changes = ProductChanges;
+
+    async fn update(
+        &self,
+        owner: Owner,
+        id: Uuid,
+        changes: &ProductChanges,
+    ) -> anyhow::Result<Option<Product>> {
+        let mut rows = self.0.lock().unwrap();
+        let Some(item) = rows
+            .iter_mut()
+            .find(|item| item.id == id && item.user_id == owner.id())
+        else {
+            return Ok(None);
+        };
+        if let Some(name) = &changes.name {
+            item.name.clone_from(name);
+        }
+        if let Some(description) = &changes.description {
+            item.description.clone_from(description);
+        }
+        Ok(Some(item.clone()))
+    }
+}
+
+impl Delete for FakeRepository {
+    async fn delete(&self, owner: Owner, id: Uuid) -> anyhow::Result<bool> {
         let mut rows = self.0.lock().unwrap();
         let Some(index) = rows
             .iter()
-            .position(|item| item.id == id && item.user_id == user_id)
+            .position(|item| item.id == id && item.user_id == owner.id())
         else {
             return Ok(false);
         };
         rows.remove(index);
         Ok(true)
     }
+}
 
-    async fn count_by_owner(&self, user_id: Uuid) -> anyhow::Result<i64> {
+impl ProductRepository for FakeRepository {
+    async fn count_by_owner(&self, owner: Owner) -> anyhow::Result<i64> {
         let rows = self.0.lock().unwrap();
-        Ok(rows.iter().filter(|item| item.user_id == user_id).count() as i64)
+        Ok(rows
+            .iter()
+            .filter(|item| item.user_id == owner.id())
+            .count() as i64)
     }
 
-    async fn delete_by_owner(&self, user_id: Uuid) -> anyhow::Result<u64> {
+    async fn delete_by_owner(&self, owner: Owner) -> anyhow::Result<u64> {
         let mut rows = self.0.lock().unwrap();
         let before = rows.len();
-        rows.retain(|item| item.user_id != user_id);
+        rows.retain(|item| item.user_id != owner.id());
         Ok((before - rows.len()) as u64)
     }
 }
@@ -171,7 +251,8 @@ fn app() -> (wx_api::axum::Router, FakeRepository) {
         repository.clone(),
         CursorSigner::from_key([7; 32]),
         AuthService::new(TestProvider, TestResolver),
-    );
+    )
+    .split_for_parts();
     (router, repository)
 }
 
@@ -209,27 +290,38 @@ async fn send(
     (status, body)
 }
 
+/// Everything an owned resource must guarantee, over every operation and tool of the module:
+/// `401`/`403` without a user, the other user gets `404` and does not see the product, `id` and
+/// owner fields are rejected, the cursor is bound to the owner, and write tools need
+/// `mcp:write`.
 #[tokio::test]
-async fn product_routes_require_authentication_and_bind_create_to_current_user() {
+async fn products_meet_the_owned_resource_contract() {
+    let repository = FakeRepository::default();
+    let signer = CursorSigner::from_key([7; 32]);
+    let (for_tools, signer_for_tools) = (repository.clone(), signer.clone());
+    let checked = OwnedResource::new("/products", user(USER_A), user(USER_B), move |auth| {
+        router::router(repository.clone(), signer.clone(), auth)
+    })
+    .tools(move || super::mcp::tools(for_tools.clone(), signer_for_tools.clone()))
+    .create(json!({ "name": "Keyboard", "description": "Mechanical" }))
+    .update(json!({ "name": "Keyboard TKL" }))
+    .check()
+    .await;
+    // No operation or tool was left out: six routes need a user, five tools.
+    let rest = checked
+        .iter()
+        .filter(|c| c.ends_with("403 unlinked"))
+        .count();
+    let tools = checked
+        .iter()
+        .filter(|c| c.contains(": needs mcp:write") || c.contains(": works with mcp:read"))
+        .count();
+    assert_eq!((rest, tools), (6, 5), "{checked:#?}");
+}
+
+#[tokio::test]
+async fn create_binds_the_owner_and_normalizes_fields() {
     let (app, repository) = app();
-    for (method, uri, body) in [
-        ("GET", "/products", None),
-        (
-            "POST",
-            "/products",
-            Some(json!({"name":"n","description":"d"})),
-        ),
-        (
-            "DELETE",
-            "/products/00000000-0000-0000-0000-000000000064",
-            None,
-        ),
-    ] {
-        assert_eq!(
-            send(app.clone(), method, uri, None, body).await.0,
-            StatusCode::UNAUTHORIZED
-        );
-    }
     let (status, created) = send(
         app.clone(),
         "POST",
@@ -246,14 +338,12 @@ async fn product_routes_require_authentication_and_bind_create_to_current_user()
 }
 
 #[tokio::test]
-async fn create_rejects_invalid_fields_and_forged_owner_or_id() {
+async fn create_rejects_invalid_fields() {
     let (app, repository) = app();
     for body in [
         json!({"name":"  ","description":"d"}),
         json!({"name":"n\nx","description":"d"}),
-        json!({"name":"n","description":"d","user_id":USER_B}),
-        json!({"name":"n","description":"d","owner_id":USER_B}),
-        json!({"name":"n","description":"d","id":USER_B}),
+        json!({"name":"n","description":"x".repeat(2001)}),
     ] {
         assert_eq!(
             send(app.clone(), "POST", "/products", Some("a"), Some(body))
@@ -266,7 +356,7 @@ async fn create_rejects_invalid_fields_and_forged_owner_or_id() {
 }
 
 #[tokio::test]
-async fn listing_is_owner_scoped_and_cursor_is_bound_to_authenticated_owner() {
+async fn listing_filters_sorts_and_continues_by_name() {
     let (app, _) = app();
     for (subject, name) in [("a", "Alpha"), ("a", "Alpine"), ("b", "Albatross")] {
         assert_eq!(
@@ -305,62 +395,65 @@ async fn listing_is_owner_scoped_and_cursor_is_bound_to_authenticated_owner() {
     .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(second["items"][0]["name"], "Alpine");
-    assert_eq!(
-        send(
-            app.clone(),
-            "GET",
-            &format!("/products?limit=1&sort=name&direction=asc&name=al&after={cursor}"),
-            Some("b"),
-            None
-        )
-        .await
-        .0,
-        StatusCode::BAD_REQUEST
-    );
+    assert_eq!(second["has_more"], false);
     assert_eq!(
         send(app.clone(), "GET", "/products?limit=0", Some("a"), None)
             .await
             .0,
         StatusCode::UNPROCESSABLE_ENTITY
     );
-    assert_eq!(
-        send(
-            app,
-            "GET",
-            "/products?owner_id=00000000-0000-0000-0000-000000000001",
-            Some("a"),
-            None
-        )
-        .await
-        .0,
-        StatusCode::BAD_REQUEST
-    );
 }
 
 #[tokio::test]
-async fn delete_only_deletes_products_owned_by_current_user() {
+async fn update_changes_only_the_fields_sent() {
     let (app, _) = app();
     let (_, created) = send(
         app.clone(),
         "POST",
         "/products",
         Some("a"),
-        Some(json!({"name":"n","description":"d"})),
+        Some(json!({"name":"Keyboard","description":"Mechanical"})),
     )
     .await;
     let uri = format!("/products/{}", created["id"].as_str().unwrap());
+
+    let (status, found) = send(app.clone(), "GET", &uri, Some("a"), None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(found, created);
+    let (status, body) = send(app.clone(), "GET", "/products/x", Some("a"), None).await;
     assert_eq!(
-        send(app.clone(), "DELETE", &uri, Some("b"), None).await.0,
-        StatusCode::NOT_FOUND
+        (status, body["code"].clone()),
+        (StatusCode::BAD_REQUEST, json!("invalid_path"))
     );
-    assert_eq!(
-        send(app.clone(), "DELETE", &uri, Some("a"), None).await.0,
-        StatusCode::NO_CONTENT
-    );
-    assert_eq!(
-        send(app, "DELETE", &uri, Some("a"), None).await.0,
-        StatusCode::NOT_FOUND
-    );
+
+    // Only the fields sent change, normalized as in creation.
+    let (status, updated) = send(
+        app.clone(),
+        "PATCH",
+        &uri,
+        Some("a"),
+        Some(json!({"name":" Keyboard TKL "})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(updated["name"], "Keyboard TKL");
+    assert_eq!(updated["description"], "Mechanical");
+    // A blank value or `null` is rejected, not taken as "no change".
+    for body in [
+        json!({"name":" "}),
+        json!({"description":"x".repeat(2001)}),
+        json!({"description":null}),
+    ] {
+        assert_eq!(
+            send(app.clone(), "PATCH", &uri, Some("a"), Some(body))
+                .await
+                .0,
+            StatusCode::UNPROCESSABLE_ENTITY
+        );
+    }
+    let (_, found) = send(app, "GET", &uri, Some("a"), None).await;
+    assert_eq!(found["user_id"], USER_A.to_string());
+    assert_eq!(found["name"], "Keyboard TKL");
 }
 
 #[tokio::test]
@@ -463,18 +556,16 @@ async fn nested_listing_requires_the_authenticated_parent_and_valid_uuid() {
 
 #[tokio::test]
 async fn use_cases_are_transport_independent_and_nested_authorization_precedes_repository_access() {
-    use super::{
-        application::{ListProductsInput, UseCases},
-        domain::repository::ProductSort,
-    };
+    use super::{application::UseCases, domain::repository::ProductSort};
     use wx_api::application::ApplicationError;
 
     let repository = FakeRepository::default();
     let signer = CursorSigner::from_key([4; 32]);
-    let cases = UseCases::new(repository.clone(), signer);
-    let product = cases
-        .create_product(
-            USER_A,
+    let crud = Crud::new(repository.clone(), signer);
+    let cases = UseCases::new(crud.clone());
+    let product = crud
+        .create(
+            owner(USER_A),
             NewProduct {
                 name: "Alpha".into(),
                 description: "d".into(),
@@ -483,65 +574,60 @@ async fn use_cases_are_transport_independent_and_nested_authorization_precedes_r
         .await
         .unwrap();
     assert_eq!(product.user_id, USER_A);
-    let input = ListProductsInput {
-        limit: 1,
-        sort: ProductSort::Name,
-        direction: SortDirection::Asc,
-        name: Some("alp".into()),
-        after: None,
+    let mut input = PageRequest::first();
+    input.limit = 1;
+    input.sort = ProductSort::Name;
+    input.direction = SortDirection::Asc;
+    let filters = ProductFilters {
+        name: Some("alp".to_owned()),
     };
-    let page = cases.list_products(USER_A, input.clone()).await.unwrap();
+    let page = crud
+        .list(owner(USER_A), input.clone(), filters.clone())
+        .await
+        .unwrap();
     assert_eq!(page.items.len(), 1);
     let before = *repository.1.lock().unwrap();
     assert!(matches!(
         cases
-            .list_user_products(USER_A, USER_B, input.clone())
+            .list_user_products(owner(USER_A), USER_B, input.clone(), filters.clone())
             .await,
         Err(ApplicationError::NotFound)
     ));
     assert_eq!(*repository.1.lock().unwrap(), before);
     assert_eq!(
         cases
-            .list_user_products(USER_A, USER_A, input)
+            .list_user_products(owner(USER_A), USER_A, input.clone(), filters.clone())
             .await
             .unwrap()
             .items
             .len(),
         1
     );
+    let mut tampered = input;
+    tampered.after = Some("invalid".into());
     assert!(matches!(
-        cases
-            .list_products(
-                USER_A,
-                ListProductsInput {
-                    limit: 1,
-                    sort: ProductSort::Name,
-                    direction: SortDirection::Asc,
-                    name: Some("alp".into()),
-                    after: Some("invalid".into()),
-                },
-            )
-            .await,
+        crud.list(owner(USER_A), tampered, filters).await,
         Err(ApplicationError::InvalidCursor)
     ));
     assert!(matches!(
-        cases.delete_product(USER_B, product.id).await,
+        crud.delete(owner(USER_B), product.id).await,
         Err(ApplicationError::NotFound)
     ));
-    cases.delete_product(USER_A, product.id).await.unwrap();
+    crud.delete(owner(USER_A), product.id).await.unwrap();
     assert!(matches!(
-        cases.delete_product(USER_A, product.id).await,
+        crud.delete(owner(USER_A), product.id).await,
         Err(ApplicationError::NotFound)
     ));
 }
 
 #[test]
 fn openapi_declares_bearer_auth_and_expected_contracts() {
-    let (_, openapi) = router::router(
+    let openapi = router::router(
         FakeRepository::default(),
         CursorSigner::from_key([7; 32]),
         wx_api::auth::testing::anonymous(),
-    );
+    )
+    .into_openapi();
     let document = serde_json::to_value(openapi).unwrap();
     for path in ["/products", "/products/{id}", "/users/{id}/products"] {
         let operations = document["paths"][path].as_object().unwrap();
@@ -575,4 +661,92 @@ fn openapi_declares_bearer_auth_and_expected_contracts() {
             .iter()
             .all(|parameter| parameter["name"] != "user_id")
     );
+}
+
+fn mcp_client(user: Uuid, repository: FakeRepository) -> wx_api::mcp::testing::McpTestClient {
+    wx_api::mcp::testing::McpTestClient::authenticated(
+        AppUser {
+            id: user,
+            email: "a@example.test".into(),
+            first_name: String::new(),
+            last_name: String::new(),
+        },
+        super::mcp::tools(repository, CursorSigner::from_key([7; 32])),
+    )
+}
+
+#[tokio::test]
+async fn mcp_tools_are_annotated_by_what_they_change() {
+    let tools = mcp_client(USER_A, FakeRepository::default())
+        .list_tools()
+        .await;
+    let annotations = |name: &str| {
+        tools
+            .iter()
+            .find(|tool| tool["name"] == name)
+            .unwrap_or_else(|| panic!("missing tool {name}"))["annotations"]
+            .clone()
+    };
+    assert_eq!(tools.len(), 5);
+    assert_eq!(annotations("list_products")["readOnlyHint"], true);
+    assert_eq!(annotations("get_product")["readOnlyHint"], true);
+    let update = annotations("update_product");
+    assert_eq!(
+        (
+            update["destructiveHint"].clone(),
+            update["idempotentHint"].clone()
+        ),
+        (json!(true), json!(true))
+    );
+    let create = annotations("create_product");
+    assert_eq!(
+        (
+            create["readOnlyHint"].clone(),
+            create["destructiveHint"].clone()
+        ),
+        (json!(false), json!(false))
+    );
+    let delete = annotations("delete_product");
+    assert_eq!(
+        (
+            delete["destructiveHint"].clone(),
+            delete["idempotentHint"].clone()
+        ),
+        (json!(true), json!(true))
+    );
+}
+
+#[tokio::test]
+async fn mcp_tools_reject_invalid_input() {
+    let repository = FakeRepository::default();
+    let client = mcp_client(USER_A, repository.clone());
+
+    let id = Uuid::from_u128(100);
+    for arguments in [
+        // The changes go under `changes`, and the id is required.
+        json!({ "id": id, "name": "n" }),
+        json!({ "changes": { "name": "n" } }),
+    ] {
+        let output = client.call_tool("update_product", arguments).await;
+        assert_eq!(output.content["code"], "invalid_arguments");
+    }
+
+    let output = client
+        .call_tool("create_product", json!({ "name": " ", "description": "d" }))
+        .await;
+    assert!(output.is_error);
+    assert_eq!(output.content["code"], "validation_error");
+    let output = client
+        .call_tool(
+            "update_product",
+            json!({ "id": id, "changes": { "name": " " } }),
+        )
+        .await;
+    assert_eq!(output.content["code"], "validation_error");
+    assert!(
+        output.content["errors"]["changes.name"].is_array(),
+        "{}",
+        output.content
+    );
+    assert!(repository.0.lock().unwrap().is_empty());
 }

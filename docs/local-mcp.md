@@ -4,7 +4,7 @@
 
 This guide extends the quick start's local Better Auth service to authorize MCP clients. You need the API, Better Auth, and the test account already set up. No changes to the Rust application or additional compilation features are needed.
 
-The REST JWT from `/api/auth/token` **does not work with MCP**. The account is the same, but the client obtains an OAuth access token with audience `http://localhost:3000/mcp` and scope `mcp:read`.
+The REST JWT from `/api/auth/token` **does not work with MCP**. The account is the same, but the client obtains an OAuth access token with audience `http://localhost:3000/mcp` and scopes `mcp:read` (and `mcp:write` for the tools that change data).
 
 ## 1. Check the API configuration
 
@@ -50,9 +50,9 @@ export const auth = betterAuth({
     oauthProvider({
       loginPage: "/login",
       consentPage: "/consent",
-      scopes: ["openid", "profile", "email", "mcp:read"],
+      scopes: ["openid", "profile", "email", "mcp:read", "mcp:write"],
       grantTypes: ["authorization_code", "refresh_token"],
-      resources: [{ identifier: resource, allowedScopes: ["mcp:read"] }],
+      resources: [{ identifier: resource, allowedScopes: ["mcp:read", "mcp:write"] }],
       clientRegistrationDefaultResources: [resource],
       clientRegistrationDefaultApplicationType: "infer",
       // Loopback service only: allow MCP Inspector to register.
@@ -158,11 +158,11 @@ With Better Auth and the API running:
 ```sh
 curl --fail-with-body http://localhost:3001/.well-known/oauth-authorization-server
 curl --fail-with-body http://localhost:3000/.well-known/oauth-protected-resource/mcp
-# Without a token, expect 401 and WWW-Authenticate with the resource and mcp:read.
+# Without a token, expect 401 and WWW-Authenticate with the resource and mcp:read mcp:write.
 curl -i -X POST http://localhost:3000/mcp -H 'Content-Type: application/json' -d '{}'
 ```
 
-The first metadata response should advertise issuer `http://localhost:3001`, authorization/token/registration endpoints, and PKCE `S256`. The second should advertise resource `http://localhost:3000/mcp`, the same authorization server, and scope `mcp:read`.
+The first metadata response should advertise issuer `http://localhost:3001`, authorization/token/registration endpoints, and PKCE `S256`. The second should advertise resource `http://localhost:3000/mcp`, the same authorization server, and scopes `mcp:read` and `mcp:write`.
 
 ## 4. Connect MCP Inspector
 
@@ -172,16 +172,16 @@ npx --yes @modelcontextprotocol/inspector
 
 1. Open the local URL printed by Inspector, including its access key. The UI uses port **6274** by default.
 2. Select **Streamable HTTP**, URL **`http://localhost:3000/mcp`**, and **Proxy** mode so the API does not need browser CORS configuration.
-3. Enter **`mcp:read`** in the OAuth options if prompted. Let Inspector discover the endpoints and register its client, without a client secret. Do not paste the REST JWT.
+3. Enter **`mcp:read mcp:write`** in the OAuth options (only `mcp:read` for a read-only session) if prompted. Let Inspector discover the endpoints and register its client, without a client secret. Do not paste the REST JWT.
 4. Click **Connect** and follow OAuth: sign in with `ana@example.com` / `Solo-local-123456!` and click **Allow**. If Inspector provides a separate OAuth wizard, complete authorization and token acquisition before reconnecting.
 5. The client must request **`resource=http://localhost:3000/mcp`** both during authorization and code exchange, using PKCE **S256**. If the advanced options ask for an audience/resource, enter that exact URL; the REST audience `http://localhost:3001` will not work.
-6. In **Tools**, list tools and run **`whoami`** with `{}`. It should return the authenticated account's local user.
+6. In **Tools**, list tools and run **`whoami`** with `{}`. It should return the authenticated account's local user. `create_product` with `{"name": "Keyboard", "description": "Mechanical"}`, `list_products` with `{}`, and `update_product` with `{"id": "<the id>", "changes": {"name": "Keyboard TKL"}}` act on that user's products.
 
 ## Troubleshooting
 
 - `401`: check that this is an **OAuth access token** with `typ: at+jwt`, `iss: http://localhost:3001`, `aud: http://localhost:3000/mcp`, and a user's `sub`.
 - Opaque token: `resource` was missing from the flow.
-- `403 insufficient_scope`: `mcp:read` is missing.
+- `403 insufficient_scope`: `mcp:read` is missing, or `mcp:write` for `create_product`/`update_product`/`delete_product`; reconnect requesting it.
 - `403` for a new user: check `name` and `email` in the access token.
 - Syntax error after copying: TypeScript blocks must not have backslashes before `;`, `]`, or parentheses.
 

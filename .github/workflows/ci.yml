@@ -1,5 +1,5 @@
-# Same checks as `just check`, `just features`, `just msrv`, `just test-postgres`, `just deny`
-# and `just authorship`.
+# Same checks as `just check`, `just features`, `just msrv`, `just test-postgres`, `just deny`,
+# `just contract-compat` and `just authorship`.
 #
 # The application depends on wx-api by path (`../wx-api`), so every job checks out both
 # repositories side by side. If wx-api is private, create a `WX_API_TOKEN` secret with read
@@ -162,6 +162,20 @@ jobs:
           manifest-path: wx-api-example/Cargo.toml
           command: check advisories licenses
           arguments: --all-features
+
+  contract:
+    name: contract compatibility
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: wx-api-example
+          fetch-depth: 0
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      # Against the target branch of a pull request, or the previous head of master on a push.
+      - run: just contract-compat "${{ github.event.pull_request.base.sha || github.event.before || 'origin/master' }}"
 
   authorship:
     name: authorship policy

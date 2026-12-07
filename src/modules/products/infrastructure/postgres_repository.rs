@@ -1,9 +1,14 @@
 use deadpool_postgres::Pool;
 use uuid::Uuid;
+use wx_resource::{
+    Owner,
+    crud::{Create, Delete, Get, List, Resource, Update},
+};
 
-use super::super::domain::model::{NewProduct, Product};
+use super::super::domain::model::{NewProduct, Product, ProductChanges};
 use super::super::domain::repository::{
-    ProductListQuery, ProductPosition, ProductRepository, ProductSort,
+    ProductFilters, ProductListQuery, ProductPagination, ProductPosition, ProductRepository,
+    ProductSort,
 };
 use wx_api::pagination::SortDirection;
 
@@ -20,13 +25,20 @@ impl PostgresProductRepository {
 
 // One span per database operation: separates PostgreSQL time in the trace (including waiting
 // for a pool connection) from the rest of the request. `skip_all` does not record the
-// arguments, which may contain personal data.
-impl ProductRepository for PostgresProductRepository {
+// arguments, which may contain personal data. Every statement takes the owner from `Owner`,
+// which only the authenticated user produces.
+impl Resource for PostgresProductRepository {
+    type Item = Product;
+}
+
+impl Create for PostgresProductRepository {
+    type New = NewProduct;
+
     #[tracing::instrument(name = "products.create", skip_all, fields(db.system.name = "postgresql"))]
-    async fn create(&self, user_id: Uuid, product: &NewProduct) -> anyhow::Result<Product> {
+    async fn create(&self, owner: Owner, product: &NewProduct) -> anyhow::Result<Product> {
         let client = self.pool.get().await?;
         let row = database::queries::products::create_product()
-            .bind(&client, &user_id, &product.name, &product.description)
+            .bind(&client, &owner.id(), &product.name, &product.description)
             .one()
             .await?;
         Ok(Product {
@@ -36,12 +48,75 @@ impl ProductRepository for PostgresProductRepository {
             description: row.description,
         })
     }
+}
+
+impl Get for PostgresProductRepository {
+    #[tracing::instrument(name = "products.get", skip_all, fields(db.system.name = "postgresql"))]
+    async fn get(&self, owner: Owner, id: Uuid) -> anyhow::Result<Option<Product>> {
+        let client = self.pool.get().await?;
+        Ok(database::queries::products::get_product()
+            .bind(&client, &id, &owner.id())
+            .opt()
+            .await?
+            .map(|row| Product {
+                id: row.id,
+                user_id: row.user_id,
+                name: row.name,
+                description: row.description,
+            }))
+    }
+}
+
+impl Update for PostgresProductRepository {
+    type Changes = ProductChanges;
+
+    #[tracing::instrument(name = "products.update", skip_all, fields(db.system.name = "postgresql"))]
+    async fn update(
+        &self,
+        owner: Owner,
+        id: Uuid,
+        changes: &ProductChanges,
+    ) -> anyhow::Result<Option<Product>> {
+        let client = self.pool.get().await?;
+        Ok(database::queries::products::update_product()
+            .bind(
+                &client,
+                &changes.name.as_deref(),
+                &changes.description.as_deref(),
+                &id,
+                &owner.id(),
+            )
+            .opt()
+            .await?
+            .map(|row| Product {
+                id: row.id,
+                user_id: row.user_id,
+                name: row.name,
+                description: row.description,
+            }))
+    }
+}
+
+impl Delete for PostgresProductRepository {
+    #[tracing::instrument(name = "products.delete", skip_all, fields(db.system.name = "postgresql"))]
+    async fn delete(&self, owner: Owner, id: Uuid) -> anyhow::Result<bool> {
+        let client = self.pool.get().await?;
+        let affected = database::queries::products::delete_product_by_id()
+            .bind(&client, &id, &owner.id())
+            .await?;
+        Ok(affected > 0)
+    }
+}
+
+impl List for PostgresProductRepository {
+    type Pagination = ProductPagination;
+    type Filters = ProductFilters;
 
     #[tracing::instrument(name = "products.list", skip_all, fields(db.system.name = "postgresql"))]
     async fn list(&self, query: &ProductListQuery) -> anyhow::Result<Vec<Product>> {
         let client = self.pool.get().await?;
-        let filter_name = query.filters.name.as_deref().unwrap_or("");
-        let user_id = query.filters.user_id;
+        let filter_name = query.filters.filters().name.as_deref().unwrap_or("");
+        let user_id = query.filters.owner().id();
         let has_after = query.after.is_some();
         let (after_id, after_name) = match &query.after {
             None => (Uuid::nil(), ""),
@@ -74,30 +149,23 @@ impl ProductRepository for PostgresProductRepository {
             }
         })
     }
+}
 
-    #[tracing::instrument(name = "products.delete", skip_all, fields(db.system.name = "postgresql"))]
-    async fn delete(&self, user_id: Uuid, id: Uuid) -> anyhow::Result<bool> {
-        let client = self.pool.get().await?;
-        let affected = database::queries::products::delete_product_by_id()
-            .bind(&client, &id, &user_id)
-            .await?;
-        Ok(affected > 0)
-    }
-
+impl ProductRepository for PostgresProductRepository {
     #[tracing::instrument(name = "products.count_by_owner", skip_all, fields(db.system.name = "postgresql"))]
-    async fn count_by_owner(&self, user_id: Uuid) -> anyhow::Result<i64> {
+    async fn count_by_owner(&self, owner: Owner) -> anyhow::Result<i64> {
         let client = self.pool.get().await?;
         Ok(database::queries::products::count_products_by_owner()
-            .bind(&client, &user_id)
+            .bind(&client, &owner.id())
             .one()
             .await?)
     }
 
     #[tracing::instrument(name = "products.delete_by_owner", skip_all, fields(db.system.name = "postgresql"))]
-    async fn delete_by_owner(&self, user_id: Uuid) -> anyhow::Result<u64> {
+    async fn delete_by_owner(&self, owner: Owner) -> anyhow::Result<u64> {
         let client = self.pool.get().await?;
         Ok(database::queries::products::delete_products_by_owner()
-            .bind(&client, &user_id)
+            .bind(&client, &owner.id())
             .await?)
     }
 }

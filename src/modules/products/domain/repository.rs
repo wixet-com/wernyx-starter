@@ -1,24 +1,28 @@
 use std::future::Future;
 
-use uuid::Uuid;
+use wx_resource::{
+    Owner,
+    crud::{Create, Delete, Get, List, Resource, Update},
+};
 
-use super::model::{NewProduct, Product};
+use super::model::{NewProduct, Product, ProductChanges};
 
 mod pagination;
-pub use pagination::{ProductFilters, ProductListQuery, ProductPosition, ProductSort};
+pub use pagination::{
+    ProductFilters, ProductListQuery, ProductPagination, ProductPosition, ProductSort,
+};
 
-pub trait ProductRepository: Clone + Send + Sync + 'static {
-    fn create(
-        &self,
-        user_id: Uuid,
-        product: &NewProduct,
-    ) -> impl Future<Output = anyhow::Result<Product>> + Send;
-    fn list(
-        &self,
-        query: &ProductListQuery,
-    ) -> impl Future<Output = anyhow::Result<Vec<Product>>> + Send;
-    fn delete(&self, user_id: Uuid, id: Uuid) -> impl Future<Output = anyhow::Result<bool>> + Send;
-    fn count_by_owner(&self, user_id: Uuid) -> impl Future<Output = anyhow::Result<i64>> + Send;
+/// The products port: the owned-resource operations of `wx_resource::crud`, scoped by the
+/// owner in SQL, and what other modules need for the account.
+pub trait ProductRepository:
+    Resource<Item = Product>
+    + Create<New = NewProduct>
+    + Get
+    + Update<Changes = ProductChanges>
+    + Delete
+    + List<Pagination = ProductPagination, Filters = ProductFilters>
+{
+    fn count_by_owner(&self, owner: Owner) -> impl Future<Output = anyhow::Result<i64>> + Send;
     /// Deletes all products of the owner and returns how many were deleted.
-    fn delete_by_owner(&self, user_id: Uuid) -> impl Future<Output = anyhow::Result<u64>> + Send;
+    fn delete_by_owner(&self, owner: Owner) -> impl Future<Output = anyhow::Result<u64>> + Send;
 }

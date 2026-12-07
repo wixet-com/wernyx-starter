@@ -1,91 +1,49 @@
 use uuid::Uuid;
+use wx_resource::{Owner, crud::Crud};
 
-use super::super::domain::repository::{ProductFilters, ProductSort};
-use super::super::domain::{
-    model::{NewProduct, Product},
-    repository::{ProductListQuery, ProductRepository},
-};
+use super::super::domain::model::Product;
+use super::super::domain::repository::{ProductFilters, ProductRepository, ProductSort};
 use wx_api::{
     application::ApplicationError,
-    pagination::{CursorPage, CursorSigner, SortDirection},
+    pagination::{CursorPage, PageRequest},
 };
 
-#[derive(Debug, Clone)]
-pub struct ListProductsInput {
-    pub limit: u16,
-    pub sort: ProductSort,
-    pub direction: SortDirection,
-    pub name: Option<String>,
-    pub after: Option<String>,
-}
-
-/// Application entrypoints for product operations; repository access is private.
+/// Product operations. Creating, reading, changing, deleting, and listing one's own products
+/// are the owned-resource use cases of [`Crud`], which the generated operations call; the
+/// methods here are the rules beyond ownership.
 #[derive(Clone)]
 pub struct UseCases<R> {
-    repository: R,
-    signer: CursorSigner,
+    crud: Crud<R>,
 }
 
 impl<R: ProductRepository> UseCases<R> {
-    pub fn new(repository: R, signer: CursorSigner) -> Self {
-        Self { repository, signer }
+    /// The rules beyond ownership, over the same `Crud` the operations use.
+    pub fn new(crud: Crud<R>) -> Self {
+        Self { crud }
     }
 
-    pub async fn create_product(
-        &self,
-        owner_id: Uuid,
-        product: NewProduct,
-    ) -> Result<Product, ApplicationError> {
-        Ok(self.repository.create(owner_id, &product).await?)
-    }
-
-    pub async fn list_products(
-        &self,
-        owner_id: Uuid,
-        input: ListProductsInput,
-    ) -> Result<CursorPage<Product>, ApplicationError> {
-        let query = ProductListQuery::new(
-            input.limit,
-            input.sort,
-            input.direction,
-            ProductFilters {
-                user_id: owner_id,
-                name: input.name,
-            },
-            input.after.as_deref(),
-            &self.signer,
-        )?;
-        let rows = self.repository.list(&query).await?;
-        Ok(query.into_page(rows, &self.signer)?)
-    }
-
+    /// `GET /users/{id}/products`: the parent in the path must be the owner, checked before
+    /// reaching the repository; another one is `NotFound`.
     pub async fn list_user_products(
         &self,
-        authenticated_user: Uuid,
+        owner: Owner,
         parent_id: Uuid,
-        input: ListProductsInput,
+        page: PageRequest<ProductSort>,
+        filters: ProductFilters,
     ) -> Result<CursorPage<Product>, ApplicationError> {
-        if authenticated_user != parent_id {
+        if owner.id() != parent_id {
             return Err(ApplicationError::NotFound);
         }
-        self.list_products(authenticated_user, input).await
-    }
-
-    pub async fn delete_product(&self, owner_id: Uuid, id: Uuid) -> Result<(), ApplicationError> {
-        if self.repository.delete(owner_id, id).await? {
-            Ok(())
-        } else {
-            Err(ApplicationError::NotFound)
-        }
+        self.crud.list(owner, page, filters).await
     }
 
     /// Number of products of the owner. Used by other modules through `api::Products`.
-    pub async fn count_owned(&self, owner_id: Uuid) -> Result<i64, ApplicationError> {
-        Ok(self.repository.count_by_owner(owner_id).await?)
+    pub async fn count_owned(&self, owner: Owner) -> Result<i64, ApplicationError> {
+        Ok(self.crud.repository().count_by_owner(owner).await?)
     }
 
     /// Deletes all products of the owner. Idempotent: with no products it deletes nothing.
-    pub async fn delete_all_owned(&self, owner_id: Uuid) -> Result<u64, ApplicationError> {
-        Ok(self.repository.delete_by_owner(owner_id).await?)
+    pub async fn delete_all_owned(&self, owner: Owner) -> Result<u64, ApplicationError> {
+        Ok(self.crud.repository().delete_by_owner(owner).await?)
     }
 }

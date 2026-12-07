@@ -1,5 +1,5 @@
-use uuid::Uuid;
 use wx_api::application::ApplicationError;
+use wx_resource::Owner;
 
 use super::super::domain::model::AccountSummary;
 use crate::modules::{
@@ -21,15 +21,15 @@ impl<U: Users, P: Products> UseCases<U, P> {
     }
 
     pub async fn account_summary(&self, user: AppUser) -> Result<AccountSummary, ApplicationError> {
-        let product_count = self.products.count_owned(user.id).await?;
+        let product_count = self.products.count_owned(Owner::of(&user)).await?;
         Ok(AccountSummary {
             user,
             product_count,
         })
     }
 
-    /// Deletes the authenticated account and its products. `user_id` is the hydrated local
-    /// UUID, never a value sent by the client.
+    /// Deletes the authenticated account and its products. The owner comes from the
+    /// authenticated user, never from a value sent by the client.
     ///
     /// These are two steps, each atomic within its module, but not atomic together. The order
     /// makes it safe: if it fails after deleting the products, the user still exists and
@@ -37,8 +37,8 @@ impl<U: Users, P: Products> UseCases<U, P> {
     /// FK prevents deleting the user (`409 user_in_use`) and repeating is again enough. Deleting
     /// the local row does not revoke the external identity: a later access with a sufficient
     /// profile recreates it.
-    pub async fn delete_account(&self, user_id: Uuid) -> Result<(), ApplicationError> {
-        self.products.delete_all_owned(user_id).await?;
-        self.users.delete_user(user_id).await
+    pub async fn delete_account(&self, owner: Owner) -> Result<(), ApplicationError> {
+        self.products.delete_all_owned(owner).await?;
+        self.users.delete_user(owner.id()).await
     }
 }

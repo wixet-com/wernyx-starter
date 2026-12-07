@@ -1,64 +1,26 @@
 //! Closed contract of the fields exposed in the product listing.
 
 use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
 use uuid::Uuid;
 
 use super::super::model::Product;
-use wx_api::pagination::{PageQuery, PaginationSpec};
+use wx_resource::Scoped;
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum ProductSort {
-    #[default]
-    Id,
-    Name,
-}
-
+/// The client's filters. The owner is not one: `Crud::list` scopes them with the
+/// authenticated owner, and the cursor is bound to both.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProductFilters {
-    pub user_id: Uuid,
     pub name: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "field", rename_all = "snake_case", deny_unknown_fields)]
-pub enum ProductPosition {
-    Id { id: Uuid },
-    Name { value: String, id: Uuid },
-}
-
-#[derive(Debug, Clone)]
-pub struct ProductPagination;
-
-impl PaginationSpec for ProductPagination {
-    type Row = Product;
-    type Sort = ProductSort;
-    type Filters = ProductFilters;
-    type Position = ProductPosition;
-
-    const RESOURCE: &'static str = "products";
-
-    fn position(row: &Product, sort: &ProductSort) -> ProductPosition {
-        match sort {
-            ProductSort::Id => ProductPosition::Id { id: row.id },
-            ProductSort::Name => ProductPosition::Name {
-                value: row.name.clone(),
-                id: row.id,
-            },
-        }
-    }
-
-    fn position_matches(position: &ProductPosition, sort: &ProductSort) -> bool {
-        match (position, sort) {
-            (ProductPosition::Id { .. }, ProductSort::Id) => true,
-            (ProductPosition::Name { value, .. }, ProductSort::Name) => {
-                (1..=100).contains(&value.chars().count())
-            }
-            _ => false,
-        }
+wx_api::keyset! {
+    /// Products by id (the default) or by name.
+    pub ProductPagination {
+        row: Product,
+        resource: "products",
+        filters: Scoped<ProductFilters>,
+        id: Uuid,
+        sort: { name: String },
     }
 }
-
-pub type ProductListQuery = PageQuery<ProductPagination>;

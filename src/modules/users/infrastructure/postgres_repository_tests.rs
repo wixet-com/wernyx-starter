@@ -164,7 +164,8 @@ async fn exercise_identity(repository: &PostgresUserRepository, pool: &Pool) -> 
         repository.clone(),
         wx_api::pagination::CursorSigner::from_key([9; 32]),
         AuthService::new(FixedIdentity(identity), repository.clone()),
-    );
+    )
+    .split_for_parts();
     let response = app
         .oneshot(Request::builder().uri("/me").body(Body::empty())?)
         .await?;
@@ -198,7 +199,8 @@ async fn exercise_provisioning(
         repository.clone(),
         wx_api::pagination::CursorSigner::from_key([9; 32]),
         AuthService::new(FixedIdentity(identity.clone()), repository.clone()),
-    );
+    )
+    .split_for_parts();
     let spans = RecordedSpans::default();
     let response = {
         let _guard = tracing::subscriber::set_default(
@@ -252,8 +254,8 @@ async fn exercise_provisioning(
         .await?
         .context("Missing created user")?;
     ensure!(
-        public.name == "Full Name",
-        "The name must not end with a space when there is no last name"
+        public.first_name == "Full Name" && public.last_name.is_empty(),
+        "The public record must keep the provisioned name and the empty last name"
     );
 
     let mut changed = identity.clone();
@@ -384,7 +386,8 @@ async fn page(repository: &PostgresUserRepository, query: &str) -> anyhow::Resul
         repository.clone(),
         wx_api::pagination::CursorSigner::from_key([9; 32]),
         wx_api::auth::testing::anonymous(),
-    );
+    )
+    .split_for_parts();
     let response = app
         .oneshot(
             Request::builder()

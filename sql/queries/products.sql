@@ -3,6 +3,20 @@ INSERT INTO products (user_id, name, description)
 VALUES (:user_id, :name, :description)
 RETURNING id, user_id, name, description;
 
+--! get_product
+-- The owner is part of the condition: another user's product is not found.
+SELECT id, user_id, name, description
+FROM products
+WHERE id = :id AND user_id = :user_id;
+
+--! update_product (name?, description?)
+-- A NULL field keeps its value. Another user's product updates no row.
+UPDATE products
+SET name = COALESCE(:name, name),
+    description = COALESCE(:description, description)
+WHERE id = :id AND user_id = :user_id
+RETURNING id, user_id, name, description;
+
 --! delete_product_by_id
 DELETE FROM products
 WHERE id = :id AND user_id = :user_id;

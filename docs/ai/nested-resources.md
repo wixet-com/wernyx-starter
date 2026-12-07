@@ -4,7 +4,7 @@ The generic resource design and placement policy is in the nested resources sect
 
 ## Own-products alias
 
-`GET /users/{id}/products` is registered with `Router::nest` in `src/modules/products/router.rs` and documented with its full path and security in OpenAPI.
+`GET /users/{id}/products` is a `#[wx_resource::operation]` with only `http(...)` (agents use `list_products`), registered with `wx_api::routes!` in `src/modules/products/router.rs`. The attribute declares the full path; `{id}` is the operation's `id` argument and the listing query its other input, and the security comes from the authenticated user, so the route and its OpenAPI come from the same declaration.
 
 - Handler and shared listing DTO: `products/features/`.
 - Authorization and operation: `products/application/use_cases.rs`.
