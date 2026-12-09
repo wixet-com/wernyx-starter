@@ -6,7 +6,10 @@ import { APP_EN, APP_ES } from './messages';
 const contractCodes = [
   ...new Set(
     Object.entries(model)
-      .filter(([name, value]) => /^ApiErrorResponse\w*Code$/.test(name) && typeof value === 'object' && value !== null)
+      .filter(
+        ([name, value]) =>
+          /^ApiErrorResponse\w*Code$/.test(name) && typeof value === 'object' && value !== null,
+      )
       .flatMap(([, value]) => Object.values<string>(value)),
   ),
 ].sort();

@@ -26,7 +26,8 @@ export type ListProductsParams = {
   /** Sort direction. */
   direction?: ListProductsDirection;
   /**
-   * Case-insensitive literal substring; % and _ are literal characters.
+   * Case-insensitive literal substring; % and _ are literal characters. One line: control
+   * characters, line breaks included, are rejected.
    * @minLength 1
    * @maxLength 100
    */

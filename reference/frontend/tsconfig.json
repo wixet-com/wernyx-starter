@@ -18,7 +18,8 @@
       "@wixet/ui/data-table": ["./projects/ui/data-table/public-api.ts"],
       "@wixet/auth": ["./projects/auth/src/public-api.ts"],
       "@wixet/auth/better-auth": ["./projects/auth/better-auth/public-api.ts"],
-      "@wixet/api": ["./projects/api/src/public-api.ts"]
+      "@wixet/api": ["./projects/api/src/public-api.ts"],
+      "@wixet/monitoring": ["./projects/monitoring/src/public-api.ts"]
     }
   },
   "angularCompilerOptions": {

@@ -2,10 +2,9 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { CreateQueryResult } from '@tanstack/angular-query-experimental';
 import { apiErrorKey, listContract, listParams } from '@wixet/api';
-import { I18n, TranslatePipe, WxButton, WxDialogs, WxDrawers, WxNotification, WxPageHeader, WxPageHeaderActions, WxToaster } from '@wixet/ui';
+import { I18n, TranslatePipe, WxButton, WxDrawers, WxNotification, WxPageHeader, WxPageHeaderActions, WxToaster } from '@wixet/ui';
 import { WX_DATA_TABLE, injectDataTable, wxColumns } from '@wixet/ui/data-table';
 import {
-  injectDeleteProduct,
   injectListProducts,
   type ListProductsQueryError,
   type ListProductsQueryResult,
@@ -14,6 +13,7 @@ import type { Product } from '../../api/model';
 import { listProductsQuery } from '../../api/list-queries';
 import { injectProductsChanged } from './product-cache';
 import { ProductDrawer, type ProductDrawerResult } from './product-drawer';
+import { injectRemoveProduct } from './product-removal';
 
 /** Sort, limits and filters of the listing, read from the orval-generated schema. If the API changes, this fails. */
 const PRODUCTS = listContract(listProductsQuery, { filters: { name: 'contains' } });
@@ -62,10 +62,9 @@ const col = wxColumns<Product>();
 })
 export class ProductsPage {
   private readonly i18n = inject(I18n);
-  private readonly dialogs = inject(WxDialogs);
   private readonly drawers = inject(WxDrawers);
   private readonly toaster = inject(WxToaster);
-  private readonly deleteProduct = injectDeleteProduct();
+  private readonly removeProduct = injectRemoveProduct();
   private readonly productsChanged = injectProductsChanged();
 
   private readonly columns = computed(() => [
@@ -110,15 +109,8 @@ export class ProductsPage {
     await this.productsChanged();
   }
 
+  /** Asks first; a product with variants offers to delete them too (`injectRemoveProduct`). */
   protected async remove(product: Product): Promise<void> {
-    const deleted = await this.dialogs.confirmDelete({
-      name: product.name,
-      message: this.i18n.t('products.deleteConfirm'),
-      action: () => this.deleteProduct.mutateAsync({ id: product.id }),
-      errorMessage: (error) => this.i18n.t(apiErrorKey(error)),
-    });
-    if (!deleted) return;
-    this.toaster.success(this.i18n.t('products.deleted'));
-    await this.productsChanged();
+    await this.removeProduct(product);
   }
 }

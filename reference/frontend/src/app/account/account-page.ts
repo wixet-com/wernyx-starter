@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { apiErrorKey } from '@wixet/api';
+import { QueryClient } from '@tanstack/angular-query-experimental';
+import { apiErrorKey, isApiError } from '@wixet/api';
 import { WixetAuth } from '@wixet/auth';
 import {
   I18n,
@@ -9,15 +10,20 @@ import {
   WxCard,
   WxDescriptionList,
   WxDialogs,
+  WxDrawers,
   WxKpi,
   WxNotification,
   WxPageHeader,
   WxResourceActions,
   WxResourceHeader,
   WxToaster,
+  LOCALE_NAMES,
 } from '@wixet/ui';
 import { injectAccountSummary, injectDeleteMe } from '../../api/endpoints/account/account';
 import { injectListUserProducts } from '../../api/endpoints/products/products';
+import { getGetProfileQueryKey, injectGetProfile } from '../../api/endpoints/users/users';
+import { ApiErrorResponseNotFoundCode, type Language, type Profile } from '../../api/model';
+import { ProfileDrawer, type ProfileDrawerResult } from './profile-drawer';
 
 /** How many recent products the account shows; the full list is on the products page. */
 const LATEST = 5;
@@ -26,6 +32,8 @@ const LATEST = 5;
  * The app's user (not Better Auth's): wx-api creates it on first access with the token.
  *
  * - Summary: `GET /me/summary`.
+ * - Profile: `GET /me/profile` (bio and language), edited with `PATCH /me/profile`. It is created with
+ *   the account; a `404` means this user has none.
  * - Latest products: the nested listing `GET /users/{id}/products`, which only answers for the
  *   signed-in user's own id.
  * - Delete account: `DELETE /me`, then sign out. Deleting the profile does not close the provider's
@@ -68,6 +76,32 @@ const LATEST = 5;
           </wx-card>
         }
       </div>
+
+      @if (user()) {
+        <section class="grid gap-4" aria-labelledby="account-profile">
+          <wx-resource-header headingId="account-profile" [heading]="'profile.title' | t" [description]="'profile.description' | t">
+            @if (profile.data(); as current) {
+              <button wxResourceActions wxButton appearance="secondary" size="s" iconStart="pencil" (click)="editProfile(current)">
+                {{ 'profile.edit' | t }}
+              </button>
+            }
+          </wx-resource-header>
+          <wx-card class="block p-6">
+            @if (profileMissing()) {
+              <p class="m-0 text-sm text-fg-muted">{{ 'profile.missing' | t }}</p>
+            } @else if (profile.isError()) {
+              <p class="m-0 text-sm text-danger">{{ 'profile.loadError' | t }}</p>
+            } @else if (profile.isPending()) {
+              <p class="m-0 text-sm text-fg-muted">{{ 'ui.table.loading' | t }}</p>
+            } @else if (profile.data(); as current) {
+              <dl wxDescriptionList>
+                <div><dt>{{ 'profile.bio' | t }}</dt><dd class="whitespace-pre-line break-words">{{ current.bio || '—' }}</dd></div>
+                <div><dt>{{ 'profile.language' | t }}</dt><dd [attr.lang]="current.language">{{ languageName(current.language) }}</dd></div>
+              </dl>
+            }
+          </wx-card>
+        </section>
+      }
 
       @if (user(); as user) {
         <section class="grid gap-4" aria-labelledby="account-latest">
@@ -115,12 +149,22 @@ export class AccountPage {
   private readonly i18n = inject(I18n);
   private readonly auth = inject(WixetAuth);
   private readonly dialogs = inject(WxDialogs);
+  private readonly drawers = inject(WxDrawers);
   private readonly toaster = inject(WxToaster);
+  private readonly cache = inject(QueryClient);
   private readonly deleteMe = injectDeleteMe();
 
   protected readonly summary = injectAccountSummary();
   protected readonly user = computed(() => this.summary.data()?.user);
   protected readonly loadError = computed(() => this.i18n.t(apiErrorKey(this.summary.error())));
+
+  /** Waits for the account, like the latest products: the profile is created with it. */
+  protected readonly profile = injectGetProfile(() => ({ query: { enabled: this.user() !== undefined } }));
+  /** `404`: this user has no profile, which is not a failure to load. */
+  protected readonly profileMissing = computed(() => {
+    const error = this.profile.error();
+    return isApiError(error) && error.code === ApiErrorResponseNotFoundCode.not_found;
+  });
 
   /** Waits for the local id: the nested route takes the app's UUID, not the provider's `sub`. */
   protected readonly latest = injectListUserProducts(
@@ -128,6 +172,22 @@ export class AccountPage {
     { limit: LATEST, sort: 'id', direction: 'desc' },
     () => ({ query: { enabled: this.user() !== undefined } }),
   );
+
+  /** Each language in itself, as the edit form lists them. */
+  protected languageName(language: Language): string {
+    return LOCALE_NAMES[language];
+  }
+
+  protected async editProfile(profile: Profile): Promise<void> {
+    const saved = await this.drawers.open<ProfileDrawerResult, Profile>(ProfileDrawer, {
+      ariaLabel: this.i18n.t('profile.editTitle'),
+      data: profile,
+    });
+    if (!saved) return;
+    // PATCH returns the profile after the change.
+    this.cache.setQueryData(getGetProfileQueryKey(), saved);
+    this.toaster.success(this.i18n.t('profile.updated'));
+  }
 
   protected async deleteAccount(email: string): Promise<void> {
     const deleted = await this.dialogs.confirmDelete({

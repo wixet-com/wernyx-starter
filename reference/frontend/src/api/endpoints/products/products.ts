@@ -39,6 +39,7 @@ import {
 import type {
   ApiErrorResponseAccountNotLinked,
   ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable,
+  ApiErrorResponseInUse,
   ApiErrorResponseInternalError,
   ApiErrorResponseInvalidCursorOrInvalidPathOrInvalidQuery,
   ApiErrorResponseInvalidCursorOrInvalidQuery,
@@ -51,11 +52,16 @@ import type {
   ApiErrorResponseUnsupportedMediaType,
   ApiErrorResponseValidationError,
   CursorPageProduct,
+  CursorPageVariant,
   ListProductsParams,
   ListUserProductsParams,
+  ListVariantsParams,
   Product,
   ProductCreateRequest,
-  ProductUpdateRequest
+  ProductUpdateRequest,
+  Variant,
+  VariantCreateRequest,
+  VariantUpdateRequest
 } from '../../model';
 
 
@@ -289,7 +295,7 @@ export const injectCreateProduct = <TError = ApiErrorResponseInvalidJson | ApiEr
 
 export const getDeleteProductMutationKey = () => ['deleteProduct'] as const;
 
-export const getDeleteProductMutationOptions = <TError = ApiErrorResponseInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable,
+export const getDeleteProductMutationOptions = <TError = ApiErrorResponseInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInUse | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable,
     TContext = unknown>(http: HttpClient, options?: { mutation?:CreateMutationOptions<Awaited<ReturnType<typeof deleteProduct>>, TError,DeleteProductMutationVariables, TContext>, fetch?: RequestInit}
 ): CreateMutationOptions<Awaited<ReturnType<typeof deleteProduct>>, TError,DeleteProductMutationVariables, TContext> => {
 
@@ -318,14 +324,15 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
     export type DeleteProductMutationResult = NonNullable<Awaited<ReturnType<typeof deleteProduct>>>
 
-    export type DeleteProductMutationError = ApiErrorResponseInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable
+    export type DeleteProductMutationError = ApiErrorResponseInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInUse | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable
     export type DeleteProductMutationVariables = {id: string}
 
     /**
- * A missing product and another user's product both answer `not_found`.
+ * A missing product and another user's product both answer `not_found`. A product with
+ * variants answers `in_use`; delete its variants first.
  * @summary Deletes one of the authenticated user's products by id.
  */
-export const injectDeleteProduct = <TError = ApiErrorResponseInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable,
+export const injectDeleteProduct = <TError = ApiErrorResponseInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInUse | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable,
     TContext = unknown>(options?: { mutation?:CreateMutationOptions<Awaited<ReturnType<typeof deleteProduct>>, TError,DeleteProductMutationVariables, TContext>, fetch?: RequestInit}
  ): CreateMutationResult<
         Awaited<ReturnType<typeof deleteProduct>>,
@@ -480,6 +487,220 @@ export const injectUpdateProduct = <TError = ApiErrorResponseInvalidJsonOrInvali
 
       return injectMutation(() => updateProductMutationOptions);
     }
+    export const duplicateProduct = (
+    http: HttpClient,
+    id: string, options?: { signal?: AbortSignal | null }
+  ): Promise<Product> => {
+
+    const url = `/api/products/${id}/duplicate`;
+    const request$ = http.post<Product>(url, undefined);
+    if (options?.signal) {
+      return lastValueFrom(request$.pipe(takeUntil(fromEvent(options.signal, 'abort'))));
+    }
+    return lastValueFrom(request$);
+  }
+
+
+
+
+export const getDuplicateProductMutationKey = () => ['duplicateProduct'] as const;
+
+export const getDuplicateProductMutationOptions = <TError = ApiErrorResponseInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable,
+    TContext = unknown>(http: HttpClient, options?: { mutation?:CreateMutationOptions<Awaited<ReturnType<typeof duplicateProduct>>, TError,DuplicateProductMutationVariables, TContext>, fetch?: RequestInit}
+): CreateMutationOptions<Awaited<ReturnType<typeof duplicateProduct>>, TError,DuplicateProductMutationVariables, TContext> => {
+
+const mutationKey = getDuplicateProductMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof duplicateProduct>>, DuplicateProductMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  duplicateProduct(http, id,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DuplicateProductMutationResult = NonNullable<Awaited<ReturnType<typeof duplicateProduct>>>
+
+    export type DuplicateProductMutationError = ApiErrorResponseInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable
+    export type DuplicateProductMutationVariables = {id: string}
+
+    /**
+ * A missing product and another user's product both answer `not_found`.
+ * @summary Creates a copy of one of the authenticated user's products, with the same name and
+description, and returns the copy with its own id.
+ */
+export const injectDuplicateProduct = <TError = ApiErrorResponseInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable,
+    TContext = unknown>(options?: { mutation?:CreateMutationOptions<Awaited<ReturnType<typeof duplicateProduct>>, TError,DuplicateProductMutationVariables, TContext>, fetch?: RequestInit}
+ ): CreateMutationResult<
+        Awaited<ReturnType<typeof duplicateProduct>>,
+        TError,
+        DuplicateProductMutationVariables,
+        TContext
+      > => {
+      const http = inject(HttpClient);
+      const duplicateProductMutationOptions = getDuplicateProductMutationOptions(http, options);
+
+      return injectMutation(() => duplicateProductMutationOptions);
+    }
+    export const listVariants = (
+    http: HttpClient,
+    productId: string,
+    params?: ListVariantsParams, options?: { signal?: AbortSignal | null }
+  ): Promise<CursorPageVariant> => {
+
+    const httpParams = params ? new HttpParams({ fromObject: filterParams(params, new Set<string>([])) }) : undefined;
+    const url = `/api/products/${productId}/variants`;
+    const request$ = http.get<CursorPageVariant>(url, { params: httpParams });
+    if (options?.signal) {
+      return lastValueFrom(request$.pipe(takeUntil(fromEvent(options.signal, 'abort'))));
+    }
+    return lastValueFrom(request$);
+  }
+
+
+
+
+export const getListVariantsQueryKey = (productId: string,
+    params?: ListVariantsParams,) => {
+    return [
+    `/api/products/${productId}/variants`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListVariantsQueryOptions = <TData = Awaited<ReturnType<typeof listVariants>>, TError = ApiErrorResponseInvalidCursorOrInvalidPathOrInvalidQuery | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseValidationError | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable>(http: HttpClient, productId: string,
+    params?: ListVariantsParams, options?: { query?:Partial<CreateQueryOptions<Awaited<ReturnType<typeof listVariants>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVariantsQueryKey(productId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVariants>>> = ({ signal }) => listVariants(http, productId,params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: productId !== null && productId !== undefined, ...queryOptions} as CreateQueryOptions<Awaited<ReturnType<typeof listVariants>>, TError, TData>
+}
+
+export type ListVariantsQueryResult = NonNullable<Awaited<ReturnType<typeof listVariants>>>
+export type ListVariantsQueryError = ApiErrorResponseInvalidCursorOrInvalidPathOrInvalidQuery | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseValidationError | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable
+
+
+/**
+ * Returns one page; pass its `next_cursor` as `after`, with the same product, filters and order, to get the next one. A missing product and another user's product both answer `not_found`.
+ * @summary Lists the variants of a product of the authenticated user.
+ */
+export function injectListVariants<TData = Awaited<ReturnType<typeof listVariants>>, TError = ApiErrorResponseInvalidCursorOrInvalidPathOrInvalidQuery | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseValidationError | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable>(
+ productId: string | (() => string),
+    params?: ListVariantsParams | (() => ListVariantsParams | undefined), options?: { query?:Partial<CreateQueryOptions<Awaited<ReturnType<typeof listVariants>>, TError, TData>>, fetch?: RequestInit} | (() => { query?:Partial<CreateQueryOptions<Awaited<ReturnType<typeof listVariants>>, TError, TData>>, fetch?: RequestInit})
+
+ ): CreateQueryResult<TData, TError> {
+
+  const http = inject(HttpClient);
+
+  const query = injectQuery(() => {
+    // Resolve params if getter function (for signal reactivity)
+    const _productId = typeof productId === 'function' ? productId() : productId;
+    const _params = typeof params === 'function' ? params() : params;
+    // Resolve options if getter function (for signal reactivity)
+    const _options = typeof options === 'function' ? options() : options;
+    return getListVariantsQueryOptions(http, _productId, _params, _options);
+  }) as CreateQueryResult<TData, TError>;
+
+  return query;
+}
+
+
+
+
+
+
+export const createVariant = (
+    http: HttpClient,
+    productId: string,
+    variantCreateRequest: VariantCreateRequest, options?: { signal?: AbortSignal | null }
+  ): Promise<Variant> => {
+
+    const url = `/api/products/${productId}/variants`;
+    const request$ = http.post<Variant>(url, variantCreateRequest);
+    if (options?.signal) {
+      return lastValueFrom(request$.pipe(takeUntil(fromEvent(options.signal, 'abort'))));
+    }
+    return lastValueFrom(request$);
+  }
+
+
+
+
+export const getCreateVariantMutationKey = () => ['createVariant'] as const;
+
+export const getCreateVariantMutationOptions = <TError = ApiErrorResponseInvalidJsonOrInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponsePayloadTooLarge | ApiErrorResponseUnsupportedMediaType | ApiErrorResponseValidationError | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable,
+    TContext = unknown>(http: HttpClient, options?: { mutation?:CreateMutationOptions<Awaited<ReturnType<typeof createVariant>>, TError,CreateVariantMutationVariables, TContext>, fetch?: RequestInit}
+): CreateMutationOptions<Awaited<ReturnType<typeof createVariant>>, TError,CreateVariantMutationVariables, TContext> => {
+
+const mutationKey = getCreateVariantMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createVariant>>, CreateVariantMutationVariables> = (props) => {
+          const {productId,data} = props ?? {};
+
+          return  createVariant(http, productId,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateVariantMutationResult = NonNullable<Awaited<ReturnType<typeof createVariant>>>
+    export type CreateVariantMutationBody = VariantCreateRequest
+    export type CreateVariantMutationError = ApiErrorResponseInvalidJsonOrInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponsePayloadTooLarge | ApiErrorResponseUnsupportedMediaType | ApiErrorResponseValidationError | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable
+    export type CreateVariantMutationVariables = {productId: string;data: VariantCreateRequest}
+
+    /**
+ * A missing product and another user's product both answer `not_found`.
+ * @summary Creates a variant in a product of the authenticated user and returns it with its id.
+ */
+export const injectCreateVariant = <TError = ApiErrorResponseInvalidJsonOrInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponsePayloadTooLarge | ApiErrorResponseUnsupportedMediaType | ApiErrorResponseValidationError | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable,
+    TContext = unknown>(options?: { mutation?:CreateMutationOptions<Awaited<ReturnType<typeof createVariant>>, TError,CreateVariantMutationVariables, TContext>, fetch?: RequestInit}
+ ): CreateMutationResult<
+        Awaited<ReturnType<typeof createVariant>>,
+        TError,
+        CreateVariantMutationVariables,
+        TContext
+      > => {
+      const http = inject(HttpClient);
+      const createVariantMutationOptions = getCreateVariantMutationOptions(http, options);
+
+      return injectMutation(() => createVariantMutationOptions);
+    }
     export const listUserProducts = (
     http: HttpClient,
     id: string,
@@ -559,3 +780,210 @@ export function injectListUserProducts<TData = Awaited<ReturnType<typeof listUse
 
 
 
+export const deleteVariant = (
+    http: HttpClient,
+    id: string, options?: { signal?: AbortSignal | null }
+  ): Promise<void> => {
+
+    const url = `/api/variants/${id}`;
+    const request$ = http.delete<void>(url);
+    if (options?.signal) {
+      return lastValueFrom(request$.pipe(takeUntil(fromEvent(options.signal, 'abort'))));
+    }
+    return lastValueFrom(request$);
+  }
+
+
+
+
+export const getDeleteVariantMutationKey = () => ['deleteVariant'] as const;
+
+export const getDeleteVariantMutationOptions = <TError = ApiErrorResponseInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable,
+    TContext = unknown>(http: HttpClient, options?: { mutation?:CreateMutationOptions<Awaited<ReturnType<typeof deleteVariant>>, TError,DeleteVariantMutationVariables, TContext>, fetch?: RequestInit}
+): CreateMutationOptions<Awaited<ReturnType<typeof deleteVariant>>, TError,DeleteVariantMutationVariables, TContext> => {
+
+const mutationKey = getDeleteVariantMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteVariant>>, DeleteVariantMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteVariant(http, id,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteVariantMutationResult = NonNullable<Awaited<ReturnType<typeof deleteVariant>>>
+
+    export type DeleteVariantMutationError = ApiErrorResponseInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable
+    export type DeleteVariantMutationVariables = {id: string}
+
+    /**
+ * A missing variant and another user's variant both answer `not_found`.
+ * @summary Deletes one of the authenticated user's variants by id.
+ */
+export const injectDeleteVariant = <TError = ApiErrorResponseInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable,
+    TContext = unknown>(options?: { mutation?:CreateMutationOptions<Awaited<ReturnType<typeof deleteVariant>>, TError,DeleteVariantMutationVariables, TContext>, fetch?: RequestInit}
+ ): CreateMutationResult<
+        Awaited<ReturnType<typeof deleteVariant>>,
+        TError,
+        DeleteVariantMutationVariables,
+        TContext
+      > => {
+      const http = inject(HttpClient);
+      const deleteVariantMutationOptions = getDeleteVariantMutationOptions(http, options);
+
+      return injectMutation(() => deleteVariantMutationOptions);
+    }
+    export const getVariant = (
+    http: HttpClient,
+    id: string, options?: { signal?: AbortSignal | null }
+  ): Promise<Variant> => {
+
+    const url = `/api/variants/${id}`;
+    const request$ = http.get<Variant>(url);
+    if (options?.signal) {
+      return lastValueFrom(request$.pipe(takeUntil(fromEvent(options.signal, 'abort'))));
+    }
+    return lastValueFrom(request$);
+  }
+
+
+
+
+export const getGetVariantQueryKey = (id: string,) => {
+    return [
+    `/api/variants/${id}`
+    ] as const;
+    }
+
+
+export const getGetVariantQueryOptions = <TData = Awaited<ReturnType<typeof getVariant>>, TError = ApiErrorResponseInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable>(http: HttpClient, id: string, options?: { query?:Partial<CreateQueryOptions<Awaited<ReturnType<typeof getVariant>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetVariantQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getVariant>>> = ({ signal }) => getVariant(http, id, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as CreateQueryOptions<Awaited<ReturnType<typeof getVariant>>, TError, TData>
+}
+
+export type GetVariantQueryResult = NonNullable<Awaited<ReturnType<typeof getVariant>>>
+export type GetVariantQueryError = ApiErrorResponseInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable
+
+
+/**
+ * A missing variant and another user's variant both answer `not_found`.
+ * @summary Returns one of the authenticated user's variants by id.
+ */
+export function injectGetVariant<TData = Awaited<ReturnType<typeof getVariant>>, TError = ApiErrorResponseInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable>(
+ id: string | (() => string), options?: { query?:Partial<CreateQueryOptions<Awaited<ReturnType<typeof getVariant>>, TError, TData>>, fetch?: RequestInit} | (() => { query?:Partial<CreateQueryOptions<Awaited<ReturnType<typeof getVariant>>, TError, TData>>, fetch?: RequestInit})
+
+ ): CreateQueryResult<TData, TError> {
+
+  const http = inject(HttpClient);
+
+  const query = injectQuery(() => {
+    // Resolve params if getter function (for signal reactivity)
+    const _id = typeof id === 'function' ? id() : id;
+    // Resolve options if getter function (for signal reactivity)
+    const _options = typeof options === 'function' ? options() : options;
+    return getGetVariantQueryOptions(http, _id, _options);
+  }) as CreateQueryResult<TData, TError>;
+
+  return query;
+}
+
+
+
+
+
+
+export const updateVariant = (
+    http: HttpClient,
+    id: string,
+    variantUpdateRequest: VariantUpdateRequest, options?: { signal?: AbortSignal | null }
+  ): Promise<Variant> => {
+
+    const url = `/api/variants/${id}`;
+    const request$ = http.patch<Variant>(url, variantUpdateRequest);
+    if (options?.signal) {
+      return lastValueFrom(request$.pipe(takeUntil(fromEvent(options.signal, 'abort'))));
+    }
+    return lastValueFrom(request$);
+  }
+
+
+
+
+export const getUpdateVariantMutationKey = () => ['updateVariant'] as const;
+
+export const getUpdateVariantMutationOptions = <TError = ApiErrorResponseInvalidJsonOrInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponsePayloadTooLarge | ApiErrorResponseUnsupportedMediaType | ApiErrorResponseValidationError | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable,
+    TContext = unknown>(http: HttpClient, options?: { mutation?:CreateMutationOptions<Awaited<ReturnType<typeof updateVariant>>, TError,UpdateVariantMutationVariables, TContext>, fetch?: RequestInit}
+): CreateMutationOptions<Awaited<ReturnType<typeof updateVariant>>, TError,UpdateVariantMutationVariables, TContext> => {
+
+const mutationKey = getUpdateVariantMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateVariant>>, UpdateVariantMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateVariant(http, id,data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateVariantMutationResult = NonNullable<Awaited<ReturnType<typeof updateVariant>>>
+    export type UpdateVariantMutationBody = VariantUpdateRequest
+    export type UpdateVariantMutationError = ApiErrorResponseInvalidJsonOrInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponsePayloadTooLarge | ApiErrorResponseUnsupportedMediaType | ApiErrorResponseValidationError | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable
+    export type UpdateVariantMutationVariables = {id: string;data: VariantUpdateRequest}
+
+    /**
+ * Fields left out keep their value; repeating the same change has no further effect. Returns the variant after the change. A missing variant and another user's variant both answer `not_found`.
+ * @summary Changes one of the authenticated user's variants.
+ */
+export const injectUpdateVariant = <TError = ApiErrorResponseInvalidJsonOrInvalidPath | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponsePayloadTooLarge | ApiErrorResponseUnsupportedMediaType | ApiErrorResponseValidationError | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable,
+    TContext = unknown>(options?: { mutation?:CreateMutationOptions<Awaited<ReturnType<typeof updateVariant>>, TError,UpdateVariantMutationVariables, TContext>, fetch?: RequestInit}
+ ): CreateMutationResult<
+        Awaited<ReturnType<typeof updateVariant>>,
+        TError,
+        UpdateVariantMutationVariables,
+        TContext
+      > => {
+      const http = inject(HttpClient);
+      const updateVariantMutationOptions = getUpdateVariantMutationOptions(http, options);
+
+      return injectMutation(() => updateVariantMutationOptions);
+    }

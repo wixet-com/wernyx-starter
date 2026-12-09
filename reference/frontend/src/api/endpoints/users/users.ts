@@ -53,6 +53,8 @@ import type {
   AppUser,
   CursorPageUserRecord,
   ListUsersParams,
+  Profile,
+  ProfileUpdateRequest,
   UserCreateRequest,
   UserRecord
 } from '../../model';
@@ -199,7 +201,145 @@ export function injectMe<TData = Awaited<ReturnType<typeof me>>, TError = ApiErr
 
 
 
-export const listUsers = (
+export const getProfile = (
+    http: HttpClient,
+    options?: { signal?: AbortSignal | null }
+  ): Promise<Profile> => {
+
+    const url = `/api/me/profile`;
+    const request$ = http.get<Profile>(url);
+    if (options?.signal) {
+      return lastValueFrom(request$.pipe(takeUntil(fromEvent(options.signal, 'abort'))));
+    }
+    return lastValueFrom(request$);
+  }
+
+
+
+
+export const getGetProfileQueryKey = () => {
+    return [
+    `/api/me/profile`
+    ] as const;
+    }
+
+
+export const getGetProfileQueryOptions = <TData = Awaited<ReturnType<typeof getProfile>>, TError = ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable>(http: HttpClient,  options?: { query?:Partial<CreateQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProfileQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProfile>>> = ({ signal }) => getProfile(http, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as CreateQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>
+}
+
+export type GetProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getProfile>>>
+export type GetProfileQueryError = ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable
+
+
+/**
+ * Answers `not_found` when they have none.
+ * @summary Returns the authenticated user's profile.
+ */
+export function injectGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TError = ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable>(
+  options?: { query?:Partial<CreateQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>, fetch?: RequestInit} | (() => { query?:Partial<CreateQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>, fetch?: RequestInit})
+
+ ): CreateQueryResult<TData, TError> {
+
+  const http = inject(HttpClient);
+
+  const query = injectQuery(() => {
+    // Resolve options if getter function (for signal reactivity)
+    const _options = typeof options === 'function' ? options() : options;
+    return getGetProfileQueryOptions(http, _options);
+  }) as CreateQueryResult<TData, TError>;
+
+  return query;
+}
+
+
+
+
+
+
+export const updateProfile = (
+    http: HttpClient,
+    profileUpdateRequest: ProfileUpdateRequest, options?: { signal?: AbortSignal | null }
+  ): Promise<Profile> => {
+
+    const url = `/api/me/profile`;
+    const request$ = http.patch<Profile>(url, profileUpdateRequest);
+    if (options?.signal) {
+      return lastValueFrom(request$.pipe(takeUntil(fromEvent(options.signal, 'abort'))));
+    }
+    return lastValueFrom(request$);
+  }
+
+
+
+
+export const getUpdateProfileMutationKey = () => ['updateProfile'] as const;
+
+export const getUpdateProfileMutationOptions = <TError = ApiErrorResponseInvalidJson | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponsePayloadTooLarge | ApiErrorResponseUnsupportedMediaType | ApiErrorResponseValidationError | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable,
+    TContext = unknown>(http: HttpClient, options?: { mutation?:CreateMutationOptions<Awaited<ReturnType<typeof updateProfile>>, TError,UpdateProfileMutationVariables, TContext>, fetch?: RequestInit}
+): CreateMutationOptions<Awaited<ReturnType<typeof updateProfile>>, TError,UpdateProfileMutationVariables, TContext> => {
+
+const mutationKey = getUpdateProfileMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProfile>>, UpdateProfileMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateProfile(http, data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateProfileMutationResult = NonNullable<Awaited<ReturnType<typeof updateProfile>>>
+    export type UpdateProfileMutationBody = ProfileUpdateRequest
+    export type UpdateProfileMutationError = ApiErrorResponseInvalidJson | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponsePayloadTooLarge | ApiErrorResponseUnsupportedMediaType | ApiErrorResponseValidationError | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable
+    export type UpdateProfileMutationVariables = {data: ProfileUpdateRequest}
+
+    /**
+ * Fields left out keep their value; an empty bio clears it. Repeating the same
+ * change has no further effect. Returns the profile after the change.
+ * @summary Changes the bio or the language of the authenticated user's profile.
+ */
+export const injectUpdateProfile = <TError = ApiErrorResponseInvalidJson | ApiErrorResponseUnauthorized | ApiErrorResponseAccountNotLinked | ApiErrorResponseNotFound | ApiErrorResponsePayloadTooLarge | ApiErrorResponseUnsupportedMediaType | ApiErrorResponseValidationError | ApiErrorResponseInternalError | ApiErrorResponseAuthenticationUnavailableOrRequestTimeoutOrServiceUnavailable,
+    TContext = unknown>(options?: { mutation?:CreateMutationOptions<Awaited<ReturnType<typeof updateProfile>>, TError,UpdateProfileMutationVariables, TContext>, fetch?: RequestInit}
+ ): CreateMutationResult<
+        Awaited<ReturnType<typeof updateProfile>>,
+        TError,
+        UpdateProfileMutationVariables,
+        TContext
+      > => {
+      const http = inject(HttpClient);
+      const updateProfileMutationOptions = getUpdateProfileMutationOptions(http, options);
+
+      return injectMutation(() => updateProfileMutationOptions);
+    }
+    export const listUsers = (
     http: HttpClient,
     params?: ListUsersParams, options?: { signal?: AbortSignal | null }
   ): Promise<CursorPageUserRecord> => {

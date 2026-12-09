@@ -7,7 +7,7 @@ import { getListProductsQueryKey } from '../../api/endpoints/products/products';
 const NESTED_PRODUCTS = /^\/api\/users\/[^/]+\/products$/;
 
 /**
- * What to refresh after creating, editing or deleting a product: both listings (all their pages and
+ * What to refresh after creating, editing, duplicating or deleting a product: both listings (all their pages and
  * filters) and the account summary, which counts them.
  *
  *   private readonly productsChanged = injectProductsChanged();

@@ -97,6 +97,39 @@
         }
       }
     },
+    "monitoring": {
+      "projectType": "library",
+      "root": "projects/monitoring",
+      "sourceRoot": "projects/monitoring",
+      "prefix": "wx",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "options": {
+            "project": "projects/monitoring/ng-package.json"
+          },
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/monitoring/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/monitoring/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/monitoring/tsconfig.spec.json",
+            "exclude": [
+              "node_modules/**",
+              "dist/**"
+            ]
+          }
+        }
+      }
+    },
     "api": {
       "projectType": "library",
       "root": "projects/api",
@@ -162,6 +195,7 @@
                 }
               ],
               "outputHashing": "all",
+              "sourceMap": { "scripts": true, "styles": false, "hidden": true },
               "optimization": {
                 "scripts": true,
                 "styles": { "minify": true, "inlineCritical": false },

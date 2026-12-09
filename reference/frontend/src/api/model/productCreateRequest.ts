@@ -8,11 +8,14 @@
 
 export interface ProductCreateRequest {
   /**
+     * Several lines: line breaks are kept (`\r\n` and `\r` become `\n`); tabs and other
+     * control characters are rejected.
      * @minLength 1
      * @maxLength 2000
      */
   description: string;
   /**
+     * One line: control characters, line breaks included, are rejected.
      * @minLength 1
      * @maxLength 100
      */

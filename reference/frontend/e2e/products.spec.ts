@@ -47,7 +47,7 @@ test('create, open, edit and list a product', async ({ page, signedIn: _ }) => {
   await page.getByRole('button', { name: 'New product' }).click();
   const drawer = page.locator('app-product-drawer');
   await drawer.getByLabel('Name').fill('Lamp');
-  await drawer.getByLabel('Description').fill('Desk lamp');
+  await drawer.getByLabel('Description').fill('Desk lamp\nWith a dimmer.');
   await drawer.getByRole('button', { name: 'Save' }).click();
   await expect(drawer).toBeHidden();
 
@@ -55,7 +55,11 @@ test('create, open, edit and list a product', async ({ page, signedIn: _ }) => {
   await table.getByRole('link', { name: 'Lamp' }).click();
   await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Lamp');
-  await expect(page.getByText('Desk lamp')).toBeVisible();
+  // The description keeps its line break, stored by the API and shown by the page.
+  await expect(page.locator('dt:text-is("Description") + dd')).toHaveJSProperty(
+    'innerText',
+    'Desk lamp\nWith a dimmer.',
+  );
 
   await page.getByRole('button', { name: 'Edit' }).click();
   await drawer.getByLabel('Name').fill('Reading lamp');
@@ -73,4 +77,33 @@ test('create, open, edit and list a product', async ({ page, signedIn: _ }) => {
   await expect(
     page.locator('app-account-page').getByRole('link', { name: 'Reading lamp' }),
   ).toBeVisible();
+});
+
+test('duplicate a product and open the copy', async ({ page, signedIn: _ }) => {
+  await page.getByRole('button', { name: 'New product' }).click();
+  const drawer = page.locator('app-product-drawer');
+  await drawer.getByLabel('Name').fill('Chair');
+  await drawer.getByLabel('Description').fill('Oak chair');
+  await drawer.getByRole('button', { name: 'Save' }).click();
+  await expect(drawer).toBeHidden();
+
+  await page.locator('wx-data-table').getByRole('link', { name: 'Chair' }).click();
+  await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
+  const original = page.url();
+
+  const created = page.waitForResponse(
+    (response) => response.request().method() === 'POST' && response.url().endsWith('/duplicate'),
+  );
+  await page.getByRole('button', { name: 'Duplicate' }).click();
+  expect((await created).status()).toBe(201);
+
+  // The page moves to the copy: another id, the same fields.
+  await expect(page).not.toHaveURL(original);
+  await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
+  await expect(page.getByText('Product duplicated. This is the copy.')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Chair');
+  await expect(page.getByText('Oak chair')).toBeVisible();
+
+  await page.locator('wx-breadcrumbs').getByRole('link', { name: 'Products' }).click();
+  await expect(page.locator('wx-data-table').getByRole('link', { name: 'Chair' })).toHaveCount(2);
 });

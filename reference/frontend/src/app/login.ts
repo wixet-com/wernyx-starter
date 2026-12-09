@@ -9,7 +9,11 @@ import { I18n, TranslatePipe, WxAuthLayout, WxSignIn } from '@wixet/ui';
   selector: 'app-login',
   imports: [TranslatePipe, WxAuthLayout, WxSignIn],
   template: `
-    <wx-auth-layout product="example" [headline]="'auth.brand.headline' | t" [features]="features()">
+    <wx-auth-layout
+      product="example"
+      [headline]="'auth.brand.headline' | t"
+      [features]="features()"
+    >
       <wx-sign-in />
       <ng-container wxAuthFooter>© Wixet · {{ 'auth.footer' | t }}</ng-container>
     </wx-auth-layout>

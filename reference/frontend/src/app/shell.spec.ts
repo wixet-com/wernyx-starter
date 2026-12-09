@@ -18,14 +18,25 @@ async function render() {
       provideWixetApi(),
       provideHttpClientTesting(),
       provideI18n({ en: APP_EN, es: APP_ES }),
-      { provide: WixetAuth, useValue: { user: signal({ email: 'ana@example.com' }), pending: signal(false), signOut: vi.fn() } },
+      {
+        provide: WixetAuth,
+        useValue: {
+          user: signal({ email: 'ana@example.com' }),
+          pending: signal(false),
+          signOut: vi.fn(),
+        },
+      },
     ],
   });
   localStorage.setItem('wx-locale', 'en');
   const fixture = TestBed.createComponent(Shell);
   await fixture.whenStable();
   const element: HTMLElement = fixture.nativeElement;
-  return { fixture, http: TestBed.inject(HttpTestingController), text: () => element.textContent ?? '' };
+  return {
+    fixture,
+    http: TestBed.inject(HttpTestingController),
+    text: () => element.textContent ?? '',
+  };
 }
 
 describe('shell', () => {
@@ -37,7 +48,9 @@ describe('shell', () => {
 
   it('shows the name of the local user', async () => {
     const { fixture, http, text } = await render();
-    http.expectOne('/api/me').flush({ id: 'u1', email: 'ana@example.com', first_name: 'Ana', last_name: 'García' });
+    http
+      .expectOne('/api/me')
+      .flush({ id: 'u1', email: 'ana@example.com', first_name: 'Ana', last_name: 'García' });
     await vi.waitFor(async () => {
       await fixture.whenStable();
       expect(text()).toContain('Ana García');
@@ -49,7 +62,10 @@ describe('shell', () => {
     const { fixture, http, text } = await render();
     http
       .expectOne('/api/me')
-      .flush({ code: 'account_not_linked', message: 'Not linked' }, { status: 403, statusText: 'Forbidden' });
+      .flush(
+        { code: 'account_not_linked', message: 'Not linked' },
+        { status: 403, statusText: 'Forbidden' },
+      );
     await vi.waitFor(async () => {
       await fixture.whenStable();
       expect(text()).toContain(APP_EN.api.errors.account_not_linked);

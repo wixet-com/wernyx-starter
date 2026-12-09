@@ -3,7 +3,7 @@
  * Do not edit manually.
  */
 import type { ListQuery } from '@wixet/api';
-import type { ListProductsParams, ListUserProductsParams, ListUsersParams } from './model';
+import type { ListProductsParams, ListUserProductsParams, ListUsersParams, ListVariantsParams } from './model';
 
 /** `GET /products` (`list_products`). */
 export const listProductsQuery: ListQuery<ListProductsParams> = {
@@ -13,6 +13,14 @@ export const listProductsQuery: ListQuery<ListProductsParams> = {
   params: {
     name: { type: 'string', minLength: 1, maxLength: 100 },
   },
+};
+
+/** `GET /products/{product_id}/variants` (`list_variants`). */
+export const listVariantsQuery: ListQuery<ListVariantsParams> = {
+  limit: { min: 1, max: 100, default: 20 },
+  sort: { values: ['id'], default: 'id' },
+  direction: { default: 'desc' },
+  params: {},
 };
 
 /** `GET /users` (`list_users`). */

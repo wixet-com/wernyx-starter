@@ -1,7 +1,16 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { WixetAuth } from '@wixet/auth';
-import { I18n, TranslatePipe, WxButton, WxLanguageSwitch, WxLogo, WxNotification, WxTheme, WxToaster } from '@wixet/ui';
+import {
+  I18n,
+  TranslatePipe,
+  WxButton,
+  WxLanguageSwitch,
+  WxLogo,
+  WxNotification,
+  WxTheme,
+  WxToaster,
+} from '@wixet/ui';
 import { injectMe } from '../api/endpoints/users/users';
 
 /**
@@ -10,19 +19,54 @@ import { injectMe } from '../api/endpoints/users/users';
  */
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe, WxButton, WxLanguageSwitch, WxLogo, WxNotification],
+  imports: [
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    TranslatePipe,
+    WxButton,
+    WxLanguageSwitch,
+    WxLogo,
+    WxNotification,
+  ],
   template: `
-    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-surface px-4 py-3 sm:px-8">
+    <header
+      class="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-surface px-4 py-3 sm:px-8"
+    >
       <div class="flex flex-wrap items-center gap-6">
         <wx-logo product="example" />
         <nav class="flex flex-wrap gap-1" [attr.aria-label]="'app.navigation' | t">
-          <a wxButton appearance="ghost" size="s" iconStart="package" routerLink="/products" routerLinkActive="bg-surface-muted" ariaCurrentWhenActive="page">
+          <a
+            wxButton
+            appearance="ghost"
+            size="s"
+            iconStart="package"
+            routerLink="/products"
+            routerLinkActive="bg-surface-muted"
+            ariaCurrentWhenActive="page"
+          >
             {{ 'app.productsNav' | t }}
           </a>
-          <a wxButton appearance="ghost" size="s" iconStart="users" routerLink="/users" routerLinkActive="bg-surface-muted" ariaCurrentWhenActive="page">
+          <a
+            wxButton
+            appearance="ghost"
+            size="s"
+            iconStart="users"
+            routerLink="/users"
+            routerLinkActive="bg-surface-muted"
+            ariaCurrentWhenActive="page"
+          >
             {{ 'app.usersNav' | t }}
           </a>
-          <a wxButton appearance="ghost" size="s" iconStart="user" routerLink="/account" routerLinkActive="bg-surface-muted" ariaCurrentWhenActive="page">
+          <a
+            wxButton
+            appearance="ghost"
+            size="s"
+            iconStart="user"
+            routerLink="/account"
+            routerLinkActive="bg-surface-muted"
+            ariaCurrentWhenActive="page"
+          >
             {{ 'app.accountNav' | t }}
           </a>
         </nav>
@@ -40,14 +84,23 @@ import { injectMe } from '../api/endpoints/users/users';
         @if (displayName(); as name) {
           <span class="hidden text-sm text-fg-muted sm:inline">{{ name }}</span>
         }
-        <button wxButton appearance="secondary" size="s" iconStart="log-out" [disabled]="auth.pending()" (click)="signOut()">
+        <button
+          wxButton
+          appearance="secondary"
+          size="s"
+          iconStart="log-out"
+          [disabled]="auth.pending()"
+          (click)="signOut()"
+        >
           {{ 'app.signOut' | t }}
         </button>
       </div>
     </header>
     <main class="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-8 sm:px-8">
       @if (notLinked()) {
-        <wx-notification tone="warning" [heading]="'app.notLinked' | t">{{ 'api.errors.account_not_linked' | t }}</wx-notification>
+        <wx-notification tone="warning" [heading]="'app.notLinked' | t">{{
+          'api.errors.account_not_linked' | t
+        }}</wx-notification>
       }
       <router-outlet />
     </main>

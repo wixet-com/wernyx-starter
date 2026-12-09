@@ -9,22 +9,27 @@ export interface Credentials {
   readonly firstName: string;
 }
 
-/** API responses with status ≥ 400 that the test expects; any other one fails the test. */
-export interface ApiFailures {
-  allow(status: number, path: RegExp): void;
+/**
+ * Failures the test expects. Any other API response with status ≥ 400, or any other browser error
+ * (uncaught exception or console error), fails the test.
+ */
+export interface ExpectedFailures {
+  api(status: number, path: RegExp): void;
+  browser(message: RegExp): void;
 }
 
 interface Fixtures {
   credentials: Credentials;
   /** `page` signed in with a new account, on /products. */
   signedIn: Credentials;
-  apiFailures: ApiFailures;
+  failures: ExpectedFailures;
 }
 
 export const test = base.extend<Fixtures>({
-  apiFailures: [
+  failures: [
     async ({ context }, use) => {
       const allowed: { status: number; path: RegExp }[] = [];
+      const allowedErrors: RegExp[] = [];
       const failures: string[] = [];
       const errors: string[] = [];
       const watch = (page: Page) => {
@@ -42,7 +47,10 @@ export const test = base.extend<Fixtures>({
       };
       context.pages().forEach(watch);
       context.on('page', watch);
-      await use({ allow: (status, path) => allowed.push({ status, path }) });
+      await use({
+        api: (status, path) => allowed.push({ status, path }),
+        browser: (message) => allowedErrors.push(message),
+      });
       const unexpected = failures.filter((failure) => {
         const [status, , path] = failure.split(' ');
         return !allowed.some(
@@ -50,7 +58,10 @@ export const test = base.extend<Fixtures>({
         );
       });
       expect(unexpected, 'unexpected API responses ≥ 400').toEqual([]);
-      expect(errors, 'browser errors').toEqual([]);
+      expect(
+        errors.filter((error) => !allowedErrors.some((message) => message.test(error))),
+        'browser errors',
+      ).toEqual([]);
     },
     { auto: true },
   ],

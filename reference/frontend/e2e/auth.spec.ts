@@ -35,7 +35,7 @@ test('signing out in one tab signs out the other ones without reloading', async 
 
 test('deleting the account signs out', async ({ page, signedIn }) => {
   await page.getByRole('link', { name: 'Account' }).click();
-  await expect(page.locator('app-account-page dl')).toContainText(signedIn.email);
+  await expect(page.locator('app-account-page dl', { hasText: signedIn.email })).toBeVisible();
 
   await page.getByRole('button', { name: 'Delete account' }).click();
   const dialog = page.locator('wx-confirm-dialog');

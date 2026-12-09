@@ -8,7 +8,6 @@ import {
   WxButton,
   WxCard,
   WxDescriptionList,
-  WxDialogs,
   WxDrawers,
   WxNotification,
   WxPageHeader,
@@ -16,10 +15,16 @@ import {
   WxToaster,
   type WxBreadcrumb,
 } from '@wixet/ui';
-import { getGetProductQueryKey, injectDeleteProduct, injectGetProduct } from '../../api/endpoints/products/products';
+import {
+  getGetProductQueryKey,
+  injectDuplicateProduct,
+  injectGetProduct,
+} from '../../api/endpoints/products/products';
 import type { Product } from '../../api/model';
 import { injectProductsChanged } from './product-cache';
 import { ProductDrawer, type ProductDrawerResult } from './product-drawer';
+import { injectRemoveProduct } from './product-removal';
+import { ProductVariants } from './product-variants';
 
 /**
  * One product (`GET /products/{id}`). Another user's product answers `not_found`, like a missing one:
@@ -28,7 +33,7 @@ import { ProductDrawer, type ProductDrawerResult } from './product-drawer';
 @Component({
   selector: 'app-product-page',
   host: { class: 'grid gap-6' },
-  imports: [TranslatePipe, WxButton, WxCard, WxDescriptionList, WxNotification, WxPageHeader, WxPageHeaderActions],
+  imports: [ProductVariants, TranslatePipe, WxButton, WxCard, WxDescriptionList, WxNotification, WxPageHeader, WxPageHeaderActions],
   template: `
     <wx-page-header
       [heading]="product.data()?.name ?? ('products.detail' | t)"
@@ -38,6 +43,9 @@ import { ProductDrawer, type ProductDrawerResult } from './product-drawer';
       @if (product.data(); as current) {
         <div wxPageHeaderActions class="flex flex-wrap gap-2">
           <button wxButton appearance="secondary" iconStart="pencil" (click)="edit(current)">{{ 'products.edit' | t }}</button>
+          <button wxButton appearance="secondary" iconStart="copy" [loading]="duplicateProduct.isPending()" (click)="duplicate(current)">
+            {{ 'products.duplicate' | t }}
+          </button>
           <button wxButton appearance="danger" iconStart="trash-2" (click)="remove(current)">{{ 'products.delete' | t }}</button>
         </div>
       }
@@ -48,11 +56,13 @@ import { ProductDrawer, type ProductDrawerResult } from './product-drawer';
     } @else if (product.data(); as current) {
       <wx-card class="block p-6">
         <dl wxDescriptionList>
-          <div><dt>{{ 'products.descriptionField' | t }}</dt><dd class="whitespace-pre-line">{{ current.description || '—' }}</dd></div>
+          <div><dt>{{ 'products.descriptionField' | t }}</dt><dd class="whitespace-pre-line break-words">{{ current.description || '—' }}</dd></div>
           <div><dt>{{ 'products.id' | t }}</dt><dd class="wx-mono">{{ current.id }}</dd></div>
           <div><dt>{{ 'products.owner' | t }}</dt><dd class="wx-mono">{{ current.user_id }}</dd></div>
         </dl>
       </wx-card>
+
+      <app-product-variants [productId]="current.id" />
     }
   `,
 })
@@ -62,11 +72,11 @@ export class ProductPage {
 
   private readonly i18n = inject(I18n);
   private readonly router = inject(Router);
-  private readonly dialogs = inject(WxDialogs);
   private readonly drawers = inject(WxDrawers);
   private readonly toaster = inject(WxToaster);
   private readonly cache = inject(QueryClient);
-  private readonly deleteProduct = injectDeleteProduct();
+  private readonly removeProduct = injectRemoveProduct();
+  protected readonly duplicateProduct = injectDuplicateProduct();
   private readonly productsChanged = injectProductsChanged();
 
   protected readonly product = injectGetProduct(() => this.id());
@@ -88,17 +98,23 @@ export class ProductPage {
     await this.productsChanged();
   }
 
-  protected async remove(product: Product): Promise<void> {
-    const deleted = await this.dialogs.confirmDelete({
-      name: product.name,
-      message: this.i18n.t('products.deleteConfirm'),
-      action: () => this.deleteProduct.mutateAsync({ id: product.id }),
-      errorMessage: (error) => this.i18n.t(apiErrorKey(error)),
-    });
-    if (!deleted) return;
-    this.cache.removeQueries({ queryKey: getGetProductQueryKey(product.id) });
-    this.toaster.success(this.i18n.t('products.deleted'));
+  /** `POST /products/{id}/duplicate`: the copy has a new id and the same fields; the page moves to it. */
+  protected async duplicate(product: Product): Promise<void> {
+    let copy: Product;
+    try {
+      copy = await this.duplicateProduct.mutateAsync({ id: product.id });
+    } catch (error) {
+      this.toaster.error(this.i18n.t(apiErrorKey(error)));
+      return;
+    }
+    this.cache.setQueryData(getGetProductQueryKey(copy.id), copy);
+    this.toaster.success(this.i18n.t('products.duplicated'));
     await this.productsChanged();
-    await this.router.navigateByUrl('/products');
+    await this.router.navigate(['/products', copy.id]);
+  }
+
+  /** Asks first; a product with variants offers to delete them too (`injectRemoveProduct`). */
+  protected async remove(product: Product): Promise<void> {
+    if (await this.removeProduct(product)) await this.router.navigateByUrl('/products');
   }
 }

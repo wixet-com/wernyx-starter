@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import { E2E_PORTS } from './e2e/stack';
 
 /*
  * End-to-end suite (`pnpm e2e`): the example app against the real wx-api-example and Better Auth.
@@ -10,7 +11,9 @@ import { defineConfig, devices } from '@playwright/test';
  * - Better Auth (e2e/auth-server.ts) on 3101, in memory: every run starts with no accounts;
  * - wx-api-example (`cargo run` in E2E_API_DIR, default ../wx-api-example) on 3100, against
  *   DATABASE_URL, whose schema must already be applied (its docs/quickstart.md, steps 2 and 3);
- * - the app (`ng serve example`) on 4300, with the development proxy pointed at both.
+ * - a stand-in for Sentry's ingest (e2e/sentry-sink.ts) on 3102;
+ * - the app (`ng serve example`) on 4300, with the development proxy pointed at both and a Sentry DSN
+ *   pointed at the stand-in, so the tests see what error monitoring sends.
  *
  * With E2E_BASE_URL it starts nothing and tests an app that is already running (for example
  * `pnpm start` with its own services). See docs/development.md.
@@ -18,7 +21,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const external = process.env['E2E_BASE_URL'];
 const ci = !!process.env['CI'];
-const port = { app: 4300, api: 3100, auth: 3101 };
+const port = E2E_PORTS;
 const authUrl = `http://localhost:${port.auth}`;
 const apiUrl = `http://localhost:${port.api}`;
 
@@ -81,7 +84,17 @@ export default defineConfig({
           reuseExistingServer: false,
         },
         {
-          command: `pnpm exec ng serve example --port ${port.app}`,
+          command: 'node e2e/sentry-sink.ts',
+          url: `http://localhost:${port.sentry}/events`,
+          env: { E2E_SENTRY_PORT: String(port.sentry) },
+          reuseExistingServer: false,
+        },
+        {
+          command: [
+            `pnpm exec ng serve example --port ${port.app}`,
+            `--define "WX_SENTRY_DSN='http://e2e@localhost:${port.sentry}/1'"`,
+            `--define "WX_ENVIRONMENT='e2e'"`,
+          ].join(' '),
           url: `http://localhost:${port.app}`,
           env: { API_URL: apiUrl, AUTH_URL: authUrl },
           timeout: 5 * 60_000,

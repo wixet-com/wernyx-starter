@@ -32,8 +32,8 @@ test('create, filter, open and delete a user', async ({ page, signedIn: _ }) => 
   await expect(page).toHaveURL(/\/users(\?|$)/);
 });
 
-test('a user who still has products cannot be deleted', async ({ page, signedIn, apiFailures }) => {
-  apiFailures.allow(409, /^\/api\/users\/[0-9a-f-]{36}$/);
+test('a user who still has products cannot be deleted', async ({ page, signedIn, failures }) => {
+  failures.api(409, /^\/api\/users\/[0-9a-f-]{36}$/);
   const token = await accessToken(page.request);
   const created = await page.request.post('/api/products', {
     headers: { Authorization: `Bearer ${token}` },

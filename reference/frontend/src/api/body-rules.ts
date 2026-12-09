@@ -3,7 +3,13 @@
  * Do not edit manually.
  */
 import type { BodyRules } from '@wixet/api';
-import type { ProductCreateRequest, ProductUpdateRequest, UserCreateRequest } from './model';
+import type { ProductCreateRequest, ProductUpdateRequest, ProfileUpdateRequest, UserCreateRequest, VariantCreateRequest, VariantUpdateRequest } from './model';
+
+/** Body of `PATCH /me/profile`. */
+export const profileUpdateRequestRules: BodyRules<ProfileUpdateRequest> = {
+  bio: { type: 'string', maxLength: 500 },
+  language: { type: 'string' },
+};
 
 /** Body of `POST /products`. */
 export const productCreateRequestRules: BodyRules<ProductCreateRequest> = {
@@ -17,8 +23,20 @@ export const productUpdateRequestRules: BodyRules<ProductUpdateRequest> = {
   name: { type: 'string', minLength: 1, maxLength: 100 },
 };
 
+/** Body of `POST /products/{product_id}/variants`. */
+export const variantCreateRequestRules: BodyRules<VariantCreateRequest> = {
+  name: { type: 'string', required: true, minLength: 1, maxLength: 100 },
+  price_cents: { type: 'integer', minimum: 0, maximum: 1000000000 },
+};
+
 /** Body of `POST /users`. */
 export const userCreateRequestRules: BodyRules<UserCreateRequest> = {
   first_name: { type: 'string', required: true, minLength: 1, maxLength: 100 },
   last_name: { type: 'string', required: true, minLength: 1, maxLength: 100 },
+};
+
+/** Body of `PATCH /variants/{id}`. */
+export const variantUpdateRequestRules: BodyRules<VariantUpdateRequest> = {
+  name: { type: 'string', minLength: 1, maxLength: 100 },
+  price_cents: { type: 'integer', minimum: 0, maximum: 1000000000 },
 };
