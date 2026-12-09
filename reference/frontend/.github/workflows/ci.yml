@@ -3,7 +3,7 @@
 #
 # The E2E job checks out wx-api-example and the libraries it depends on by path (`../wx-api` and
 # `../wx-resource`), side by side with this repository. It only runs when the repository variable
-# `WX_API_EXAMPLE_REPOSITORY` names the wx-api-example repository: `wixet-limited/wixet-api-example`.
+# `WX_API_EXAMPLE_REPOSITORY` names the wx-api-example repository: `wixet-stack/wixet-api-example`.
 # `WX_API_EXAMPLE_REF`, `WX_API_REF` and `WX_RESOURCE_REF` select their branch or tag (default
 # `master`). If those repositories are private, create the secrets `WX_API_EXAMPLE_TOKEN`,
 # `WX_API_TOKEN` and `WX_RESOURCE_TOKEN` with read access to them (a fine-grained token with
@@ -79,13 +79,13 @@ jobs:
           path: wx-api-example
       - uses: actions/checkout@v7
         with:
-          repository: wixet-limited/wixet-api
+          repository: wixet-stack/wixet-api
           ref: ${{ vars.WX_API_REF || 'master' }}
           token: ${{ secrets.WX_API_TOKEN || github.token }}
           path: wx-api
       - uses: actions/checkout@v7
         with:
-          repository: wixet-limited/wixet-resource
+          repository: wixet-stack/wixet-resource
           ref: ${{ vars.WX_RESOURCE_REF || 'master' }}
           token: ${{ secrets.WX_RESOURCE_TOKEN || github.token }}
           path: wx-resource
