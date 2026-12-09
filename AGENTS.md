@@ -54,6 +54,7 @@
 
 - Read `docs/ai/database-schema.md` before changing the schema. **There are no migrations**: do not create migration files, `migrations/` directories, or `ALTER` scripts to apply changes.
 - `sql/schema/schema.sql` is the sole source of desired state, consumed by pg-schema-diff, Cornucopia, and PostgreSQL tests. Keep one plain-DDL file without `psql` meta-commands.
+- A text column a request body writes is `VARCHAR(n)` with the same `n` as the field's `length(max = n)`. `src/modules/column_limits_tests.rs` compares them and lists where each field is stored (`STORED_IN`); a new limited field or bounded column goes there.
 - Workflow: edit `schema.sql` → regenerate Cornucopia → tests (including `schema_tooling`) → `pg-schema-diff plan` → review → `pg-schema-diff apply`, authorizing only reviewed hazards. Never authorize `DELETES_DATA` without human review.
 - Do not run `apply` against shared, remote, or production databases: only local or disposable databases. Present the plan for review.
 - pg-schema-diff does not transform data: renaming becomes drop + add, and adding a `NOT NULL` column to a populated table fails when applied. If a change affects existing data, stop and propose expand → backfill → contract phases.

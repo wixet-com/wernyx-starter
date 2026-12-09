@@ -3,6 +3,9 @@ pub mod products;
 pub mod users;
 
 #[cfg(test)]
+mod column_limits_tests;
+
+#[cfg(test)]
 mod product_integration_tests;
 
 #[cfg(test)]
