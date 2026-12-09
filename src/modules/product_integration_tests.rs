@@ -47,19 +47,24 @@ fn app(pool: &Pool, subject: Option<&str>) -> Router {
         );
     let product_repository = products::infrastructure::PostgresProductRepository::new(pool.clone());
     let variant_repository = products::infrastructure::PostgresVariantRepository::new(pool.clone());
-    let account_router = account::router::router(
+    let account = account::router::endpoints(
         users::api::service(user_repository.clone(), signer.clone()),
         products::api::service(product_repository.clone(), signer.clone()),
         auth.clone(),
     );
-    let (router, openapi) = users::router::router(user_repository, signer.clone(), auth.clone())
-        .merge(products::router::variants_router(
+    let (router, openapi) = users::router::endpoints(user_repository, signer.clone(), auth.clone())
+        .merge(products::router::variant_endpoints(
             variant_repository,
             signer.clone(),
             auth.clone(),
         ))
-        .merge(products::router::router(product_repository, signer, auth))
-        .merge(account_router)
+        .merge(products::router::endpoints(
+            product_repository,
+            signer,
+            auth,
+        ))
+        .merge(account)
+        .into_router()
         .split_for_parts();
     // The merged document keeps the modules; `/me` combines GET (users) and DELETE (account).
     assert!(openapi.paths.paths.contains_key("/users"));

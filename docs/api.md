@@ -83,7 +83,7 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \
 
 The nested listing requires the parent to be the authenticated user; another UUID returns `404`, and unauthenticated access returns `401`. It reuses the DTO, use case, and pagination of the own-products listing; both URLs can share cursors for the same user, filters, and order. There are no nested POST/DELETE routes.
 
-The code belongs to `src/modules/products/`, not users: `router.rs` registers the handler that `#[wx_resource::operation]` generates in `features/list_user_products.rs` (REST only, with the full path; `{id}` is its `id` argument), which calls the use case, and the use case checks the parent. See [Nested resources](ai/nested-resources.md).
+The code belongs to `src/modules/products/`, not users: the `Products` declaration lists it in `custom`, so `router::endpoints` serves the handler that `#[wx_resource::operation]` generates in `features/list_user_products.rs` (REST only, with the full path; `{id}` is its `id` argument), which calls the use case, and the use case checks the parent. See [Nested resources](ai/nested-resources.md).
 
 ## Delete the account
 

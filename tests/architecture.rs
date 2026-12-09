@@ -63,8 +63,6 @@ const ALLOWED_MODULE_ENTRIES: &[&str] = &[
     "router.rs",
     // Optional: public interface for other modules («Between modules»).
     "api.rs",
-    // Optional: composes the MCP tools in `features/`, as `router.rs` does with handlers.
-    "mcp.rs",
     "tests.rs",
     "domain",
     "application",
@@ -316,7 +314,7 @@ const LAYER_RULES: &[LayerRule] = &[
             "wx_resource::operation",
             "wx_resource::crud::Crud",
         ],
-        internal: &["application", "infrastructure", "features", "router", "mcp"],
+        internal: &["application", "infrastructure", "features", "router"],
         idents: &[
             "ApiError",
             "ApplicationError",
@@ -342,7 +340,7 @@ const LAYER_RULES: &[LayerRule] = &[
             "wx_api::mcp",
             "wx_resource::operation",
         ],
-        internal: &["infrastructure", "features", "router", "mcp"],
+        internal: &["infrastructure", "features", "router"],
         idents: &[
             "ApiError",
             "CurrentUser",
@@ -367,7 +365,7 @@ const LAYER_RULES: &[LayerRule] = &[
             "wx_resource::operation",
             "wx_resource::crud::Crud",
         ],
-        internal: &["application", "features", "router", "mcp"],
+        internal: &["application", "features", "router"],
         idents: &[
             "ApiError",
             "ApplicationError",

@@ -28,7 +28,7 @@ use super::super::super::{
         model::{NewVariant, Variant, VariantChanges},
         repository::{VariantFilters, VariantListQuery, VariantPagination, VariantPosition},
     },
-    mcp, router,
+    router,
 };
 use crate::modules::users::api::AppUser;
 
@@ -166,15 +166,13 @@ fn signer() -> CursorSigner {
 #[tokio::test]
 async fn variants_meet_the_owned_resource_contract() {
     let variants = FakeVariants::default();
-    let for_tools = variants.clone();
     let checked = OwnedResource::new(
         "/products/{product_id}/variants",
         user(ANA),
         user(LUIS),
-        move |auth| router::variants_router(variants.clone(), signer(), auth),
+        move |auth| router::variant_endpoints(variants.clone(), signer(), auth),
     )
     .parent(ANA_KEYBOARD, LUIS_KEYBOARD)
-    .tools(move || mcp::variant_tools(for_tools.clone(), signer(), testing::anonymous()))
     .create(json!({ "name": "Spanish layout", "price_cents": 4999 }))
     .update(json!({ "price_cents": 3999 }))
     .check()
@@ -199,7 +197,8 @@ async fn variants_meet_the_owned_resource_contract() {
 }
 
 fn app(variants: FakeVariants, as_user: Uuid) -> Router {
-    router::variants_router(variants, signer(), testing::authenticated(user(as_user)))
+    router::variant_endpoints(variants, signer(), testing::authenticated(user(as_user)))
+        .into_router()
         .split_for_parts()
         .0
 }
@@ -312,7 +311,8 @@ async fn each_product_lists_only_its_variants() {
 async fn variant_tools_take_the_product_next_to_their_input() {
     let client = McpTestClient::authenticated(
         user(ANA),
-        mcp::variant_tools(FakeVariants::default(), signer(), testing::anonymous()),
+        router::variant_endpoints(FakeVariants::default(), signer(), testing::anonymous())
+            .into_tools(),
     );
     let tools = client.list_tools().await;
     let tool = |name: &str| {

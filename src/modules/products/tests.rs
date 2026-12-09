@@ -261,11 +261,12 @@ impl UserResolver for TestResolver {
 
 fn app() -> (wx_api::axum::Router, FakeRepository) {
     let repository = FakeRepository::default();
-    let (router, _) = router::router(
+    let (router, _) = router::endpoints(
         repository.clone(),
         CursorSigner::from_key([7; 32]),
         AuthService::new(TestProvider, TestResolver),
     )
+    .into_router()
     .split_for_parts();
     (router, repository)
 }
@@ -312,16 +313,8 @@ async fn send(
 async fn products_meet_the_owned_resource_contract() {
     let repository = FakeRepository::default();
     let signer = CursorSigner::from_key([7; 32]);
-    let (for_tools, signer_for_tools) = (repository.clone(), signer.clone());
     let checked = OwnedResource::new("/products", user(USER_A), user(USER_B), move |auth| {
-        router::router(repository.clone(), signer.clone(), auth)
-    })
-    .tools(move || {
-        super::mcp::tools(
-            for_tools.clone(),
-            signer_for_tools.clone(),
-            wx_api::auth::testing::anonymous(),
-        )
+        router::endpoints(repository.clone(), signer.clone(), auth)
     })
     .create(json!({ "name": "Keyboard", "description": "Mechanical" }))
     .update(json!({ "name": "Keyboard TKL" }))
@@ -721,11 +714,12 @@ async fn use_cases_are_transport_independent_and_nested_authorization_precedes_r
 
 #[test]
 fn openapi_declares_bearer_auth_and_expected_contracts() {
-    let openapi = router::router(
+    let openapi = router::endpoints(
         FakeRepository::default(),
         CursorSigner::from_key([7; 32]),
         wx_api::auth::testing::anonymous(),
     )
+    .into_router()
     .into_openapi();
     let document = serde_json::to_value(openapi).unwrap();
     for path in ["/products", "/products/{id}", "/users/{id}/products"] {
@@ -770,11 +764,12 @@ fn mcp_client(user: Uuid, repository: FakeRepository) -> wx_api::mcp::testing::M
             first_name: String::new(),
             last_name: String::new(),
         },
-        super::mcp::tools(
+        router::endpoints(
             repository,
             CursorSigner::from_key([7; 32]),
             wx_api::auth::testing::anonymous(),
-        ),
+        )
+        .into_tools(),
     )
 }
 

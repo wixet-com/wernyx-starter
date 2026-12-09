@@ -25,7 +25,7 @@ use wx_resource::{
 
 use crate::modules::users::{
     domain::model::{AppUser, Language, Profile, ProfileChanges},
-    mcp, router,
+    router,
 };
 
 const ANA: Uuid = Uuid::from_u128(1);
@@ -89,7 +89,8 @@ fn user(id: Uuid) -> AppUser {
 }
 
 fn app(profiles: &FakeProfiles, id: Uuid) -> Router {
-    router::profile_router(profiles.clone(), testing::authenticated(user(id)))
+    router::profile_endpoints(profiles.clone(), testing::authenticated(user(id)))
+        .into_router()
         .split_for_parts()
         .0
 }
@@ -208,7 +209,7 @@ async fn invalid_changes_are_rejected() {
 async fn the_profile_requires_a_linked_user() {
     let profiles = FakeProfiles::new();
     let checked = testing::assert_user_required(|auth: AuthService<AppUser>| {
-        router::profile_router(profiles.clone(), auth)
+        router::profile_endpoints(profiles.clone(), auth).into_router()
     })
     .await;
     assert_eq!(checked, ["GET /me/profile", "PATCH /me/profile"]);
@@ -219,7 +220,7 @@ async fn agents_read_and_change_the_profile_of_the_token_user() {
     let profiles = FakeProfiles::new();
     let client = McpTestClient::authenticated(
         user(ANA),
-        mcp::profile_tools(profiles.clone(), testing::anonymous()),
+        router::profile_endpoints(profiles.clone(), testing::anonymous()).into_tools(),
     );
     let tools = client.list_tools().await;
     let annotations =

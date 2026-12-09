@@ -8,7 +8,7 @@ This note describes only this backend's resolver and routes.
 
 ## Composition and routes
 
-`main` declares `.auth()` in `Components`. `bootstrap::build_app` constructs `PostgresUserRepository`, supplies it to `resources.auth_service(...)`, and passes the resulting `AuthService<AppUser>` to the user and product routers, which store it in their state (`UsersState`, `ProductsState`, which derive `wx_api::FromRef`). The resolver is in `src/modules/users/infrastructure/postgres_repository.rs`; it implements `wx_api::auth::UserResolver` using the local `AppUser` model from `users/domain/model.rs`.
+`main` declares `.auth()` in `Components`. `bootstrap::build_app` constructs `PostgresUserRepository`, supplies it to `resources.auth_service(...)`, and passes the resulting `AuthService<AppUser>` to each module's `router::endpoints`, which stores it in its state (`UsersState`, `ProductsState`, which derive `wx_api::FromRef`). The resolver is in `src/modules/users/infrastructure/postgres_repository.rs`; it implements `wx_api::auth::UserResolver` using the local `AppUser` model from `users/domain/model.rs`.
 
 - `GET /me`: protected; returns the loaded local user.
 - `GET`/`PATCH /me/profile`: protected; the user's profile, keyed by the user alone (no id in the request). It is created in the same statement as the user, also by first-access provisioning; a user without one gets `404`.
@@ -21,7 +21,7 @@ Handlers convert identity/DTOs into use case inputs; they do not pass `CurrentUs
 
 ## MCP
 
-`main` declares `.mcp()` after `.auth()`, and `build_app` passes the same `PostgresUserRepository` resolver to `resources.mcp(...)`, with the tools of `users::mcp::tools`, `users::mcp::profile_tools` and `products::mcp::tools` merged. The server is mounted with `Application::with_mcp`. `wx_api` handles all authorization (OAuth challenge, `MCP_RESOURCE_URL` audience, `mcp:read` scope and `mcp:write` for write tools, `Host`/`Origin`, local user); see [`wx_api::guides::mcp`](../../../wx-api/docs/mcp.md).
+`main` declares `.mcp()` after `.auth()`, and `build_app` passes the same `PostgresUserRepository` resolver to `resources.mcp(...)`, with the tools of the modules' endpoints (`users::router::endpoints`, `profile_endpoints`, `products::router::endpoints`, `variant_endpoints`), which bootstrap merges with their routes: each module builds its routes and tools from one state. The server is mounted with `Application::with_mcp`. `wx_api` handles all authorization (OAuth challenge, `MCP_RESOURCE_URL` audience, `mcp:read` scope and `mcp:write` for write tools, `Host`/`Origin`, local user); see [`wx_api::guides::mcp`](../../../wx-api/docs/mcp.md).
 
 - `whoami` tool: the same `#[wx_resource::operation]` as `GET /me` (`users/features/me.rs`), with `mcp(name = "whoami")`. No arguments.
 - `get_profile` (read, no arguments) and `update_profile` (idempotent write, input `{"bio"?, "language"?}`): the operations of `GET`/`PATCH /me/profile`, from the `singular` `resource!` in `users/features/profile.rs`.

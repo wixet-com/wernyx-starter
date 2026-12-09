@@ -122,7 +122,9 @@ mod tests {
         } else {
             testing::anonymous()
         };
-        let (app, _) = router::router(fake.clone(), fake.clone(), auth).split_for_parts();
+        let (app, _) = router::endpoints(fake.clone(), fake.clone(), auth)
+            .into_router()
+            .split_for_parts();
         app.oneshot(
             Request::builder()
                 .method(method)
@@ -142,9 +144,10 @@ mod tests {
     #[tokio::test]
     async fn every_route_requires_a_linked_user() {
         let fake = FakeModules::new();
-        let mut checked =
-            testing::assert_user_required(|auth| router::router(fake.clone(), fake.clone(), auth))
-                .await;
+        let mut checked = testing::assert_user_required(|auth| {
+            router::endpoints(fake.clone(), fake.clone(), auth).into_router()
+        })
+        .await;
         checked.sort();
         assert_eq!(checked, ["DELETE /me", "GET /me/summary"]);
         assert!(fake.state().calls.is_empty());
@@ -230,7 +233,8 @@ mod tests {
 
     #[test]
     fn openapi_declares_both_operations_as_protected() {
-        let api = router::router(FakeModules::new(), FakeModules::new(), testing::anonymous())
+        let api = router::endpoints(FakeModules::new(), FakeModules::new(), testing::anonymous())
+            .into_router()
             .into_openapi();
         let document = serde_json::to_value(api).unwrap();
         let summary = &document["paths"]["/me/summary"]["get"];

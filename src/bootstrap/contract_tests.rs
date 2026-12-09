@@ -18,11 +18,11 @@ use wx_api::{
         body::{Body, to_bytes},
         http::Request,
     },
-    mcp::testing::McpTestClient,
+    mcp::{Endpoints, testing::McpTestClient},
     pagination::CursorSigner,
 };
 
-use super::{Composition, compose};
+use super::compose;
 use crate::modules::{
     products::infrastructure::{PostgresProductRepository, PostgresVariantRepository},
     users::{
@@ -33,7 +33,7 @@ use crate::modules::{
 
 /// The real composition over a pool that never connects: describing the contract needs no
 /// database.
-fn composition() -> Composition {
+fn endpoints() -> Endpoints<AppUser> {
     let config: tokio_postgres::Config = "postgres://contract@localhost/contract".parse().unwrap();
     let pool = Pool::builder(Manager::new(config, NoTls))
         .max_size(1)
@@ -70,7 +70,7 @@ fn assert_matches_contract(file: &str, actual: &Value) {
 #[tokio::test]
 async fn openapi_matches_the_published_contract() {
     let router =
-        Application::from_router(wx_api::service_info!(), composition().router).into_router();
+        Application::from_router(wx_api::service_info!(), endpoints().into_router()).into_router();
     let response = router
         .oneshot(
             Request::builder()
@@ -90,7 +90,7 @@ async fn openapi_matches_the_published_contract() {
 #[test]
 fn only_the_listed_operations_answer_without_credentials() {
     assert_eq!(
-        wx_api::auth::testing::anonymous_operations(composition().router.get_openapi()),
+        wx_api::auth::testing::anonymous_operations(endpoints().into_router().get_openapi()),
         [
             "DELETE /users/{id}",
             "GET /users",
@@ -108,7 +108,7 @@ async fn mcp_tools_match_the_published_contract() {
         first_name: "Contract".into(),
         last_name: String::new(),
     };
-    let tools = McpTestClient::authenticated(user, composition().tools)
+    let tools = McpTestClient::authenticated(user, endpoints().into_tools())
         .list_tools()
         .await;
     assert_matches_contract("mcp-tools.json", &Value::Array(tools));

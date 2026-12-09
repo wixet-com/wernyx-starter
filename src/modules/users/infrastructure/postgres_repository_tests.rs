@@ -171,11 +171,12 @@ async fn exercise_identity(repository: &PostgresUserRepository, pool: &Pool) -> 
         .await;
     ensure!(duplicate.is_err(), "The issuer/subject link must be unique");
 
-    let (app, _) = router::router(
+    let (app, _) = router::endpoints(
         repository.clone(),
         wx_api::pagination::CursorSigner::from_key([9; 32]),
         AuthService::new(FixedIdentity(identity), repository.clone()),
     )
+    .into_router()
     .split_for_parts();
     let response = app
         .oneshot(Request::builder().uri("/me").body(Body::empty())?)
@@ -206,11 +207,12 @@ async fn exercise_provisioning(
         Some(AuthProfile::new("Full Name", "local@example.test").unwrap()),
     )
     .unwrap();
-    let (app, _) = router::router(
+    let (app, _) = router::endpoints(
         repository.clone(),
         wx_api::pagination::CursorSigner::from_key([9; 32]),
         AuthService::new(FixedIdentity(identity.clone()), repository.clone()),
     )
+    .into_router()
     .split_for_parts();
     let spans = RecordedSpans::default();
     let response = {
@@ -393,11 +395,12 @@ async fn exercise_provisioning(
 }
 
 async fn page(repository: &PostgresUserRepository, query: &str) -> anyhow::Result<Value> {
-    let (app, _) = router::router(
+    let (app, _) = router::endpoints(
         repository.clone(),
         wx_api::pagination::CursorSigner::from_key([9; 32]),
         wx_api::auth::testing::anonymous(),
     )
+    .into_router()
     .split_for_parts();
     let response = app
         .oneshot(

@@ -102,11 +102,12 @@ mod tests {
         uri: &str,
         body: Option<Value>,
     ) -> Response {
-        let (app, _) = router::router(
+        let (app, _) = router::endpoints(
             repository.clone(),
             wx_api::pagination::CursorSigner::from_key([7; 32]),
             wx_api::auth::testing::anonymous(),
         )
+        .into_router()
         .split_for_parts();
         let mut request = Request::builder().method(method).uri(uri);
         let body = match body {
@@ -134,11 +135,12 @@ mod tests {
         } else {
             testing::anonymous()
         };
-        let (app, _) = router::router(
+        let (app, _) = router::endpoints(
             repository.clone(),
             wx_api::pagination::CursorSigner::from_key([7; 32]),
             auth,
         )
+        .into_router()
         .split_for_parts();
         app.oneshot(
             Request::builder()
@@ -156,11 +158,12 @@ mod tests {
     async fn every_protected_route_requires_a_linked_user() {
         let repository = FakeRepository::default();
         let checked = wx_api::auth::testing::assert_user_required(|auth| {
-            router::router(
+            router::endpoints(
                 repository.clone(),
                 wx_api::pagination::CursorSigner::from_key([7; 32]),
                 auth,
             )
+            .into_router()
         })
         .await;
         // The `/users` CRUD is public, a demonstration (`docs/api.md`): only `/me` needs a user.
@@ -186,7 +189,7 @@ mod tests {
     }
 
     fn mcp_client() -> wx_api::mcp::testing::McpTestClient {
-        use crate::modules::users::{domain::model::AppUser, mcp};
+        use crate::modules::users::domain::model::AppUser;
 
         wx_api::mcp::testing::McpTestClient::authenticated(
             AppUser {
@@ -195,10 +198,12 @@ mod tests {
                 first_name: "Ana".into(),
                 last_name: "".into(),
             },
-            mcp::tools(
+            router::endpoints(
                 FakeRepository::default(),
                 wx_api::pagination::CursorSigner::from_key([7; 32]),
-            ),
+                wx_api::auth::testing::anonymous(),
+            )
+            .into_tools(),
         )
     }
 
@@ -510,11 +515,12 @@ mod tests {
             .status(),
             StatusCode::BAD_REQUEST
         );
-        let (other_app, _) = router::router(
+        let (other_app, _) = router::endpoints(
             repository.clone(),
             wx_api::pagination::CursorSigner::from_key([8; 32]),
             wx_api::auth::testing::anonymous(),
         )
+        .into_router()
         .split_for_parts();
         let response = other_app
             .oneshot(
@@ -638,11 +644,12 @@ mod tests {
     #[tokio::test]
     async fn json_extractor_preserves_format_and_content_type_errors() {
         let repository = FakeRepository::default();
-        let (app, _) = router::router(
+        let (app, _) = router::endpoints(
             repository.clone(),
             wx_api::pagination::CursorSigner::from_key([7; 32]),
             wx_api::auth::testing::anonymous(),
         )
+        .into_router()
         .split_for_parts();
         let malformed = Request::builder()
             .method(Method::POST)
@@ -766,11 +773,12 @@ mod tests {
 
     #[test]
     fn openapi_preserves_endpoints_and_response_schemas() {
-        let openapi = router::router(
+        let openapi = router::endpoints(
             FakeRepository::default(),
             wx_api::pagination::CursorSigner::from_key([7; 32]),
             wx_api::auth::testing::anonymous(),
         )
+        .into_router()
         .into_openapi();
         let document = serde_json::to_value(openapi).unwrap();
         assert_eq!(
