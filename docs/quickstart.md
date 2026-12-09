@@ -11,7 +11,7 @@ The API downloads JWT keys at startup: it needs a reachable Better Auth service 
 ```sh
 # The library must be next to this repository, not inside it.
 if [ ! -d ../wx-api ]; then
-  git clone git@github.com:wixet-limited/wixet-api.git ../wx-api
+  git clone git@github.com:wixet-stack/wixet-api.git ../wx-api
 fi
 
 if ! command -v pg-schema-diff >/dev/null 2>&1; then
