@@ -9,7 +9,7 @@ use super::super::{
         repository::{ProductFilters, ProductRepository},
     },
 };
-use super::list_products::ListProductsRequest;
+use super::ListProductsRequest;
 use crate::modules::users::api::AppUser;
 use wx_api::{application::ApplicationError, pagination::CursorPage};
 use wx_resource::Owner;

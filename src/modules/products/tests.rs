@@ -26,7 +26,7 @@ use wx_api::{
 };
 use wx_resource::{
     Owner,
-    crud::{Create, Crud, Delete, Get, List, Resource, Update},
+    crud::{Create, Crud, Delete, Get, InUse, List, Resource, Update},
     testing::OwnedResource,
 };
 
@@ -36,12 +36,22 @@ const USER_B: Uuid = Uuid::from_u128(22);
 /// Ids of created products, never reused (they start above the users' ids).
 static NEXT_ID: AtomicU64 = AtomicU64::new(100);
 
+/// The products, the number of listings, and the products that have variants (which the
+/// foreign key of `product_variants` keeps from being deleted).
 #[derive(Clone)]
-struct FakeRepository(Arc<Mutex<Vec<Product>>>, Arc<Mutex<usize>>);
+struct FakeRepository(
+    Arc<Mutex<Vec<Product>>>,
+    Arc<Mutex<usize>>,
+    Arc<Mutex<Vec<Uuid>>>,
+);
 
 impl Default for FakeRepository {
     fn default() -> Self {
-        Self(Arc::new(Mutex::new(Vec::new())), Arc::new(Mutex::new(0)))
+        Self(
+            Arc::new(Mutex::new(Vec::new())),
+            Arc::new(Mutex::new(0)),
+            Arc::default(),
+        )
     }
 }
 
@@ -188,6 +198,10 @@ impl Delete for FakeRepository {
         else {
             return Ok(false);
         };
+        // Like the SQL: only a row the owner deletes meets the foreign key.
+        if self.2.lock().unwrap().contains(&id) {
+            return Err(InUse.into());
+        }
         rows.remove(index);
         Ok(true)
     }
@@ -302,12 +316,18 @@ async fn products_meet_the_owned_resource_contract() {
     let checked = OwnedResource::new("/products", user(USER_A), user(USER_B), move |auth| {
         router::router(repository.clone(), signer.clone(), auth)
     })
-    .tools(move || super::mcp::tools(for_tools.clone(), signer_for_tools.clone()))
+    .tools(move || {
+        super::mcp::tools(
+            for_tools.clone(),
+            signer_for_tools.clone(),
+            wx_api::auth::testing::anonymous(),
+        )
+    })
     .create(json!({ "name": "Keyboard", "description": "Mechanical" }))
     .update(json!({ "name": "Keyboard TKL" }))
     .check()
     .await;
-    // No operation or tool was left out: six routes need a user, five tools.
+    // No operation or tool was left out: seven routes need a user, six tools.
     let rest = checked
         .iter()
         .filter(|c| c.ends_with("403 unlinked"))
@@ -316,7 +336,7 @@ async fn products_meet_the_owned_resource_contract() {
         .iter()
         .filter(|c| c.contains(": needs mcp:write") || c.contains(": works with mcp:read"))
         .count();
-    assert_eq!((rest, tools), (6, 5), "{checked:#?}");
+    assert_eq!((rest, tools), (7, 6), "{checked:#?}");
 }
 
 #[tokio::test]
@@ -402,6 +422,85 @@ async fn listing_filters_sorts_and_continues_by_name() {
             .0,
         StatusCode::UNPROCESSABLE_ENTITY
     );
+}
+
+#[tokio::test]
+async fn duplicate_copies_one_of_the_users_products() {
+    let (app, repository) = app();
+    let (_, original) = send(
+        app.clone(),
+        "POST",
+        "/products",
+        Some("a"),
+        Some(json!({"name":"Keyboard","description":"Mechanical"})),
+    )
+    .await;
+    let uri = format!("/products/{}/duplicate", original["id"].as_str().unwrap());
+
+    let (status, copy) = send(app.clone(), "POST", &uri, Some("a"), None).await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_ne!(copy["id"], original["id"]);
+    for field in ["name", "description", "user_id"] {
+        assert_eq!(copy[field], original[field], "{field}");
+    }
+    assert_eq!(repository.0.lock().unwrap().len(), 2);
+
+    // Another user's product, or one that does not exist, is not found and nothing is copied.
+    let (status, body) = send(app.clone(), "POST", &uri, Some("b"), None).await;
+    assert_eq!(
+        (status, body["code"].clone()),
+        (StatusCode::NOT_FOUND, json!("not_found"))
+    );
+    let missing = format!("/products/{}/duplicate", Uuid::from_u128(999));
+    let (status, _) = send(app, "POST", &missing, Some("a"), None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(repository.0.lock().unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn a_product_with_variants_is_in_use() {
+    let (app, repository) = app();
+    let (_, created) = send(
+        app.clone(),
+        "POST",
+        "/products",
+        Some("a"),
+        Some(json!({ "name": "Keyboard", "description": "Mechanical" })),
+    )
+    .await;
+    let id: Uuid = created["id"].as_str().unwrap().parse().unwrap();
+    repository.2.lock().unwrap().push(id);
+
+    let (status, body) = send(
+        app.clone(),
+        "DELETE",
+        &format!("/products/{id}"),
+        Some("a"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["code"], "in_use");
+    let output = mcp_client(USER_A, repository.clone())
+        .call_tool("delete_product", json!({ "id": id }))
+        .await;
+    assert!(output.is_error);
+    assert_eq!(output.content["code"], "in_use");
+    assert_eq!(repository.0.lock().unwrap().len(), 1, "nothing was deleted");
+
+    // Another user's product is `not_found`, not `in_use`: the conflict does not reveal it.
+    let (status, _) = send(
+        app.clone(),
+        "DELETE",
+        &format!("/products/{id}"),
+        Some("b"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    repository.2.lock().unwrap().clear();
+    let (status, _) = send(app, "DELETE", &format!("/products/{id}"), Some("a"), None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
 }
 
 #[tokio::test]
@@ -671,7 +770,11 @@ fn mcp_client(user: Uuid, repository: FakeRepository) -> wx_api::mcp::testing::M
             first_name: String::new(),
             last_name: String::new(),
         },
-        super::mcp::tools(repository, CursorSigner::from_key([7; 32])),
+        super::mcp::tools(
+            repository,
+            CursorSigner::from_key([7; 32]),
+            wx_api::auth::testing::anonymous(),
+        ),
     )
 }
 
@@ -687,7 +790,7 @@ async fn mcp_tools_are_annotated_by_what_they_change() {
             .unwrap_or_else(|| panic!("missing tool {name}"))["annotations"]
             .clone()
     };
-    assert_eq!(tools.len(), 5);
+    assert_eq!(tools.len(), 6);
     assert_eq!(annotations("list_products")["readOnlyHint"], true);
     assert_eq!(annotations("get_product")["readOnlyHint"], true);
     let update = annotations("update_product");
@@ -703,6 +806,14 @@ async fn mcp_tools_are_annotated_by_what_they_change() {
         (
             create["readOnlyHint"].clone(),
             create["destructiveHint"].clone()
+        ),
+        (json!(false), json!(false))
+    );
+    let duplicate = annotations("duplicate_product");
+    assert_eq!(
+        (
+            duplicate["readOnlyHint"].clone(),
+            duplicate["destructiveHint"].clone()
         ),
         (json!(false), json!(false))
     );

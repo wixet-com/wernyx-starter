@@ -46,12 +46,18 @@ fn app(pool: &Pool, subject: Option<&str>) -> Router {
             user_repository.clone(),
         );
     let product_repository = products::infrastructure::PostgresProductRepository::new(pool.clone());
+    let variant_repository = products::infrastructure::PostgresVariantRepository::new(pool.clone());
     let account_router = account::router::router(
         users::api::service(user_repository.clone(), signer.clone()),
         products::api::service(product_repository.clone(), signer.clone()),
         auth.clone(),
     );
     let (router, openapi) = users::router::router(user_repository, signer.clone(), auth.clone())
+        .merge(products::router::variants_router(
+            variant_repository,
+            signer.clone(),
+            auth.clone(),
+        ))
         .merge(products::router::router(product_repository, signer, auth))
         .merge(account_router)
         .split_for_parts();
@@ -279,6 +285,9 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
         json!({"name":"Name", "description":"x".repeat(2001)}),
         json!({"name":"Name", "description":"Description", "user_id": BOB}),
         json!({"name":"Name", "description":"Description", "owner_id": BOB}),
+        json!({"name":"Two\nlines", "description":"Description"}),
+        json!({"name":"Name", "description":"Tab\tseparated"}),
+        json!({"name":"Name", "description":"Bell\u{7}"}),
     ] {
         ensure!(
             send(&alice, Method::POST, "/products", Some(body)).await?.0
@@ -362,6 +371,33 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
             && body["description"] == "Changed",
         "A partial update must change only the fields sent: {status} {body}"
     );
+    let (status, body) = send(
+        &alice,
+        Method::PATCH,
+        &format!("/products/{own}"),
+        Some(json!({"description": " First line\r\n\r\nThird line\r"})),
+    )
+    .await?;
+    ensure!(
+        status == StatusCode::OK && body["description"] == "First line\n\nThird line",
+        "A multi-line description must keep its line breaks as line feeds: {status} {body}"
+    );
+    let (_, body) = send(&alice, Method::GET, &format!("/products/{own}"), None).await?;
+    ensure!(
+        body["description"] == "First line\n\nThird line",
+        "A multi-line description must be stored as sent: {body}"
+    );
+    ensure!(
+        send(
+            &alice,
+            Method::PATCH,
+            &format!("/products/{own}"),
+            Some(json!({"description": "Bell\u{7}"}))
+        )
+        .await?
+        .0 == StatusCode::UNPROCESSABLE_ENTITY,
+        "A control character other than a line break must be rejected"
+    );
     ensure!(
         send(
             &alice,
@@ -443,7 +479,233 @@ async fn exercise(pool: &Pool) -> anyhow::Result<()> {
         "There must be no cascading deletion through the users CRUD"
     );
     drop(client);
+    variants(pool).await?;
     account_deletion(pool).await
+}
+
+async fn variants_of(pool: &Pool, owner: Uuid) -> anyhow::Result<i64> {
+    Ok(pool
+        .get()
+        .await?
+        .query_one(
+            "SELECT count(*) FROM product_variants WHERE user_id = $1",
+            &[&owner],
+        )
+        .await?
+        .get(0))
+}
+
+async fn product_of(pool: &Pool, owner: Uuid, skip: i64) -> anyhow::Result<Uuid> {
+    Ok(pool
+        .get()
+        .await?
+        .query_one(
+            "SELECT id FROM products WHERE user_id = $1 ORDER BY id OFFSET $2 LIMIT 1",
+            &[&owner, &skip],
+        )
+        .await?
+        .get(0))
+}
+
+/// A product's variants over the real SQL: created and listed only under one of the owner's
+/// products, scoped by their own owner, a cursor bound to its product, the composite foreign
+/// key and the price check, and a product with variants that cannot be deleted. Leaves two
+/// variants of Alice's and one of Bob's for the account deletion.
+async fn variants(pool: &Pool) -> anyhow::Result<()> {
+    let alice = app(pool, Some("alice"));
+    let bob = app(pool, Some("bob"));
+    let (keyboard, mouse) = (
+        product_of(pool, ALICE, 0).await?,
+        product_of(pool, ALICE, 1).await?,
+    );
+    let bobs = product_of(pool, BOB, 0).await?;
+    let under = |product: Uuid| format!("/products/{product}/variants");
+
+    let (status, created) = send(
+        &alice,
+        Method::POST,
+        &under(keyboard),
+        Some(json!({ "name": " Black ", "price_cents": 100 })),
+    )
+    .await?;
+    ensure!(
+        status == StatusCode::CREATED,
+        "Variant not created: {status} {created}"
+    );
+    let first = Uuid::parse_str(created["id"].as_str().context("Missing ID")?)?;
+    ensure!(first.get_version_num() == 7, "ID not generated as UUIDv7");
+    ensure!(
+        created["product_id"] == keyboard.to_string()
+            && created["user_id"] == ALICE.to_string()
+            && created["name"] == "Black",
+        "Wrong variant: {created}"
+    );
+    for product in [bobs, Uuid::max()] {
+        let (status, _) = send(
+            &alice,
+            Method::POST,
+            &under(product),
+            Some(json!({ "name": "Stolen", "price_cents": 1 })),
+        )
+        .await?;
+        ensure!(
+            status == StatusCode::NOT_FOUND,
+            "Creating under another user's or a missing product: {status}"
+        );
+        let (status, _) = send(&alice, Method::GET, &under(product), None).await?;
+        ensure!(
+            status == StatusCode::NOT_FOUND,
+            "Listing under another user's or a missing product: {status}"
+        );
+    }
+    ensure!(variants_of(pool, BOB).await? == 0, "A variant went to Bob");
+    let (status, page) = send(&bob, Method::GET, &under(bobs), None).await?;
+    ensure!(
+        status == StatusCode::OK && page["items"] == json!([]),
+        "An owned product without variants is an empty page: {status} {page}"
+    );
+
+    // Three variants of the keyboard, two of them per page; the cursor is the keyboard's.
+    for name in ["White", "Red"] {
+        let (status, _) = send(
+            &alice,
+            Method::POST,
+            &under(keyboard),
+            Some(json!({ "name": name, "price_cents": 200 })),
+        )
+        .await?;
+        ensure!(
+            status == StatusCode::CREATED,
+            "Variant not created: {status}"
+        );
+    }
+    let (status, page) = send(
+        &alice,
+        Method::GET,
+        &format!("{}?limit=2", under(keyboard)),
+        None,
+    )
+    .await?;
+    ensure!(
+        status == StatusCode::OK && page["items"].as_array().map(Vec::len) == Some(2),
+        "First page: {status} {page}"
+    );
+    let cursor = page["next_cursor"].as_str().context("Missing cursor")?;
+    let (status, next) = send(
+        &alice,
+        Method::GET,
+        &format!("{}?limit=2&after={cursor}", under(keyboard)),
+        None,
+    )
+    .await?;
+    ensure!(
+        status == StatusCode::OK
+            && next["items"].as_array().map(Vec::len) == Some(1)
+            && next["has_more"] == false,
+        "Second page: {status} {next}"
+    );
+    let (status, _) = send(
+        &alice,
+        Method::GET,
+        &format!("{}?limit=2&after={cursor}", under(mouse)),
+        None,
+    )
+    .await?;
+    ensure!(
+        status == StatusCode::BAD_REQUEST,
+        "A cursor of one product must be rejected under another: {status}"
+    );
+
+    let item = format!("/variants/{first}");
+    for method in [Method::GET, Method::DELETE] {
+        let (status, _) = send(&bob, method.clone(), &item, None).await?;
+        ensure!(
+            status == StatusCode::NOT_FOUND,
+            "{method} of another user's variant: {status}"
+        );
+    }
+    let (status, _) = send(
+        &bob,
+        Method::PATCH,
+        &item,
+        Some(json!({ "price_cents": 1 })),
+    )
+    .await?;
+    ensure!(
+        status == StatusCode::NOT_FOUND,
+        "PATCH of another user's variant: {status}"
+    );
+    let (status, updated) = send(
+        &alice,
+        Method::PATCH,
+        &item,
+        Some(json!({ "price_cents": 50 })),
+    )
+    .await?;
+    ensure!(
+        status == StatusCode::OK && updated["price_cents"] == 50 && updated["name"] == "Black",
+        "PATCH keeps what is left out: {status} {updated}"
+    );
+
+    // A product with variants is in use; another user's is not found, not in use.
+    let (status, body) = send(
+        &alice,
+        Method::DELETE,
+        &format!("/products/{keyboard}"),
+        None,
+    )
+    .await?;
+    ensure!(
+        status == StatusCode::CONFLICT && body["code"] == "in_use",
+        "Deleting a product with variants: {status} {body}"
+    );
+    let (status, _) = send(&bob, Method::DELETE, &format!("/products/{keyboard}"), None).await?;
+    ensure!(
+        status == StatusCode::NOT_FOUND,
+        "Bob deleting Alice's product: {status}"
+    );
+
+    // The database keeps the variant's owner equal to its product's, and the price valid.
+    let client = pool.get().await?;
+    let foreign = client
+        .execute(
+            "INSERT INTO product_variants (product_id, user_id, name, price_cents) VALUES ($1, $2, 'X', 1)",
+            &[&keyboard, &BOB],
+        )
+        .await;
+    ensure!(
+        foreign.is_err_and(|error| wx_api::database::is_referenced(&error)),
+        "A variant whose owner is not its product's must be rejected"
+    );
+    let negative = client
+        .execute(
+            "INSERT INTO product_variants (product_id, user_id, name, price_cents) VALUES ($1, $2, 'X', -1)",
+            &[&keyboard, &ALICE],
+        )
+        .await;
+    ensure!(negative.is_err(), "A negative price must be rejected");
+    drop(client);
+
+    let (status, _) = send(&alice, Method::DELETE, &item, None).await?;
+    ensure!(
+        status == StatusCode::NO_CONTENT,
+        "Deleting a variant: {status}"
+    );
+    let (status, _) = send(&alice, Method::DELETE, &item, None).await?;
+    ensure!(status == StatusCode::NOT_FOUND, "A second delete: {status}");
+    let (status, _) = send(
+        &bob,
+        Method::POST,
+        &under(bobs),
+        Some(json!({ "name": "Bob's", "price_cents": 1 })),
+    )
+    .await?;
+    ensure!(status == StatusCode::CREATED, "Bob's variant: {status}");
+    ensure!(
+        variants_of(pool, ALICE).await? == 2 && variants_of(pool, BOB).await? == 1,
+        "Two variants of Alice's and one of Bob's remain"
+    );
+    Ok(())
 }
 
 async fn products_of(pool: &Pool, owner: Uuid) -> anyhow::Result<i64> {
@@ -474,6 +736,11 @@ async fn account_deletion(pool: &Pool) -> anyhow::Result<()> {
     let alice = app(pool, Some("alice"));
     let alice_products = products_of(pool, ALICE).await?;
     let bob_products = products_of(pool, BOB).await?;
+    let bob_variants = variants_of(pool, BOB).await?;
+    ensure!(
+        variants_of(pool, ALICE).await? > 0,
+        "The scenario needs variants of the deleted account"
+    );
     ensure!(
         alice_products > 0 && bob_products > 0,
         "The scenario needs products of both users"
@@ -558,11 +825,13 @@ async fn account_deletion(pool: &Pool) -> anyhow::Result<()> {
     );
     ensure!(!user_exists(pool, ALICE).await?, "The account still exists");
     ensure!(
-        products_of(pool, ALICE).await? == 0,
-        "Products of the account remain"
+        products_of(pool, ALICE).await? == 0 && variants_of(pool, ALICE).await? == 0,
+        "Products or variants of the account remain"
     );
     ensure!(
-        products_of(pool, BOB).await? == bob_products && user_exists(pool, BOB).await?,
+        products_of(pool, BOB).await? == bob_products
+            && variants_of(pool, BOB).await? == bob_variants
+            && user_exists(pool, BOB).await?,
         "The deletion affected another account"
     );
     // Without a profile in the identity there is no reprovisioning: no local user remains.

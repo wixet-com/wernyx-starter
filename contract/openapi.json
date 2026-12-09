@@ -91,6 +91,27 @@
           }
         ]
       },
+      "ApiErrorResponse_in_use": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiErrorResponse"
+          },
+          {
+            "properties": {
+              "code": {
+                "enum": [
+                  "in_use"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "code"
+            ],
+            "type": "object"
+          }
+        ]
+      },
       "ApiErrorResponse_internal_error": {
         "allOf": [
           {
@@ -450,6 +471,34 @@
         ],
         "type": "object"
       },
+      "CursorPage_Variant": {
+        "description": "A page of results, in the requested order. Request the next one with `after` = `next_cursor` and the same filters and order.",
+        "properties": {
+          "has_more": {
+            "description": "Whether there is a next page: `next_cursor` is not `null`.",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Variant"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "The `after` of the next page; `null` on the last page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ],
+        "type": "object"
+      },
       "IssueParams": {
         "description": "The limits of the broken rule. For `length`, counted in characters (or items, for a list); for `range`, the allowed values.",
         "properties": {
@@ -481,6 +530,14 @@
         },
         "type": "object"
       },
+      "Language": {
+        "description": "The language the user reads the application in.",
+        "enum": [
+          "en",
+          "es"
+        ],
+        "type": "string"
+      },
       "Product": {
         "properties": {
           "description": {
@@ -510,11 +567,13 @@
         "additionalProperties": false,
         "properties": {
           "description": {
+            "description": "Several lines: line breaks are kept (`\\r\\n` and `\\r` become `\\n`); tabs and other\ncontrol characters are rejected.",
             "maxLength": 2000,
             "minLength": 1,
             "type": "string"
           },
           "name": {
+            "description": "One line: control characters, line breaks included, are rejected.",
             "example": "Keyboard",
             "maxLength": 100,
             "minLength": 1,
@@ -532,15 +591,50 @@
         "description": "Fields to change; a field left out keeps its value.",
         "properties": {
           "description": {
+            "description": "Several lines: line breaks are kept (`\\r\\n` and `\\r` become `\\n`); tabs and other\ncontrol characters are rejected.",
             "maxLength": 2000,
             "minLength": 1,
             "type": "string"
           },
           "name": {
+            "description": "One line: control characters, line breaks included, are rejected.",
             "example": "Keyboard",
             "maxLength": 100,
             "minLength": 1,
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Profile": {
+        "description": "The user's profile: one per user, created with it (`GET /me/profile`).",
+        "properties": {
+          "bio": {
+            "description": "Free text about the user; empty when they wrote none.",
+            "type": "string"
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          }
+        },
+        "required": [
+          "bio",
+          "language"
+        ],
+        "type": "object"
+      },
+      "ProfileUpdateRequest": {
+        "additionalProperties": false,
+        "description": "Fields to change; a field left out keeps its value.",
+        "properties": {
+          "bio": {
+            "description": "An empty text clears it. Several lines: line breaks are kept (`\\r\\n` and `\\r` become\n`\\n`); tabs and other control characters are rejected.",
+            "example": "Backend developer",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
           }
         },
         "type": "object"
@@ -609,6 +703,86 @@
           "code",
           "message"
         ],
+        "type": "object"
+      },
+      "Variant": {
+        "description": "A variant of one of the user's products (a size, a colour). Its owner is its product's.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price_cents": {
+            "description": "Price in cents, never negative.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "product_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "product_id",
+          "user_id",
+          "name",
+          "price_cents"
+        ],
+        "type": "object"
+      },
+      "VariantCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "One line: control characters, line breaks included, are rejected.",
+            "example": "Spanish layout",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "price_cents": {
+            "example": 4999,
+            "format": "int64",
+            "maximum": 1000000000,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "price_cents"
+        ],
+        "type": "object"
+      },
+      "VariantUpdateRequest": {
+        "additionalProperties": false,
+        "description": "Fields to change; a field left out keeps its value.",
+        "properties": {
+          "name": {
+            "description": "One line: control characters, line breaks included, are rejected.",
+            "example": "Spanish layout",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "price_cents": {
+            "format": "int64",
+            "maximum": 1000000000,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       }
     },
@@ -771,6 +945,208 @@
         ]
       }
     },
+    "/me/profile": {
+      "get": {
+        "description": "Answers `not_found` when they have none.",
+        "operationId": "get_profile",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            },
+            "description": "Owned profile"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_unauthorized"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_account_not_linked"
+                }
+              }
+            },
+            "description": "The identity has no linked local account"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_not_found"
+                }
+              }
+            },
+            "description": "Profile not found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_internal_error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_authentication_unavailable_or_request_timeout_or_service_unavailable"
+                }
+              }
+            },
+            "description": "Temporarily unavailable (authentication provider, database or request timeout); it can be retried"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Returns the authenticated user's profile.",
+        "tags": [
+          "Users"
+        ]
+      },
+      "patch": {
+        "description": "Fields left out keep their value; an empty bio clears it. Repeating the same\nchange has no further effect. Returns the profile after the change.",
+        "operationId": "update_profile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            },
+            "description": "Profile updated"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_invalid_json"
+                }
+              }
+            },
+            "description": "Invalid request: malformed JSON body"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_unauthorized"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_account_not_linked"
+                }
+              }
+            },
+            "description": "The identity has no linked local account"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_not_found"
+                }
+              }
+            },
+            "description": "Profile not found"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_payload_too_large"
+                }
+              }
+            },
+            "description": "Request body too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_unsupported_media_type"
+                }
+              }
+            },
+            "description": "Content-Type: application/json is required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_validation_error"
+                }
+              }
+            },
+            "description": "Invalid input data"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_internal_error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_authentication_unavailable_or_request_timeout_or_service_unavailable"
+                }
+              }
+            },
+            "description": "Temporarily unavailable (authentication provider, database or request timeout); it can be retried"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Changes the bio or the language of the authenticated user's profile.",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
     "/me/summary": {
       "get": {
         "operationId": "account_summary",
@@ -894,7 +1270,7 @@
             }
           },
           {
-            "description": "Case-insensitive literal substring; % and _ are literal characters.",
+            "description": "Case-insensitive literal substring; % and _ are literal characters. One line: control\ncharacters, line breaks included, are rejected.",
             "in": "query",
             "name": "name",
             "required": false,
@@ -1104,7 +1480,7 @@
     },
     "/products/{id}": {
       "delete": {
-        "description": "A missing product and another user's product both answer `not_found`.",
+        "description": "A missing product and another user's product both answer `not_found`. A product with\nvariants answers `in_use`; delete its variants first.",
         "operationId": "delete_product",
         "parameters": [
           {
@@ -1160,6 +1536,16 @@
               }
             },
             "description": "Product not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_in_use"
+                }
+              }
+            },
+            "description": "`in_use`: Other items depend on it; delete them first"
           },
           "500": {
             "content": {
@@ -1420,6 +1806,399 @@
           }
         ],
         "summary": "Changes the name or the description of one of the authenticated user's products.",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/products/{id}/duplicate": {
+      "post": {
+        "description": "A missing product and another user's product both answer `not_found`.",
+        "operationId": "duplicate_product",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            },
+            "description": "Copy created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_invalid_path"
+                }
+              }
+            },
+            "description": "Invalid request: invalid path parameters"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_unauthorized"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_account_not_linked"
+                }
+              }
+            },
+            "description": "The identity has no linked local account"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_not_found"
+                }
+              }
+            },
+            "description": "Product not found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_internal_error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_authentication_unavailable_or_request_timeout_or_service_unavailable"
+                }
+              }
+            },
+            "description": "Temporarily unavailable (authentication provider, database or request timeout); it can be retried"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Creates a copy of one of the authenticated user's products, with the same name and\ndescription, and returns the copy with its own id.",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/products/{product_id}/variants": {
+      "get": {
+        "description": "Returns one page; pass its `next_cursor` as `after`, with the same product, filters and order, to get the next one. A missing product and another user's product both answer `not_found`.",
+        "operationId": "list_variants",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum number of items in the page.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "`next_cursor` of the previous page, unchanged; keep its filters and order.",
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "maxLength": 4096,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Field to sort by.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "id",
+              "enum": [
+                "id"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Sort direction.",
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPage_Variant"
+                }
+              }
+            },
+            "description": "Page of the product's variants"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_invalid_cursor_or_invalid_path_or_invalid_query"
+                }
+              }
+            },
+            "description": "Invalid request: invalid query parameters, invalid path parameters"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_unauthorized"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_account_not_linked"
+                }
+              }
+            },
+            "description": "The identity has no linked local account"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_not_found"
+                }
+              }
+            },
+            "description": "Product not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_validation_error"
+                }
+              }
+            },
+            "description": "Invalid input data"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_internal_error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_authentication_unavailable_or_request_timeout_or_service_unavailable"
+                }
+              }
+            },
+            "description": "Temporarily unavailable (authentication provider, database or request timeout); it can be retried"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Lists the variants of a product of the authenticated user.",
+        "tags": [
+          "Products"
+        ]
+      },
+      "post": {
+        "description": "A missing product and another user's product both answer `not_found`.",
+        "operationId": "create_variant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VariantCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Variant"
+                }
+              }
+            },
+            "description": "Variant created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_invalid_json_or_invalid_path"
+                }
+              }
+            },
+            "description": "Invalid request: malformed JSON body, invalid path parameters"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_unauthorized"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_account_not_linked"
+                }
+              }
+            },
+            "description": "The identity has no linked local account"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_not_found"
+                }
+              }
+            },
+            "description": "Product not found"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_payload_too_large"
+                }
+              }
+            },
+            "description": "Request body too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_unsupported_media_type"
+                }
+              }
+            },
+            "description": "Content-Type: application/json is required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_validation_error"
+                }
+              }
+            },
+            "description": "Invalid input data"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_internal_error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_authentication_unavailable_or_request_timeout_or_service_unavailable"
+                }
+              }
+            },
+            "description": "Temporarily unavailable (authentication provider, database or request timeout); it can be retried"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Creates a variant in a product of the authenticated user and returns it with its id.",
         "tags": [
           "Products"
         ]
@@ -1862,7 +2641,7 @@
             }
           },
           {
-            "description": "Case-insensitive literal substring; % and _ are literal characters.",
+            "description": "Case-insensitive literal substring; % and _ are literal characters. One line: control\ncharacters, line breaks included, are rejected.",
             "in": "query",
             "name": "name",
             "required": false,
@@ -1961,6 +2740,329 @@
           }
         ],
         "summary": "Lists the products of the user in the path, who must be the authenticated user.",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/variants/{id}": {
+      "delete": {
+        "description": "A missing variant and another user's variant both answer `not_found`.",
+        "operationId": "delete_variant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Variant deleted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_invalid_path"
+                }
+              }
+            },
+            "description": "Invalid request: invalid path parameters"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_unauthorized"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_account_not_linked"
+                }
+              }
+            },
+            "description": "The identity has no linked local account"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_not_found"
+                }
+              }
+            },
+            "description": "Variant not found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_internal_error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_authentication_unavailable_or_request_timeout_or_service_unavailable"
+                }
+              }
+            },
+            "description": "Temporarily unavailable (authentication provider, database or request timeout); it can be retried"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Deletes one of the authenticated user's variants by id.",
+        "tags": [
+          "Products"
+        ]
+      },
+      "get": {
+        "description": "A missing variant and another user's variant both answer `not_found`.",
+        "operationId": "get_variant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Variant"
+                }
+              }
+            },
+            "description": "Owned variant"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_invalid_path"
+                }
+              }
+            },
+            "description": "Invalid request: invalid path parameters"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_unauthorized"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_account_not_linked"
+                }
+              }
+            },
+            "description": "The identity has no linked local account"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_not_found"
+                }
+              }
+            },
+            "description": "Variant not found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_internal_error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_authentication_unavailable_or_request_timeout_or_service_unavailable"
+                }
+              }
+            },
+            "description": "Temporarily unavailable (authentication provider, database or request timeout); it can be retried"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Returns one of the authenticated user's variants by id.",
+        "tags": [
+          "Products"
+        ]
+      },
+      "patch": {
+        "description": "Fields left out keep their value; repeating the same change has no further effect. Returns the variant after the change. A missing variant and another user's variant both answer `not_found`.",
+        "operationId": "update_variant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VariantUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Variant"
+                }
+              }
+            },
+            "description": "Variant updated"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_invalid_json_or_invalid_path"
+                }
+              }
+            },
+            "description": "Invalid request: malformed JSON body, invalid path parameters"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_unauthorized"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_account_not_linked"
+                }
+              }
+            },
+            "description": "The identity has no linked local account"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_not_found"
+                }
+              }
+            },
+            "description": "Variant not found"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_payload_too_large"
+                }
+              }
+            },
+            "description": "Request body too large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_unsupported_media_type"
+                }
+              }
+            },
+            "description": "Content-Type: application/json is required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_validation_error"
+                }
+              }
+            },
+            "description": "Invalid input data"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_internal_error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse_authentication_unavailable_or_request_timeout_or_service_unavailable"
+                }
+              }
+            },
+            "description": "Temporarily unavailable (authentication provider, database or request timeout); it can be retried"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Changes one of the authenticated user's variants.",
         "tags": [
           "Products"
         ]

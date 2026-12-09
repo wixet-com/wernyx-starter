@@ -5,9 +5,16 @@
 -- index. Patterns arrive escaped by wx_api::database::contains_pattern.
 
 --! insert_user
-INSERT INTO users (first_name, last_name)
-VALUES (:first_name, :last_name)
-RETURNING id, first_name, last_name;
+-- The user and its profile, in one statement.
+WITH inserted AS (
+    INSERT INTO users (first_name, last_name)
+    VALUES (:first_name, :last_name)
+    RETURNING id, first_name, last_name
+), profile AS (
+    INSERT INTO profiles (user_id)
+    SELECT id FROM inserted
+)
+SELECT id, first_name, last_name FROM inserted;
 
 --! list_users_by_id_asc
 WITH scanned AS NOT MATERIALIZED (
@@ -256,8 +263,30 @@ WHERE auth_issuer = :issuer AND auth_subject = :subject
 -- On conflict, only the link is kept; the existing profile is never overwritten.
 -- RETURNING also returns the winning user of a concurrent provisioning; `inserted`
 -- (xmax = 0) distinguishes the row created by this statement from one that already existed.
-INSERT INTO users (first_name, last_name, email, auth_issuer, auth_subject)
-VALUES (:name, '', :email, :issuer, :subject)
-ON CONFLICT (auth_issuer, auth_subject)
-DO UPDATE SET auth_subject = EXCLUDED.auth_subject
-RETURNING id, email, first_name, last_name, (xmax = 0) AS inserted;
+-- The profile is created in the same statement; for a user that already existed, ON CONFLICT
+-- keeps its profile (or creates the one a user from before profiles lacks).
+WITH provisioned AS (
+    INSERT INTO users (first_name, last_name, email, auth_issuer, auth_subject)
+    VALUES (:name, '', :email, :issuer, :subject)
+    ON CONFLICT (auth_issuer, auth_subject)
+    DO UPDATE SET auth_subject = EXCLUDED.auth_subject
+    RETURNING id, email, first_name, last_name, (xmax = 0) AS inserted
+), profile AS (
+    INSERT INTO profiles (user_id)
+    SELECT id FROM provisioned
+    ON CONFLICT (user_id) DO NOTHING
+)
+SELECT id, email, first_name, last_name, inserted FROM provisioned;
+
+--! get_profile
+SELECT bio, language
+FROM profiles
+WHERE user_id = :user_id;
+
+--! update_profile (bio?, language?)
+-- A NULL field keeps its value.
+UPDATE profiles
+SET bio = COALESCE(:bio, bio),
+    language = COALESCE(:language, language)
+WHERE user_id = :user_id
+RETURNING bio, language;

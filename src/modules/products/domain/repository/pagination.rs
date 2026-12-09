@@ -3,8 +3,8 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::super::model::Product;
-use wx_resource::Scoped;
+use super::super::model::{Product, Variant};
+use wx_resource::{Scoped, ScopedIn};
 
 /// The client's filters. The owner is not one: `Crud::list` scopes them with the
 /// authenticated owner, and the cursor is bound to both.
@@ -22,5 +22,21 @@ wx_api::keyset! {
         filters: Scoped<ProductFilters>,
         id: Uuid,
         sort: { name: String },
+    }
+}
+
+/// The client's filters of a product's variants: none yet. The owner and the product are not
+/// filters: `Crud::list_in` scopes the listing with both, and the cursor is bound to them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VariantFilters {}
+
+wx_api::keyset! {
+    /// A product's variants by id.
+    pub VariantPagination {
+        row: Variant,
+        resource: "product_variants",
+        filters: ScopedIn<VariantFilters>,
+        id: Uuid,
     }
 }

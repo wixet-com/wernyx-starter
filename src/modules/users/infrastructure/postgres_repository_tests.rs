@@ -18,11 +18,22 @@ use wx_api::axum::{
 };
 
 use super::{PostgresUserRepository, UserMetrics};
-use crate::modules::users::{domain::repository::UserRepository, router};
+use crate::modules::users::infrastructure::PostgresProfileRepository;
+use crate::modules::users::{
+    domain::{
+        model::{Language, NewUser, ProfileChanges},
+        repository::{UserDeletion, UserRepository},
+    },
+    router,
+};
 use wx_api::auth::{AuthIdentity, AuthProfile, AuthService, AuthenticationProvider, UserResolver};
 use wx_api::http::ApiError;
 use wx_api::metrics::testing::TestMetrics;
 use wx_api::tracing_subscriber::{Layer, layer::Context, layer::SubscriberExt as _};
+use wx_resource::{
+    Owner,
+    singular::{Get as _, Update as _},
+};
 
 /// Spans created during a test, with the fields that received a value. Enough to check the
 /// instrumentation without exporting traces.
@@ -575,7 +586,122 @@ async fn exercise(
         "Inserts/deletes cause skips or duplicates"
     );
     exercise_provisioning(repository, pool, metrics).await?;
-    exercise_search_fallback(repository, pool).await
+    exercise_search_fallback(repository, pool).await?;
+    exercise_profiles(repository, pool).await
+}
+
+/// The profile is created with the user, by both statements that create one, changed by its
+/// owner only, and deleted with the user.
+async fn exercise_profiles(repository: &PostgresUserRepository, pool: &Pool) -> anyhow::Result<()> {
+    let profiles = PostgresProfileRepository::new(pool.clone());
+    let owner = |id| {
+        Owner::of(&crate::modules::users::api::AppUser {
+            id,
+            email: String::new(),
+            first_name: String::new(),
+            last_name: String::new(),
+        })
+    };
+
+    let created = repository
+        .create(&NewUser {
+            first_name: "Profile".into(),
+            last_name: "Owner".into(),
+        })
+        .await?;
+    let profile = profiles
+        .get(owner(created.id))
+        .await?
+        .context("POST /users must create the profile")?;
+    ensure!(
+        profile.bio.is_empty() && profile.language == Language::En,
+        "A new profile has the defaults: {profile:?}"
+    );
+
+    let identity = AuthIdentity::new(
+        "https://auth.example.test",
+        "profile-provisioned",
+        Some(AuthProfile::new("Provisioned", "provisioned@example.test").unwrap()),
+    )
+    .unwrap();
+    let provisioned = repository
+        .resolve(&identity)
+        .await?
+        .context("Missing provisioned user")?;
+    ensure!(
+        profiles.get(owner(provisioned.id)).await?.is_some(),
+        "Provisioning must create the profile"
+    );
+    // A second access finds the user and keeps its profile.
+    repository.resolve(&identity).await?;
+
+    let changed = profiles
+        .update(
+            owner(created.id),
+            &ProfileChanges {
+                bio: Some("Backend developer".into()),
+                language: Some(Language::Es),
+            },
+        )
+        .await?
+        .context("The owner's profile must be updated")?;
+    ensure!(
+        changed.bio == "Backend developer" && changed.language == Language::Es,
+        "The changes were not applied: {changed:?}"
+    );
+    let kept = profiles
+        .update(
+            owner(created.id),
+            &ProfileChanges {
+                bio: None,
+                language: None,
+            },
+        )
+        .await?
+        .context("Missing profile")?;
+    ensure!(kept == changed, "Fields left out keep their value");
+    let untouched = profiles
+        .get(owner(provisioned.id))
+        .await?
+        .context("Missing profile")?;
+    ensure!(
+        untouched.bio.is_empty(),
+        "Another user's profile must not change"
+    );
+    // A user created before profiles has none: 404, nothing created by the update.
+    ensure!(
+        profiles.get(owner(Uuid::from_u128(3))).await?.is_none()
+            && profiles
+                .update(
+                    owner(Uuid::from_u128(3)),
+                    &ProfileChanges {
+                        bio: Some("x".into()),
+                        language: None,
+                    },
+                )
+                .await?
+                .is_none(),
+        "A user without a profile must get none"
+    );
+    let invalid = pool
+        .get()
+        .await?
+        .execute(
+            "UPDATE profiles SET language = 'fr' WHERE user_id = $1",
+            &[&created.id],
+        )
+        .await;
+    ensure!(invalid.is_err(), "Only known languages can be stored");
+
+    ensure!(
+        repository.delete(created.id).await? == UserDeletion::Deleted,
+        "A user whose only dependent is its profile can be deleted"
+    );
+    ensure!(
+        profiles.get(owner(created.id)).await?.is_none(),
+        "Deleting the user deletes its profile"
+    );
+    Ok(())
 }
 
 /// More rows than `SEARCH_SCAN_BUDGET` ahead of the matches: the ordered scan exhausts the

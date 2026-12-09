@@ -181,7 +181,7 @@ npx --yes @modelcontextprotocol/inspector
 
 - `401`: check that this is an **OAuth access token** with `typ: at+jwt`, `iss: http://localhost:3001`, `aud: http://localhost:3000/mcp`, and a user's `sub`.
 - Opaque token: `resource` was missing from the flow.
-- `403 insufficient_scope`: `mcp:read` is missing, or `mcp:write` for `create_product`/`update_product`/`delete_product`; reconnect requesting it.
+- `403 insufficient_scope`: `mcp:read` is missing, or `mcp:write` for `update_profile`/`create_product`/`duplicate_product`/`update_product`/`delete_product`/`create_variant`/`update_variant`/`delete_variant`; reconnect requesting it.
 - `403` for a new user: check `name` and `email` in the access token.
 - Syntax error after copying: TypeScript blocks must not have backslashes before `;`, `]`, or parentheses.
 

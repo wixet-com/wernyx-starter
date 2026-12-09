@@ -3,6 +3,7 @@ pub mod delete_user;
 pub mod get_user;
 pub mod list_users;
 pub mod me;
+pub mod profile;
 
 #[cfg(test)]
 mod tests {

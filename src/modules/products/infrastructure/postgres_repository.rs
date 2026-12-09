@@ -2,7 +2,7 @@ use deadpool_postgres::Pool;
 use uuid::Uuid;
 use wx_resource::{
     Owner,
-    crud::{Create, Delete, Get, List, Resource, Update},
+    crud::{Create, Delete, Get, InUse, List, Resource, Update},
 };
 
 use super::super::domain::model::{NewProduct, Product, ProductChanges};
@@ -10,7 +10,7 @@ use super::super::domain::repository::{
     ProductFilters, ProductListQuery, ProductPagination, ProductPosition, ProductRepository,
     ProductSort,
 };
-use wx_api::pagination::SortDirection;
+use wx_api::{database::is_referenced, pagination::SortDirection};
 
 #[derive(Clone)]
 pub struct PostgresProductRepository {
@@ -98,13 +98,18 @@ impl Update for PostgresProductRepository {
 }
 
 impl Delete for PostgresProductRepository {
+    /// A product with variants is in use: its foreign key refuses the delete.
     #[tracing::instrument(name = "products.delete", skip_all, fields(db.system.name = "postgresql"))]
     async fn delete(&self, owner: Owner, id: Uuid) -> anyhow::Result<bool> {
         let client = self.pool.get().await?;
-        let affected = database::queries::products::delete_product_by_id()
+        match database::queries::products::delete_product_by_id()
             .bind(&client, &id, &owner.id())
-            .await?;
-        Ok(affected > 0)
+            .await
+        {
+            Ok(affected) => Ok(affected > 0),
+            Err(error) if is_referenced(&error) => Err(InUse.into()),
+            Err(error) => Err(error.into()),
+        }
     }
 }
 

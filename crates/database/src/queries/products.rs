@@ -57,6 +57,51 @@ pub struct ListProductsByNameDescParams<T1: crate::StringSql, T2: crate::StringS
     pub after_id: uuid::Uuid,
     pub page_limit: i64,
 }
+#[derive(Debug)]
+pub struct CreateVariantParams<T1: crate::StringSql> {
+    pub product_id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+    pub name: T1,
+    pub price_cents: i64,
+}
+#[derive(Clone, Copy, Debug)]
+pub struct GetVariantParams {
+    pub id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+}
+#[derive(Debug)]
+pub struct UpdateVariantParams<T1: crate::StringSql> {
+    pub name: Option<T1>,
+    pub price_cents: Option<i64>,
+    pub id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+}
+#[derive(Clone, Copy, Debug)]
+pub struct DeleteVariantParams {
+    pub id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+}
+#[derive(Clone, Copy, Debug)]
+pub struct OwnsProductParams {
+    pub product_id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+}
+#[derive(Clone, Copy, Debug)]
+pub struct ListVariantsByIdAscParams {
+    pub product_id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+    pub has_after: bool,
+    pub after_id: uuid::Uuid,
+    pub page_limit: i64,
+}
+#[derive(Clone, Copy, Debug)]
+pub struct ListVariantsByIdDescParams {
+    pub product_id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+    pub has_after: bool,
+    pub after_id: uuid::Uuid,
+    pub page_limit: i64,
+}
 #[derive(Debug, Clone, PartialEq)]
 pub struct CreateProduct {
     pub id: uuid::Uuid,
@@ -264,6 +309,176 @@ impl<'a> From<ListProductsByNameDescBorrowed<'a>> for ListProductsByNameDesc {
             user_id,
             name: name.into(),
             description: description.into(),
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct CreateVariant {
+    pub id: uuid::Uuid,
+    pub product_id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+    pub name: String,
+    pub price_cents: i64,
+}
+pub struct CreateVariantBorrowed<'a> {
+    pub id: uuid::Uuid,
+    pub product_id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+    pub name: &'a str,
+    pub price_cents: i64,
+}
+impl<'a> From<CreateVariantBorrowed<'a>> for CreateVariant {
+    fn from(
+        CreateVariantBorrowed {
+            id,
+            product_id,
+            user_id,
+            name,
+            price_cents,
+        }: CreateVariantBorrowed<'a>,
+    ) -> Self {
+        Self {
+            id,
+            product_id,
+            user_id,
+            name: name.into(),
+            price_cents,
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct GetVariant {
+    pub id: uuid::Uuid,
+    pub product_id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+    pub name: String,
+    pub price_cents: i64,
+}
+pub struct GetVariantBorrowed<'a> {
+    pub id: uuid::Uuid,
+    pub product_id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+    pub name: &'a str,
+    pub price_cents: i64,
+}
+impl<'a> From<GetVariantBorrowed<'a>> for GetVariant {
+    fn from(
+        GetVariantBorrowed {
+            id,
+            product_id,
+            user_id,
+            name,
+            price_cents,
+        }: GetVariantBorrowed<'a>,
+    ) -> Self {
+        Self {
+            id,
+            product_id,
+            user_id,
+            name: name.into(),
+            price_cents,
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct UpdateVariant {
+    pub id: uuid::Uuid,
+    pub product_id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+    pub name: String,
+    pub price_cents: i64,
+}
+pub struct UpdateVariantBorrowed<'a> {
+    pub id: uuid::Uuid,
+    pub product_id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+    pub name: &'a str,
+    pub price_cents: i64,
+}
+impl<'a> From<UpdateVariantBorrowed<'a>> for UpdateVariant {
+    fn from(
+        UpdateVariantBorrowed {
+            id,
+            product_id,
+            user_id,
+            name,
+            price_cents,
+        }: UpdateVariantBorrowed<'a>,
+    ) -> Self {
+        Self {
+            id,
+            product_id,
+            user_id,
+            name: name.into(),
+            price_cents,
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct ListVariantsByIdAsc {
+    pub id: uuid::Uuid,
+    pub product_id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+    pub name: String,
+    pub price_cents: i64,
+}
+pub struct ListVariantsByIdAscBorrowed<'a> {
+    pub id: uuid::Uuid,
+    pub product_id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+    pub name: &'a str,
+    pub price_cents: i64,
+}
+impl<'a> From<ListVariantsByIdAscBorrowed<'a>> for ListVariantsByIdAsc {
+    fn from(
+        ListVariantsByIdAscBorrowed {
+            id,
+            product_id,
+            user_id,
+            name,
+            price_cents,
+        }: ListVariantsByIdAscBorrowed<'a>,
+    ) -> Self {
+        Self {
+            id,
+            product_id,
+            user_id,
+            name: name.into(),
+            price_cents,
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct ListVariantsByIdDesc {
+    pub id: uuid::Uuid,
+    pub product_id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+    pub name: String,
+    pub price_cents: i64,
+}
+pub struct ListVariantsByIdDescBorrowed<'a> {
+    pub id: uuid::Uuid,
+    pub product_id: uuid::Uuid,
+    pub user_id: uuid::Uuid,
+    pub name: &'a str,
+    pub price_cents: i64,
+}
+impl<'a> From<ListVariantsByIdDescBorrowed<'a>> for ListVariantsByIdDesc {
+    fn from(
+        ListVariantsByIdDescBorrowed {
+            id,
+            product_id,
+            user_id,
+            name,
+            price_cents,
+        }: ListVariantsByIdDescBorrowed<'a>,
+    ) -> Self {
+        Self {
+            id,
+            product_id,
+            user_id,
+            name: name.into(),
+            price_cents,
         }
     }
 }
@@ -806,6 +1021,407 @@ where
         Ok(mapped)
     }
 }
+pub struct CreateVariantQuery<'c, 'a, 's, C: GenericClient, T, const N: usize> {
+    client: &'c C,
+    params: [&'a (dyn postgres_types::ToSql + Sync); N],
+    query: &'static str,
+    cached: Option<&'s tokio_postgres::Statement>,
+    extractor: fn(&tokio_postgres::Row) -> Result<CreateVariantBorrowed, tokio_postgres::Error>,
+    mapper: fn(CreateVariantBorrowed) -> T,
+}
+impl<'c, 'a, 's, C, T: 'c, const N: usize> CreateVariantQuery<'c, 'a, 's, C, T, N>
+where
+    C: GenericClient,
+{
+    pub fn map<R>(
+        self,
+        mapper: fn(CreateVariantBorrowed) -> R,
+    ) -> CreateVariantQuery<'c, 'a, 's, C, R, N> {
+        CreateVariantQuery {
+            client: self.client,
+            params: self.params,
+            query: self.query,
+            cached: self.cached,
+            extractor: self.extractor,
+            mapper,
+        }
+    }
+    pub async fn one(self) -> Result<T, tokio_postgres::Error> {
+        let row =
+            crate::client::async_::one(self.client, self.query, &self.params, self.cached).await?;
+        Ok((self.mapper)((self.extractor)(&row)?))
+    }
+    pub async fn all(self) -> Result<Vec<T>, tokio_postgres::Error> {
+        self.iter().await?.try_collect().await
+    }
+    pub async fn opt(self) -> Result<Option<T>, tokio_postgres::Error> {
+        let opt_row =
+            crate::client::async_::opt(self.client, self.query, &self.params, self.cached).await?;
+        Ok(opt_row
+            .map(|row| {
+                let extracted = (self.extractor)(&row)?;
+                Ok((self.mapper)(extracted))
+            })
+            .transpose()?)
+    }
+    pub async fn iter(
+        self,
+    ) -> Result<
+        impl futures::Stream<Item = Result<T, tokio_postgres::Error>> + 'c,
+        tokio_postgres::Error,
+    > {
+        let stream = crate::client::async_::raw(
+            self.client,
+            self.query,
+            crate::slice_iter(&self.params),
+            self.cached,
+        )
+        .await?;
+        let mapped = stream
+            .map(move |res| {
+                res.and_then(|row| {
+                    let extracted = (self.extractor)(&row)?;
+                    Ok((self.mapper)(extracted))
+                })
+            })
+            .into_stream();
+        Ok(mapped)
+    }
+}
+pub struct GetVariantQuery<'c, 'a, 's, C: GenericClient, T, const N: usize> {
+    client: &'c C,
+    params: [&'a (dyn postgres_types::ToSql + Sync); N],
+    query: &'static str,
+    cached: Option<&'s tokio_postgres::Statement>,
+    extractor: fn(&tokio_postgres::Row) -> Result<GetVariantBorrowed, tokio_postgres::Error>,
+    mapper: fn(GetVariantBorrowed) -> T,
+}
+impl<'c, 'a, 's, C, T: 'c, const N: usize> GetVariantQuery<'c, 'a, 's, C, T, N>
+where
+    C: GenericClient,
+{
+    pub fn map<R>(
+        self,
+        mapper: fn(GetVariantBorrowed) -> R,
+    ) -> GetVariantQuery<'c, 'a, 's, C, R, N> {
+        GetVariantQuery {
+            client: self.client,
+            params: self.params,
+            query: self.query,
+            cached: self.cached,
+            extractor: self.extractor,
+            mapper,
+        }
+    }
+    pub async fn one(self) -> Result<T, tokio_postgres::Error> {
+        let row =
+            crate::client::async_::one(self.client, self.query, &self.params, self.cached).await?;
+        Ok((self.mapper)((self.extractor)(&row)?))
+    }
+    pub async fn all(self) -> Result<Vec<T>, tokio_postgres::Error> {
+        self.iter().await?.try_collect().await
+    }
+    pub async fn opt(self) -> Result<Option<T>, tokio_postgres::Error> {
+        let opt_row =
+            crate::client::async_::opt(self.client, self.query, &self.params, self.cached).await?;
+        Ok(opt_row
+            .map(|row| {
+                let extracted = (self.extractor)(&row)?;
+                Ok((self.mapper)(extracted))
+            })
+            .transpose()?)
+    }
+    pub async fn iter(
+        self,
+    ) -> Result<
+        impl futures::Stream<Item = Result<T, tokio_postgres::Error>> + 'c,
+        tokio_postgres::Error,
+    > {
+        let stream = crate::client::async_::raw(
+            self.client,
+            self.query,
+            crate::slice_iter(&self.params),
+            self.cached,
+        )
+        .await?;
+        let mapped = stream
+            .map(move |res| {
+                res.and_then(|row| {
+                    let extracted = (self.extractor)(&row)?;
+                    Ok((self.mapper)(extracted))
+                })
+            })
+            .into_stream();
+        Ok(mapped)
+    }
+}
+pub struct UpdateVariantQuery<'c, 'a, 's, C: GenericClient, T, const N: usize> {
+    client: &'c C,
+    params: [&'a (dyn postgres_types::ToSql + Sync); N],
+    query: &'static str,
+    cached: Option<&'s tokio_postgres::Statement>,
+    extractor: fn(&tokio_postgres::Row) -> Result<UpdateVariantBorrowed, tokio_postgres::Error>,
+    mapper: fn(UpdateVariantBorrowed) -> T,
+}
+impl<'c, 'a, 's, C, T: 'c, const N: usize> UpdateVariantQuery<'c, 'a, 's, C, T, N>
+where
+    C: GenericClient,
+{
+    pub fn map<R>(
+        self,
+        mapper: fn(UpdateVariantBorrowed) -> R,
+    ) -> UpdateVariantQuery<'c, 'a, 's, C, R, N> {
+        UpdateVariantQuery {
+            client: self.client,
+            params: self.params,
+            query: self.query,
+            cached: self.cached,
+            extractor: self.extractor,
+            mapper,
+        }
+    }
+    pub async fn one(self) -> Result<T, tokio_postgres::Error> {
+        let row =
+            crate::client::async_::one(self.client, self.query, &self.params, self.cached).await?;
+        Ok((self.mapper)((self.extractor)(&row)?))
+    }
+    pub async fn all(self) -> Result<Vec<T>, tokio_postgres::Error> {
+        self.iter().await?.try_collect().await
+    }
+    pub async fn opt(self) -> Result<Option<T>, tokio_postgres::Error> {
+        let opt_row =
+            crate::client::async_::opt(self.client, self.query, &self.params, self.cached).await?;
+        Ok(opt_row
+            .map(|row| {
+                let extracted = (self.extractor)(&row)?;
+                Ok((self.mapper)(extracted))
+            })
+            .transpose()?)
+    }
+    pub async fn iter(
+        self,
+    ) -> Result<
+        impl futures::Stream<Item = Result<T, tokio_postgres::Error>> + 'c,
+        tokio_postgres::Error,
+    > {
+        let stream = crate::client::async_::raw(
+            self.client,
+            self.query,
+            crate::slice_iter(&self.params),
+            self.cached,
+        )
+        .await?;
+        let mapped = stream
+            .map(move |res| {
+                res.and_then(|row| {
+                    let extracted = (self.extractor)(&row)?;
+                    Ok((self.mapper)(extracted))
+                })
+            })
+            .into_stream();
+        Ok(mapped)
+    }
+}
+pub struct BoolQuery<'c, 'a, 's, C: GenericClient, T, const N: usize> {
+    client: &'c C,
+    params: [&'a (dyn postgres_types::ToSql + Sync); N],
+    query: &'static str,
+    cached: Option<&'s tokio_postgres::Statement>,
+    extractor: fn(&tokio_postgres::Row) -> Result<bool, tokio_postgres::Error>,
+    mapper: fn(bool) -> T,
+}
+impl<'c, 'a, 's, C, T: 'c, const N: usize> BoolQuery<'c, 'a, 's, C, T, N>
+where
+    C: GenericClient,
+{
+    pub fn map<R>(self, mapper: fn(bool) -> R) -> BoolQuery<'c, 'a, 's, C, R, N> {
+        BoolQuery {
+            client: self.client,
+            params: self.params,
+            query: self.query,
+            cached: self.cached,
+            extractor: self.extractor,
+            mapper,
+        }
+    }
+    pub async fn one(self) -> Result<T, tokio_postgres::Error> {
+        let row =
+            crate::client::async_::one(self.client, self.query, &self.params, self.cached).await?;
+        Ok((self.mapper)((self.extractor)(&row)?))
+    }
+    pub async fn all(self) -> Result<Vec<T>, tokio_postgres::Error> {
+        self.iter().await?.try_collect().await
+    }
+    pub async fn opt(self) -> Result<Option<T>, tokio_postgres::Error> {
+        let opt_row =
+            crate::client::async_::opt(self.client, self.query, &self.params, self.cached).await?;
+        Ok(opt_row
+            .map(|row| {
+                let extracted = (self.extractor)(&row)?;
+                Ok((self.mapper)(extracted))
+            })
+            .transpose()?)
+    }
+    pub async fn iter(
+        self,
+    ) -> Result<
+        impl futures::Stream<Item = Result<T, tokio_postgres::Error>> + 'c,
+        tokio_postgres::Error,
+    > {
+        let stream = crate::client::async_::raw(
+            self.client,
+            self.query,
+            crate::slice_iter(&self.params),
+            self.cached,
+        )
+        .await?;
+        let mapped = stream
+            .map(move |res| {
+                res.and_then(|row| {
+                    let extracted = (self.extractor)(&row)?;
+                    Ok((self.mapper)(extracted))
+                })
+            })
+            .into_stream();
+        Ok(mapped)
+    }
+}
+pub struct ListVariantsByIdAscQuery<'c, 'a, 's, C: GenericClient, T, const N: usize> {
+    client: &'c C,
+    params: [&'a (dyn postgres_types::ToSql + Sync); N],
+    query: &'static str,
+    cached: Option<&'s tokio_postgres::Statement>,
+    extractor:
+        fn(&tokio_postgres::Row) -> Result<ListVariantsByIdAscBorrowed, tokio_postgres::Error>,
+    mapper: fn(ListVariantsByIdAscBorrowed) -> T,
+}
+impl<'c, 'a, 's, C, T: 'c, const N: usize> ListVariantsByIdAscQuery<'c, 'a, 's, C, T, N>
+where
+    C: GenericClient,
+{
+    pub fn map<R>(
+        self,
+        mapper: fn(ListVariantsByIdAscBorrowed) -> R,
+    ) -> ListVariantsByIdAscQuery<'c, 'a, 's, C, R, N> {
+        ListVariantsByIdAscQuery {
+            client: self.client,
+            params: self.params,
+            query: self.query,
+            cached: self.cached,
+            extractor: self.extractor,
+            mapper,
+        }
+    }
+    pub async fn one(self) -> Result<T, tokio_postgres::Error> {
+        let row =
+            crate::client::async_::one(self.client, self.query, &self.params, self.cached).await?;
+        Ok((self.mapper)((self.extractor)(&row)?))
+    }
+    pub async fn all(self) -> Result<Vec<T>, tokio_postgres::Error> {
+        self.iter().await?.try_collect().await
+    }
+    pub async fn opt(self) -> Result<Option<T>, tokio_postgres::Error> {
+        let opt_row =
+            crate::client::async_::opt(self.client, self.query, &self.params, self.cached).await?;
+        Ok(opt_row
+            .map(|row| {
+                let extracted = (self.extractor)(&row)?;
+                Ok((self.mapper)(extracted))
+            })
+            .transpose()?)
+    }
+    pub async fn iter(
+        self,
+    ) -> Result<
+        impl futures::Stream<Item = Result<T, tokio_postgres::Error>> + 'c,
+        tokio_postgres::Error,
+    > {
+        let stream = crate::client::async_::raw(
+            self.client,
+            self.query,
+            crate::slice_iter(&self.params),
+            self.cached,
+        )
+        .await?;
+        let mapped = stream
+            .map(move |res| {
+                res.and_then(|row| {
+                    let extracted = (self.extractor)(&row)?;
+                    Ok((self.mapper)(extracted))
+                })
+            })
+            .into_stream();
+        Ok(mapped)
+    }
+}
+pub struct ListVariantsByIdDescQuery<'c, 'a, 's, C: GenericClient, T, const N: usize> {
+    client: &'c C,
+    params: [&'a (dyn postgres_types::ToSql + Sync); N],
+    query: &'static str,
+    cached: Option<&'s tokio_postgres::Statement>,
+    extractor:
+        fn(&tokio_postgres::Row) -> Result<ListVariantsByIdDescBorrowed, tokio_postgres::Error>,
+    mapper: fn(ListVariantsByIdDescBorrowed) -> T,
+}
+impl<'c, 'a, 's, C, T: 'c, const N: usize> ListVariantsByIdDescQuery<'c, 'a, 's, C, T, N>
+where
+    C: GenericClient,
+{
+    pub fn map<R>(
+        self,
+        mapper: fn(ListVariantsByIdDescBorrowed) -> R,
+    ) -> ListVariantsByIdDescQuery<'c, 'a, 's, C, R, N> {
+        ListVariantsByIdDescQuery {
+            client: self.client,
+            params: self.params,
+            query: self.query,
+            cached: self.cached,
+            extractor: self.extractor,
+            mapper,
+        }
+    }
+    pub async fn one(self) -> Result<T, tokio_postgres::Error> {
+        let row =
+            crate::client::async_::one(self.client, self.query, &self.params, self.cached).await?;
+        Ok((self.mapper)((self.extractor)(&row)?))
+    }
+    pub async fn all(self) -> Result<Vec<T>, tokio_postgres::Error> {
+        self.iter().await?.try_collect().await
+    }
+    pub async fn opt(self) -> Result<Option<T>, tokio_postgres::Error> {
+        let opt_row =
+            crate::client::async_::opt(self.client, self.query, &self.params, self.cached).await?;
+        Ok(opt_row
+            .map(|row| {
+                let extracted = (self.extractor)(&row)?;
+                Ok((self.mapper)(extracted))
+            })
+            .transpose()?)
+    }
+    pub async fn iter(
+        self,
+    ) -> Result<
+        impl futures::Stream<Item = Result<T, tokio_postgres::Error>> + 'c,
+        tokio_postgres::Error,
+    > {
+        let stream = crate::client::async_::raw(
+            self.client,
+            self.query,
+            crate::slice_iter(&self.params),
+            self.cached,
+        )
+        .await?;
+        let mapped = stream
+            .map(move |res| {
+                res.and_then(|row| {
+                    let extracted = (self.extractor)(&row)?;
+                    Ok((self.mapper)(extracted))
+                })
+            })
+            .into_stream();
+        Ok(mapped)
+    }
+}
 pub struct CreateProductStmt(&'static str, Option<tokio_postgres::Statement>);
 pub fn create_product() -> CreateProductStmt {
     CreateProductStmt(
@@ -1061,7 +1677,10 @@ impl CountProductsByOwnerStmt {
 }
 pub struct DeleteProductsByOwnerStmt(&'static str, Option<tokio_postgres::Statement>);
 pub fn delete_products_by_owner() -> DeleteProductsByOwnerStmt {
-    DeleteProductsByOwnerStmt("DELETE FROM products WHERE user_id = $1", None)
+    DeleteProductsByOwnerStmt(
+        "WITH variants AS ( DELETE FROM product_variants WHERE user_id = $1 ) DELETE FROM products WHERE user_id = $1",
+        None,
+    )
 }
 impl DeleteProductsByOwnerStmt {
     pub async fn prepare<'a, C: GenericClient>(
@@ -1350,6 +1969,429 @@ impl<'c, 'a, 's, C: GenericClient, T1: crate::StringSql, T2: crate::StringSql>
             &params.filter_name,
             &params.has_after,
             &params.after_name,
+            &params.after_id,
+            &params.page_limit,
+        )
+    }
+}
+pub struct CreateVariantStmt(&'static str, Option<tokio_postgres::Statement>);
+pub fn create_variant() -> CreateVariantStmt {
+    CreateVariantStmt(
+        "INSERT INTO product_variants (product_id, user_id, name, price_cents) SELECT $1, $2, $3, $4 WHERE EXISTS (SELECT 1 FROM products WHERE id = $1 AND user_id = $2) RETURNING id, product_id, user_id, name, price_cents",
+        None,
+    )
+}
+impl CreateVariantStmt {
+    pub async fn prepare<'a, C: GenericClient>(
+        mut self,
+        client: &'a C,
+    ) -> Result<Self, tokio_postgres::Error> {
+        self.1 = Some(client.prepare(self.0).await?);
+        Ok(self)
+    }
+    pub fn bind<'c, 'a, 's, C: GenericClient, T1: crate::StringSql>(
+        &'s self,
+        client: &'c C,
+        product_id: &'a uuid::Uuid,
+        user_id: &'a uuid::Uuid,
+        name: &'a T1,
+        price_cents: &'a i64,
+    ) -> CreateVariantQuery<'c, 'a, 's, C, CreateVariant, 4> {
+        CreateVariantQuery {
+            client,
+            params: [product_id, user_id, name, price_cents],
+            query: self.0,
+            cached: self.1.as_ref(),
+            extractor:
+                |row: &tokio_postgres::Row| -> Result<CreateVariantBorrowed, tokio_postgres::Error> {
+                    Ok(CreateVariantBorrowed {
+                        id: row.try_get(0)?,
+                        product_id: row.try_get(1)?,
+                        user_id: row.try_get(2)?,
+                        name: row.try_get(3)?,
+                        price_cents: row.try_get(4)?,
+                    })
+                },
+            mapper: |it| CreateVariant::from(it),
+        }
+    }
+}
+impl<'c, 'a, 's, C: GenericClient, T1: crate::StringSql>
+    crate::client::async_::Params<
+        'c,
+        'a,
+        's,
+        CreateVariantParams<T1>,
+        CreateVariantQuery<'c, 'a, 's, C, CreateVariant, 4>,
+        C,
+    > for CreateVariantStmt
+{
+    fn params(
+        &'s self,
+        client: &'c C,
+        params: &'a CreateVariantParams<T1>,
+    ) -> CreateVariantQuery<'c, 'a, 's, C, CreateVariant, 4> {
+        self.bind(
+            client,
+            &params.product_id,
+            &params.user_id,
+            &params.name,
+            &params.price_cents,
+        )
+    }
+}
+pub struct GetVariantStmt(&'static str, Option<tokio_postgres::Statement>);
+pub fn get_variant() -> GetVariantStmt {
+    GetVariantStmt(
+        "SELECT id, product_id, user_id, name, price_cents FROM product_variants WHERE id = $1 AND user_id = $2",
+        None,
+    )
+}
+impl GetVariantStmt {
+    pub async fn prepare<'a, C: GenericClient>(
+        mut self,
+        client: &'a C,
+    ) -> Result<Self, tokio_postgres::Error> {
+        self.1 = Some(client.prepare(self.0).await?);
+        Ok(self)
+    }
+    pub fn bind<'c, 'a, 's, C: GenericClient>(
+        &'s self,
+        client: &'c C,
+        id: &'a uuid::Uuid,
+        user_id: &'a uuid::Uuid,
+    ) -> GetVariantQuery<'c, 'a, 's, C, GetVariant, 2> {
+        GetVariantQuery {
+            client,
+            params: [id, user_id],
+            query: self.0,
+            cached: self.1.as_ref(),
+            extractor:
+                |row: &tokio_postgres::Row| -> Result<GetVariantBorrowed, tokio_postgres::Error> {
+                    Ok(GetVariantBorrowed {
+                        id: row.try_get(0)?,
+                        product_id: row.try_get(1)?,
+                        user_id: row.try_get(2)?,
+                        name: row.try_get(3)?,
+                        price_cents: row.try_get(4)?,
+                    })
+                },
+            mapper: |it| GetVariant::from(it),
+        }
+    }
+}
+impl<'c, 'a, 's, C: GenericClient>
+    crate::client::async_::Params<
+        'c,
+        'a,
+        's,
+        GetVariantParams,
+        GetVariantQuery<'c, 'a, 's, C, GetVariant, 2>,
+        C,
+    > for GetVariantStmt
+{
+    fn params(
+        &'s self,
+        client: &'c C,
+        params: &'a GetVariantParams,
+    ) -> GetVariantQuery<'c, 'a, 's, C, GetVariant, 2> {
+        self.bind(client, &params.id, &params.user_id)
+    }
+}
+pub struct UpdateVariantStmt(&'static str, Option<tokio_postgres::Statement>);
+pub fn update_variant() -> UpdateVariantStmt {
+    UpdateVariantStmt(
+        "UPDATE product_variants SET name = COALESCE($1, name), price_cents = COALESCE($2, price_cents) WHERE id = $3 AND user_id = $4 RETURNING id, product_id, user_id, name, price_cents",
+        None,
+    )
+}
+impl UpdateVariantStmt {
+    pub async fn prepare<'a, C: GenericClient>(
+        mut self,
+        client: &'a C,
+    ) -> Result<Self, tokio_postgres::Error> {
+        self.1 = Some(client.prepare(self.0).await?);
+        Ok(self)
+    }
+    pub fn bind<'c, 'a, 's, C: GenericClient, T1: crate::StringSql>(
+        &'s self,
+        client: &'c C,
+        name: &'a Option<T1>,
+        price_cents: &'a Option<i64>,
+        id: &'a uuid::Uuid,
+        user_id: &'a uuid::Uuid,
+    ) -> UpdateVariantQuery<'c, 'a, 's, C, UpdateVariant, 4> {
+        UpdateVariantQuery {
+            client,
+            params: [name, price_cents, id, user_id],
+            query: self.0,
+            cached: self.1.as_ref(),
+            extractor:
+                |row: &tokio_postgres::Row| -> Result<UpdateVariantBorrowed, tokio_postgres::Error> {
+                    Ok(UpdateVariantBorrowed {
+                        id: row.try_get(0)?,
+                        product_id: row.try_get(1)?,
+                        user_id: row.try_get(2)?,
+                        name: row.try_get(3)?,
+                        price_cents: row.try_get(4)?,
+                    })
+                },
+            mapper: |it| UpdateVariant::from(it),
+        }
+    }
+}
+impl<'c, 'a, 's, C: GenericClient, T1: crate::StringSql>
+    crate::client::async_::Params<
+        'c,
+        'a,
+        's,
+        UpdateVariantParams<T1>,
+        UpdateVariantQuery<'c, 'a, 's, C, UpdateVariant, 4>,
+        C,
+    > for UpdateVariantStmt
+{
+    fn params(
+        &'s self,
+        client: &'c C,
+        params: &'a UpdateVariantParams<T1>,
+    ) -> UpdateVariantQuery<'c, 'a, 's, C, UpdateVariant, 4> {
+        self.bind(
+            client,
+            &params.name,
+            &params.price_cents,
+            &params.id,
+            &params.user_id,
+        )
+    }
+}
+pub struct DeleteVariantStmt(&'static str, Option<tokio_postgres::Statement>);
+pub fn delete_variant() -> DeleteVariantStmt {
+    DeleteVariantStmt(
+        "DELETE FROM product_variants WHERE id = $1 AND user_id = $2",
+        None,
+    )
+}
+impl DeleteVariantStmt {
+    pub async fn prepare<'a, C: GenericClient>(
+        mut self,
+        client: &'a C,
+    ) -> Result<Self, tokio_postgres::Error> {
+        self.1 = Some(client.prepare(self.0).await?);
+        Ok(self)
+    }
+    pub async fn bind<'c, 'a, 's, C: GenericClient>(
+        &'s self,
+        client: &'c C,
+        id: &'a uuid::Uuid,
+        user_id: &'a uuid::Uuid,
+    ) -> Result<u64, tokio_postgres::Error> {
+        client.execute(self.0, &[id, user_id]).await
+    }
+}
+impl<'a, C: GenericClient + Send + Sync>
+    crate::client::async_::Params<
+        'a,
+        'a,
+        'a,
+        DeleteVariantParams,
+        std::pin::Pin<
+            Box<dyn futures::Future<Output = Result<u64, tokio_postgres::Error>> + Send + 'a>,
+        >,
+        C,
+    > for DeleteVariantStmt
+{
+    fn params(
+        &'a self,
+        client: &'a C,
+        params: &'a DeleteVariantParams,
+    ) -> std::pin::Pin<
+        Box<dyn futures::Future<Output = Result<u64, tokio_postgres::Error>> + Send + 'a>,
+    > {
+        Box::pin(self.bind(client, &params.id, &params.user_id))
+    }
+}
+pub struct OwnsProductStmt(&'static str, Option<tokio_postgres::Statement>);
+pub fn owns_product() -> OwnsProductStmt {
+    OwnsProductStmt(
+        "SELECT EXISTS (SELECT 1 FROM products WHERE id = $1 AND user_id = $2) AS owned",
+        None,
+    )
+}
+impl OwnsProductStmt {
+    pub async fn prepare<'a, C: GenericClient>(
+        mut self,
+        client: &'a C,
+    ) -> Result<Self, tokio_postgres::Error> {
+        self.1 = Some(client.prepare(self.0).await?);
+        Ok(self)
+    }
+    pub fn bind<'c, 'a, 's, C: GenericClient>(
+        &'s self,
+        client: &'c C,
+        product_id: &'a uuid::Uuid,
+        user_id: &'a uuid::Uuid,
+    ) -> BoolQuery<'c, 'a, 's, C, bool, 2> {
+        BoolQuery {
+            client,
+            params: [product_id, user_id],
+            query: self.0,
+            cached: self.1.as_ref(),
+            extractor: |row| Ok(row.try_get(0)?),
+            mapper: |it| it,
+        }
+    }
+}
+impl<'c, 'a, 's, C: GenericClient>
+    crate::client::async_::Params<
+        'c,
+        'a,
+        's,
+        OwnsProductParams,
+        BoolQuery<'c, 'a, 's, C, bool, 2>,
+        C,
+    > for OwnsProductStmt
+{
+    fn params(
+        &'s self,
+        client: &'c C,
+        params: &'a OwnsProductParams,
+    ) -> BoolQuery<'c, 'a, 's, C, bool, 2> {
+        self.bind(client, &params.product_id, &params.user_id)
+    }
+}
+pub struct ListVariantsByIdAscStmt(&'static str, Option<tokio_postgres::Statement>);
+pub fn list_variants_by_id_asc() -> ListVariantsByIdAscStmt {
+    ListVariantsByIdAscStmt(
+        "WITH filtered AS NOT MATERIALIZED ( SELECT id, product_id, user_id, name, price_cents FROM product_variants WHERE product_id = $1 AND user_id = $2 ) SELECT id, product_id, user_id, name, price_cents FROM ( (SELECT * FROM filtered WHERE $3::boolean AND id > $4::uuid ORDER BY id ASC LIMIT $5::bigint) UNION ALL (SELECT * FROM filtered WHERE NOT $3::boolean ORDER BY id ASC LIMIT $5::bigint) ) page ORDER BY id ASC",
+        None,
+    )
+}
+impl ListVariantsByIdAscStmt {
+    pub async fn prepare<'a, C: GenericClient>(
+        mut self,
+        client: &'a C,
+    ) -> Result<Self, tokio_postgres::Error> {
+        self.1 = Some(client.prepare(self.0).await?);
+        Ok(self)
+    }
+    pub fn bind<'c, 'a, 's, C: GenericClient>(
+        &'s self,
+        client: &'c C,
+        product_id: &'a uuid::Uuid,
+        user_id: &'a uuid::Uuid,
+        has_after: &'a bool,
+        after_id: &'a uuid::Uuid,
+        page_limit: &'a i64,
+    ) -> ListVariantsByIdAscQuery<'c, 'a, 's, C, ListVariantsByIdAsc, 5> {
+        ListVariantsByIdAscQuery {
+            client,
+            params: [product_id, user_id, has_after, after_id, page_limit],
+            query: self.0,
+            cached: self.1.as_ref(),
+            extractor: |
+                row: &tokio_postgres::Row,
+            | -> Result<ListVariantsByIdAscBorrowed, tokio_postgres::Error> {
+                Ok(ListVariantsByIdAscBorrowed {
+                    id: row.try_get(0)?,
+                    product_id: row.try_get(1)?,
+                    user_id: row.try_get(2)?,
+                    name: row.try_get(3)?,
+                    price_cents: row.try_get(4)?,
+                })
+            },
+            mapper: |it| ListVariantsByIdAsc::from(it),
+        }
+    }
+}
+impl<'c, 'a, 's, C: GenericClient>
+    crate::client::async_::Params<
+        'c,
+        'a,
+        's,
+        ListVariantsByIdAscParams,
+        ListVariantsByIdAscQuery<'c, 'a, 's, C, ListVariantsByIdAsc, 5>,
+        C,
+    > for ListVariantsByIdAscStmt
+{
+    fn params(
+        &'s self,
+        client: &'c C,
+        params: &'a ListVariantsByIdAscParams,
+    ) -> ListVariantsByIdAscQuery<'c, 'a, 's, C, ListVariantsByIdAsc, 5> {
+        self.bind(
+            client,
+            &params.product_id,
+            &params.user_id,
+            &params.has_after,
+            &params.after_id,
+            &params.page_limit,
+        )
+    }
+}
+pub struct ListVariantsByIdDescStmt(&'static str, Option<tokio_postgres::Statement>);
+pub fn list_variants_by_id_desc() -> ListVariantsByIdDescStmt {
+    ListVariantsByIdDescStmt(
+        "WITH filtered AS NOT MATERIALIZED ( SELECT id, product_id, user_id, name, price_cents FROM product_variants WHERE product_id = $1 AND user_id = $2 ) SELECT id, product_id, user_id, name, price_cents FROM ( (SELECT * FROM filtered WHERE $3::boolean AND id < $4::uuid ORDER BY id DESC LIMIT $5::bigint) UNION ALL (SELECT * FROM filtered WHERE NOT $3::boolean ORDER BY id DESC LIMIT $5::bigint) ) page ORDER BY id DESC",
+        None,
+    )
+}
+impl ListVariantsByIdDescStmt {
+    pub async fn prepare<'a, C: GenericClient>(
+        mut self,
+        client: &'a C,
+    ) -> Result<Self, tokio_postgres::Error> {
+        self.1 = Some(client.prepare(self.0).await?);
+        Ok(self)
+    }
+    pub fn bind<'c, 'a, 's, C: GenericClient>(
+        &'s self,
+        client: &'c C,
+        product_id: &'a uuid::Uuid,
+        user_id: &'a uuid::Uuid,
+        has_after: &'a bool,
+        after_id: &'a uuid::Uuid,
+        page_limit: &'a i64,
+    ) -> ListVariantsByIdDescQuery<'c, 'a, 's, C, ListVariantsByIdDesc, 5> {
+        ListVariantsByIdDescQuery {
+            client,
+            params: [product_id, user_id, has_after, after_id, page_limit],
+            query: self.0,
+            cached: self.1.as_ref(),
+            extractor: |
+                row: &tokio_postgres::Row,
+            | -> Result<ListVariantsByIdDescBorrowed, tokio_postgres::Error> {
+                Ok(ListVariantsByIdDescBorrowed {
+                    id: row.try_get(0)?,
+                    product_id: row.try_get(1)?,
+                    user_id: row.try_get(2)?,
+                    name: row.try_get(3)?,
+                    price_cents: row.try_get(4)?,
+                })
+            },
+            mapper: |it| ListVariantsByIdDesc::from(it),
+        }
+    }
+}
+impl<'c, 'a, 's, C: GenericClient>
+    crate::client::async_::Params<
+        'c,
+        'a,
+        's,
+        ListVariantsByIdDescParams,
+        ListVariantsByIdDescQuery<'c, 'a, 's, C, ListVariantsByIdDesc, 5>,
+        C,
+    > for ListVariantsByIdDescStmt
+{
+    fn params(
+        &'s self,
+        client: &'c C,
+        params: &'a ListVariantsByIdDescParams,
+    ) -> ListVariantsByIdDescQuery<'c, 'a, 's, C, ListVariantsByIdDesc, 5> {
+        self.bind(
+            client,
+            &params.product_id,
+            &params.user_id,
+            &params.has_after,
             &params.after_id,
             &params.page_limit,
         )

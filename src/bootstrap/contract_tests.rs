@@ -24,10 +24,10 @@ use wx_api::{
 
 use super::{Composition, compose};
 use crate::modules::{
-    products::infrastructure::PostgresProductRepository,
+    products::infrastructure::{PostgresProductRepository, PostgresVariantRepository},
     users::{
         api::AppUser,
-        infrastructure::{PostgresUserRepository, UserMetrics},
+        infrastructure::{PostgresProfileRepository, PostgresUserRepository, UserMetrics},
     },
 };
 
@@ -42,7 +42,9 @@ fn composition() -> Composition {
     let metrics = UserMetrics::new(&wx_api::metrics::meter("users"));
     compose(
         PostgresUserRepository::new(pool.clone(), metrics),
-        PostgresProductRepository::new(pool),
+        PostgresProfileRepository::new(pool.clone()),
+        PostgresProductRepository::new(pool.clone()),
+        PostgresVariantRepository::new(pool),
         CursorSigner::from_key([0; 32]),
         wx_api::auth::testing::anonymous(),
     )

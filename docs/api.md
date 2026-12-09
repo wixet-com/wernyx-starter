@@ -10,11 +10,15 @@
 | `GET /openapi.json` | Public; JSON specification, no bundled Swagger UI |
 | CRUD `/users` | Public, demonstration only; deleting a user with products returns `409 user_in_use` |
 | `GET /me` | Protected; loads or provisions the local user |
+| `GET /me/profile`, `PATCH /me/profile` | Protected; the user's profile (`bio`, `language`), created with the user; `404` if they have none |
 | `GET /me/summary` | Protected; user and product count (`user`, `product_count`) |
-| `DELETE /me` | Protected; deletes the user and their products (`204`) |
-| `GET /products`, `POST /products`, `GET /products/{id}`, `PATCH /products/{id}`, `DELETE /products/{id}` | Protected and restricted to the authenticated owner; `PATCH` changes only the fields sent |
+| `DELETE /me` | Protected; deletes the user, their products and the products' variants (`204`) |
+| `GET /products`, `POST /products`, `GET /products/{id}`, `PATCH /products/{id}`, `DELETE /products/{id}` | Protected and restricted to the authenticated owner; `PATCH` changes only the fields sent; deleting a product with variants returns `409 in_use` |
+| `GET /products/{product_id}/variants`, `POST /products/{product_id}/variants` | Protected; lists or creates the variants (`name`, `price_cents`) of one of the authenticated owner's products; another user's product or a missing one returns `404` |
+| `GET /variants/{id}`, `PATCH /variants/{id}`, `DELETE /variants/{id}` | Protected and restricted to the authenticated owner |
+| `POST /products/{id}/duplicate` | Protected; copies one of the authenticated owner's products (`201`) |
 | `GET /users/{id}/products` | Protected; only if the parent is the authenticated user |
-| `POST /mcp` | OAuth-protected, audience `MCP_RESOURCE_URL`; `whoami`, `list_products` and `get_product` (scope `mcp:read`), `create_product`, `update_product` and `delete_product` (also `mcp:write`) |
+| `POST /mcp` | OAuth-protected, audience `MCP_RESOURCE_URL`; `whoami`, `get_profile`, `list_products`, `get_product`, `list_variants` and `get_variant` (scope `mcp:read`), `update_profile`, `create_product`, `duplicate_product`, `update_product`, `delete_product`, `create_variant`, `update_variant` and `delete_variant` (also `mcp:write`) |
 | `GET /.well-known/oauth-protected-resource[/mcp]` | Public; OAuth discovery for MCP |
 
 **Do not deploy the public user CRUD without deciding on its access policy.** The base imposes no roles or ACLs; each application implements its business permissions. Use the stable error `code` values for programmatic handling, not the `message` text: each error response of `contract/openapi.json` lists its codes as an enum (`ApiErrorResponse_user_in_use`, `ApiErrorResponse_account_not_linked`…), and a `422 validation_error` keys its `errors` by field path, both for broken rules and for values of the wrong type.
@@ -60,9 +64,11 @@ curl -X DELETE 'http://localhost:3000/products/<product-id>' \
   -H "Authorization: Bearer $ACCESS_TOKEN"
 ```
 
-Each product has `id`, `user_id`, `name`, and `description`. Ownership comes from the authenticated user: **`user_id` and `owner_id` are not accepted in the body or query**. Name and description are required; leading/trailing whitespace is trimmed and they allow 1–100 and 1–2000 characters respectively, without control characters.
+Each product has `id`, `user_id`, `name`, and `description`. Ownership comes from the authenticated user: **`user_id` and `owner_id` are not accepted in the body or query**. Name and description are required; leading/trailing whitespace is trimmed and they allow 1–100 and 1–2000 characters respectively. The name is one line, without control characters; the description may span several lines: `\r\n` and `\r` are stored as `\n`, and tabs and other control characters are rejected (`422`, code `non_control_character`). The profile's `bio` follows the description's rule.
 
 Lists support sorting by `id` or `name`, with `asc` or `desc`. Responses contain `items`, `next_cursor`, and `has_more`; continue with `after`, preserving filters and order. The cursor is bound to the user and cannot be reused under another account. The `name` filter is a case-insensitive literal substring search; `%` and `_` are not wildcards. See [Pagination](ai/pagination.md).
+
+`POST /products/{id}/duplicate` creates a copy with the same name and description and returns it (`201`) with its own `id`.
 
 Deleting your own product returns `204`; missing or other users' products return the same `404`. All operations enforce ownership in SQL. The FK uses `ON DELETE RESTRICT`: the public user CRUD cannot cascade-delete products.
 

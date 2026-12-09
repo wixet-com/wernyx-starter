@@ -2,14 +2,15 @@ use std::future::Future;
 
 use wx_resource::{
     Owner,
-    crud::{Create, Delete, Get, List, Resource, Update},
+    crud::{Create, CreateIn, Delete, Get, List, ListIn, Resource, Update},
 };
 
-use super::model::{NewProduct, Product, ProductChanges};
+use super::model::{NewProduct, NewVariant, Product, ProductChanges, Variant, VariantChanges};
 
 mod pagination;
 pub use pagination::{
     ProductFilters, ProductListQuery, ProductPagination, ProductPosition, ProductSort,
+    VariantFilters, VariantListQuery, VariantPagination, VariantPosition, VariantSort,
 };
 
 /// The products port: the owned-resource operations of `wx_resource::crud`, scoped by the
@@ -23,6 +24,29 @@ pub trait ProductRepository:
     + List<Pagination = ProductPagination, Filters = ProductFilters>
 {
     fn count_by_owner(&self, owner: Owner) -> impl Future<Output = anyhow::Result<i64>> + Send;
-    /// Deletes all products of the owner and returns how many were deleted.
+    /// Deletes all products of the owner, and their variants, and returns how many products
+    /// were deleted.
     fn delete_by_owner(&self, owner: Owner) -> impl Future<Output = anyhow::Result<u64>> + Send;
+}
+
+/// The variants port: listed and created under one of the owner's products (`None` when the
+/// product is missing or another owner's), read, changed and deleted by their own id.
+pub trait VariantRepository:
+    Resource<Item = Variant>
+    + CreateIn<New = NewVariant>
+    + ListIn<Pagination = VariantPagination, Filters = VariantFilters>
+    + Get
+    + Update<Changes = VariantChanges>
+    + Delete
+{
+}
+
+impl<R> VariantRepository for R where
+    R: Resource<Item = Variant>
+        + CreateIn<New = NewVariant>
+        + ListIn<Pagination = VariantPagination, Filters = VariantFilters>
+        + Get
+        + Update<Changes = VariantChanges>
+        + Delete
+{
 }

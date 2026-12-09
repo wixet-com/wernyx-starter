@@ -1,13 +1,17 @@
 use wx_api::utoipa_axum::router::OpenApiRouter;
 
-use super::{application::UseCases, domain::repository::ProductRepository, features};
+use super::{
+    application::UseCases,
+    domain::repository::{ProductRepository, VariantRepository},
+    features,
+};
 use crate::modules::users::api::AppUser;
 use wx_api::auth::AuthService;
 use wx_api::pagination::CursorSigner;
-use wx_resource::crud::Crud;
+use wx_resource::{ResourceState, crud::Crud};
 
-/// Route state: `Crud` for the pure CRUD operations, the use cases for the other rules, and
-/// authentication (for `CurrentUser<AppUser>`).
+/// The state of the products operations, REST and MCP: `Crud` for the generated CRUD, the use
+/// cases for the operations with other rules, and authentication (for `CurrentUser<AppUser>`).
 #[derive(Clone, wx_api::FromRef)]
 pub struct ProductsState<R> {
     crud: Crud<R>,
@@ -15,30 +19,31 @@ pub struct ProductsState<R> {
     auth: AuthService<AppUser>,
 }
 
-/// Routes and their OpenAPI: each handler's method and path come from its `#[utoipa::path]`.
-/// `GET /users/{id}/products` belongs here, to the resource it lists, with its full path.
+impl<R: ProductRepository> ProductsState<R> {
+    pub fn new(repository: R, signer: CursorSigner, auth: AuthService<AppUser>) -> Self {
+        let crud = Crud::new(repository, signer);
+        Self {
+            use_cases: UseCases::new(crud.clone()),
+            crud,
+            auth,
+        }
+    }
+}
+
+/// Routes and their OpenAPI: those of the operations declared in `features::Products`.
 pub fn router<R: ProductRepository>(
     repository: R,
     signer: CursorSigner,
     auth: AuthService<AppUser>,
 ) -> OpenApiRouter {
-    OpenApiRouter::new()
-        .routes(wx_api::routes!(
-            features::list_products::handler::<R>,
-            features::create_product::handler::<R>,
-        ))
-        .routes(wx_api::routes!(
-            features::get_product::handler::<R>,
-            features::update_product::handler::<R>,
-            features::delete_product::handler::<R>,
-        ))
-        .routes(wx_api::routes!(features::list_user_products::handler::<R>))
-        .with_state({
-            let crud = Crud::new(repository, signer);
-            ProductsState {
-                use_cases: UseCases::new(crud.clone()),
-                crud,
-                auth,
-            }
-        })
+    features::Products::router(ProductsState::new(repository, signer, auth))
+}
+
+/// Routes of the products' variants (`features::variants::Variants`) and their OpenAPI.
+pub fn variants_router<V: VariantRepository>(
+    repository: V,
+    signer: CursorSigner,
+    auth: AuthService<AppUser>,
+) -> OpenApiRouter {
+    features::variants::Variants::router(ResourceState::new(Crud::new(repository, signer), auth))
 }

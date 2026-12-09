@@ -96,6 +96,12 @@ pub struct ProvisionUserByIdentityParams<
     pub issuer: T3,
     pub subject: T4,
 }
+#[derive(Debug)]
+pub struct UpdateProfileParams<T1: crate::StringSql, T2: crate::StringSql> {
+    pub bio: Option<T1>,
+    pub language: Option<T2>,
+    pub user_id: uuid::Uuid,
+}
 #[derive(Debug, Clone, PartialEq)]
 pub struct InsertUser {
     pub id: uuid::Uuid,
@@ -365,6 +371,40 @@ impl<'a> From<ProvisionUserByIdentityBorrowed<'a>> for ProvisionUserByIdentity {
             first_name: first_name.into(),
             last_name: last_name.into(),
             inserted,
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct GetProfile {
+    pub bio: String,
+    pub language: String,
+}
+pub struct GetProfileBorrowed<'a> {
+    pub bio: &'a str,
+    pub language: &'a str,
+}
+impl<'a> From<GetProfileBorrowed<'a>> for GetProfile {
+    fn from(GetProfileBorrowed { bio, language }: GetProfileBorrowed<'a>) -> Self {
+        Self {
+            bio: bio.into(),
+            language: language.into(),
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct UpdateProfile {
+    pub bio: String,
+    pub language: String,
+}
+pub struct UpdateProfileBorrowed<'a> {
+    pub bio: &'a str,
+    pub language: &'a str,
+}
+impl<'a> From<UpdateProfileBorrowed<'a>> for UpdateProfile {
+    fn from(UpdateProfileBorrowed { bio, language }: UpdateProfileBorrowed<'a>) -> Self {
+        Self {
+            bio: bio.into(),
+            language: language.into(),
         }
     }
 }
@@ -1045,10 +1085,144 @@ where
         Ok(mapped)
     }
 }
+pub struct GetProfileQuery<'c, 'a, 's, C: GenericClient, T, const N: usize> {
+    client: &'c C,
+    params: [&'a (dyn postgres_types::ToSql + Sync); N],
+    query: &'static str,
+    cached: Option<&'s tokio_postgres::Statement>,
+    extractor: fn(&tokio_postgres::Row) -> Result<GetProfileBorrowed, tokio_postgres::Error>,
+    mapper: fn(GetProfileBorrowed) -> T,
+}
+impl<'c, 'a, 's, C, T: 'c, const N: usize> GetProfileQuery<'c, 'a, 's, C, T, N>
+where
+    C: GenericClient,
+{
+    pub fn map<R>(
+        self,
+        mapper: fn(GetProfileBorrowed) -> R,
+    ) -> GetProfileQuery<'c, 'a, 's, C, R, N> {
+        GetProfileQuery {
+            client: self.client,
+            params: self.params,
+            query: self.query,
+            cached: self.cached,
+            extractor: self.extractor,
+            mapper,
+        }
+    }
+    pub async fn one(self) -> Result<T, tokio_postgres::Error> {
+        let row =
+            crate::client::async_::one(self.client, self.query, &self.params, self.cached).await?;
+        Ok((self.mapper)((self.extractor)(&row)?))
+    }
+    pub async fn all(self) -> Result<Vec<T>, tokio_postgres::Error> {
+        self.iter().await?.try_collect().await
+    }
+    pub async fn opt(self) -> Result<Option<T>, tokio_postgres::Error> {
+        let opt_row =
+            crate::client::async_::opt(self.client, self.query, &self.params, self.cached).await?;
+        Ok(opt_row
+            .map(|row| {
+                let extracted = (self.extractor)(&row)?;
+                Ok((self.mapper)(extracted))
+            })
+            .transpose()?)
+    }
+    pub async fn iter(
+        self,
+    ) -> Result<
+        impl futures::Stream<Item = Result<T, tokio_postgres::Error>> + 'c,
+        tokio_postgres::Error,
+    > {
+        let stream = crate::client::async_::raw(
+            self.client,
+            self.query,
+            crate::slice_iter(&self.params),
+            self.cached,
+        )
+        .await?;
+        let mapped = stream
+            .map(move |res| {
+                res.and_then(|row| {
+                    let extracted = (self.extractor)(&row)?;
+                    Ok((self.mapper)(extracted))
+                })
+            })
+            .into_stream();
+        Ok(mapped)
+    }
+}
+pub struct UpdateProfileQuery<'c, 'a, 's, C: GenericClient, T, const N: usize> {
+    client: &'c C,
+    params: [&'a (dyn postgres_types::ToSql + Sync); N],
+    query: &'static str,
+    cached: Option<&'s tokio_postgres::Statement>,
+    extractor: fn(&tokio_postgres::Row) -> Result<UpdateProfileBorrowed, tokio_postgres::Error>,
+    mapper: fn(UpdateProfileBorrowed) -> T,
+}
+impl<'c, 'a, 's, C, T: 'c, const N: usize> UpdateProfileQuery<'c, 'a, 's, C, T, N>
+where
+    C: GenericClient,
+{
+    pub fn map<R>(
+        self,
+        mapper: fn(UpdateProfileBorrowed) -> R,
+    ) -> UpdateProfileQuery<'c, 'a, 's, C, R, N> {
+        UpdateProfileQuery {
+            client: self.client,
+            params: self.params,
+            query: self.query,
+            cached: self.cached,
+            extractor: self.extractor,
+            mapper,
+        }
+    }
+    pub async fn one(self) -> Result<T, tokio_postgres::Error> {
+        let row =
+            crate::client::async_::one(self.client, self.query, &self.params, self.cached).await?;
+        Ok((self.mapper)((self.extractor)(&row)?))
+    }
+    pub async fn all(self) -> Result<Vec<T>, tokio_postgres::Error> {
+        self.iter().await?.try_collect().await
+    }
+    pub async fn opt(self) -> Result<Option<T>, tokio_postgres::Error> {
+        let opt_row =
+            crate::client::async_::opt(self.client, self.query, &self.params, self.cached).await?;
+        Ok(opt_row
+            .map(|row| {
+                let extracted = (self.extractor)(&row)?;
+                Ok((self.mapper)(extracted))
+            })
+            .transpose()?)
+    }
+    pub async fn iter(
+        self,
+    ) -> Result<
+        impl futures::Stream<Item = Result<T, tokio_postgres::Error>> + 'c,
+        tokio_postgres::Error,
+    > {
+        let stream = crate::client::async_::raw(
+            self.client,
+            self.query,
+            crate::slice_iter(&self.params),
+            self.cached,
+        )
+        .await?;
+        let mapped = stream
+            .map(move |res| {
+                res.and_then(|row| {
+                    let extracted = (self.extractor)(&row)?;
+                    Ok((self.mapper)(extracted))
+                })
+            })
+            .into_stream();
+        Ok(mapped)
+    }
+}
 pub struct InsertUserStmt(&'static str, Option<tokio_postgres::Statement>);
 pub fn insert_user() -> InsertUserStmt {
     InsertUserStmt(
-        "INSERT INTO users (first_name, last_name) VALUES ($1, $2) RETURNING id, first_name, last_name",
+        "WITH inserted AS ( INSERT INTO users (first_name, last_name) VALUES ($1, $2) RETURNING id, first_name, last_name ), profile AS ( INSERT INTO profiles (user_id) SELECT id FROM inserted ) SELECT id, first_name, last_name FROM inserted",
         None,
     )
 }
@@ -1719,7 +1893,7 @@ impl<'c, 'a, 's, C: GenericClient, T1: crate::StringSql, T2: crate::StringSql>
 pub struct ProvisionUserByIdentityStmt(&'static str, Option<tokio_postgres::Statement>);
 pub fn provision_user_by_identity() -> ProvisionUserByIdentityStmt {
     ProvisionUserByIdentityStmt(
-        "INSERT INTO users (first_name, last_name, email, auth_issuer, auth_subject) VALUES ($1, '', $2, $3, $4) ON CONFLICT (auth_issuer, auth_subject) DO UPDATE SET auth_subject = EXCLUDED.auth_subject RETURNING id, email, first_name, last_name, (xmax = 0) AS inserted",
+        "WITH provisioned AS ( INSERT INTO users (first_name, last_name, email, auth_issuer, auth_subject) VALUES ($1, '', $2, $3, $4) ON CONFLICT (auth_issuer, auth_subject) DO UPDATE SET auth_subject = EXCLUDED.auth_subject RETURNING id, email, first_name, last_name, (xmax = 0) AS inserted ), profile AS ( INSERT INTO profiles (user_id) SELECT id FROM provisioned ON CONFLICT (user_id) DO NOTHING ) SELECT id, email, first_name, last_name, inserted FROM provisioned",
         None,
     )
 }
@@ -1799,5 +1973,97 @@ impl<
             &params.issuer,
             &params.subject,
         )
+    }
+}
+pub struct GetProfileStmt(&'static str, Option<tokio_postgres::Statement>);
+pub fn get_profile() -> GetProfileStmt {
+    GetProfileStmt(
+        "SELECT bio, language FROM profiles WHERE user_id = $1",
+        None,
+    )
+}
+impl GetProfileStmt {
+    pub async fn prepare<'a, C: GenericClient>(
+        mut self,
+        client: &'a C,
+    ) -> Result<Self, tokio_postgres::Error> {
+        self.1 = Some(client.prepare(self.0).await?);
+        Ok(self)
+    }
+    pub fn bind<'c, 'a, 's, C: GenericClient>(
+        &'s self,
+        client: &'c C,
+        user_id: &'a uuid::Uuid,
+    ) -> GetProfileQuery<'c, 'a, 's, C, GetProfile, 1> {
+        GetProfileQuery {
+            client,
+            params: [user_id],
+            query: self.0,
+            cached: self.1.as_ref(),
+            extractor:
+                |row: &tokio_postgres::Row| -> Result<GetProfileBorrowed, tokio_postgres::Error> {
+                    Ok(GetProfileBorrowed {
+                        bio: row.try_get(0)?,
+                        language: row.try_get(1)?,
+                    })
+                },
+            mapper: |it| GetProfile::from(it),
+        }
+    }
+}
+pub struct UpdateProfileStmt(&'static str, Option<tokio_postgres::Statement>);
+pub fn update_profile() -> UpdateProfileStmt {
+    UpdateProfileStmt(
+        "UPDATE profiles SET bio = COALESCE($1, bio), language = COALESCE($2, language) WHERE user_id = $3 RETURNING bio, language",
+        None,
+    )
+}
+impl UpdateProfileStmt {
+    pub async fn prepare<'a, C: GenericClient>(
+        mut self,
+        client: &'a C,
+    ) -> Result<Self, tokio_postgres::Error> {
+        self.1 = Some(client.prepare(self.0).await?);
+        Ok(self)
+    }
+    pub fn bind<'c, 'a, 's, C: GenericClient, T1: crate::StringSql, T2: crate::StringSql>(
+        &'s self,
+        client: &'c C,
+        bio: &'a Option<T1>,
+        language: &'a Option<T2>,
+        user_id: &'a uuid::Uuid,
+    ) -> UpdateProfileQuery<'c, 'a, 's, C, UpdateProfile, 3> {
+        UpdateProfileQuery {
+            client,
+            params: [bio, language, user_id],
+            query: self.0,
+            cached: self.1.as_ref(),
+            extractor:
+                |row: &tokio_postgres::Row| -> Result<UpdateProfileBorrowed, tokio_postgres::Error> {
+                    Ok(UpdateProfileBorrowed {
+                        bio: row.try_get(0)?,
+                        language: row.try_get(1)?,
+                    })
+                },
+            mapper: |it| UpdateProfile::from(it),
+        }
+    }
+}
+impl<'c, 'a, 's, C: GenericClient, T1: crate::StringSql, T2: crate::StringSql>
+    crate::client::async_::Params<
+        'c,
+        'a,
+        's,
+        UpdateProfileParams<T1, T2>,
+        UpdateProfileQuery<'c, 'a, 's, C, UpdateProfile, 3>,
+        C,
+    > for UpdateProfileStmt
+{
+    fn params(
+        &'s self,
+        client: &'c C,
+        params: &'a UpdateProfileParams<T1, T2>,
+    ) -> UpdateProfileQuery<'c, 'a, 's, C, UpdateProfile, 3> {
+        self.bind(client, &params.bio, &params.language, &params.user_id)
     }
 }

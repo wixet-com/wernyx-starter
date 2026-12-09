@@ -1,17 +1,29 @@
-//! The module's MCP tools: composes those in `features/` as `router.rs` composes the handlers.
+//! The module's MCP tools: those of the operations declared in `features::Products`, from the
+//! same state as the router.
 
-use wx_api::{mcp::Tools, pagination::CursorSigner};
-use wx_resource::crud::Crud;
+use wx_api::{auth::AuthService, mcp::Tools, pagination::CursorSigner};
 
-use super::{domain::repository::ProductRepository, features};
+use super::{
+    domain::repository::{ProductRepository, VariantRepository},
+    features,
+    router::ProductsState,
+};
 use crate::modules::users::api::AppUser;
+use wx_resource::{ResourceState, crud::Crud};
 
-pub fn tools<R: ProductRepository>(repository: R, signer: CursorSigner) -> Tools<AppUser> {
-    let crud = Crud::new(repository, signer);
-    Tools::new()
-        .tool(features::list_products::tool::<R>(crud.clone()))
-        .tool(features::get_product::tool::<R>(crud.clone()))
-        .tool(features::create_product::tool::<R>(crud.clone()))
-        .tool(features::update_product::tool::<R>(crud.clone()))
-        .tool(features::delete_product::tool::<R>(crud))
+pub fn tools<R: ProductRepository>(
+    repository: R,
+    signer: CursorSigner,
+    auth: AuthService<AppUser>,
+) -> Tools<AppUser> {
+    features::Products::tools(&ProductsState::new(repository, signer, auth))
+}
+
+/// The tools of the products' variants, from the same state as `router::variants_router`.
+pub fn variant_tools<V: VariantRepository>(
+    repository: V,
+    signer: CursorSigner,
+    auth: AuthService<AppUser>,
+) -> Tools<AppUser> {
+    features::variants::Variants::tools(&ResourceState::new(Crud::new(repository, signer), auth))
 }

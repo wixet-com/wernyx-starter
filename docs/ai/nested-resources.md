@@ -17,8 +17,17 @@ It reuses the own-products listing from `GET /products`, its filters, sorting, a
 
 The alias does not expand permissions, automatically protect public parent operations, or require nested POST/DELETE routes.
 
+## Product variants
+
+A product's variants are a collection nested in the user's products, declared with `resource!`'s `parent` in `products/features/variants.rs` (wx-resource decision 0007): `GET`/`POST /products/{product_id}/variants` list and create under the product, and `GET`/`PATCH`/`DELETE /variants/{id}` reach a variant by its own id (nested collection, direct items). The tools are `list_variants` (`{"product_id": …, "query": {…}}`), `create_variant` (`{"product_id": …, "variant": {…}}`), `get_variant`, `update_variant` and `delete_variant`.
+
+- Listing or creating under another user's product or a missing one is `404`; an owned product without variants is an empty page. The cursor is bound to the owner and the product: a cursor of one product is `400` under another.
+- `product_variants` has its own `user_id`, so the variant's own operations are scoped by the owner without a join, and a composite foreign key `(product_id, user_id) → products (id, user_id)` keeps it equal to the product's owner. The create is one statement (`INSERT … SELECT … WHERE EXISTS`).
+- Deleting a product with variants is `409 in_use` (the foreign key, through `database::is_referenced` and `wx_resource::crud::InUse`); the client deletes the variants first. Account deletion (`delete_products_by_owner`) deletes the owner's variants and products in one statement.
+- Tests: the owned-resource contract with `OwnedResource::parent`, validation and tool shape in `products/features/variants_tests.rs`; the SQL, the foreign key and the price check in `product_integration_tests.rs`.
+
 ## Future example and evaluation
 
-Product location routes are only a design example and a [model evaluation](model-evaluation.md) task, not implemented endpoints. If added, follow the core template and nested-collections/direct-items policy, authorizing the relationships.
+Product location routes are only a design example and a [model evaluation](model-evaluation.md) task, not implemented endpoints. If added, follow the core template and nested-collections/direct-items policy, as the variants do.
 
 Current tests cover alias equivalence, continuation, and access to another parent. See [pagination](pagination.md) and [authentication](authentication.md) for their specific contracts.
