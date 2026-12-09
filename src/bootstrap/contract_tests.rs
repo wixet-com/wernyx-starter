@@ -84,6 +84,22 @@ async fn openapi_matches_the_published_contract() {
     assert_matches_contract("openapi.json", &serde_json::from_slice(&body).unwrap());
 }
 
+/// Every operation that answers without credentials, listed on purpose: a handler without
+/// `CurrentUser` is public, and this test is what notices one opened by mistake. The `users`
+/// operations are a public demonstration (`docs/api.md`).
+#[test]
+fn only_the_listed_operations_answer_without_credentials() {
+    assert_eq!(
+        wx_api::auth::testing::anonymous_operations(composition().router.get_openapi()),
+        [
+            "DELETE /users/{id}",
+            "GET /users",
+            "GET /users/{id}",
+            "POST /users",
+        ]
+    );
+}
+
 #[tokio::test]
 async fn mcp_tools_match_the_published_contract() {
     let user = AppUser {
