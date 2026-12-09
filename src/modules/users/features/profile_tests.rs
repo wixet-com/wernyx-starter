@@ -186,8 +186,7 @@ async fn invalid_changes_are_rejected() {
         let (status, _) = send(app(&profiles, ANA), "PATCH", Some(body.clone())).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
     }
-    // serde_json reports `null` for an enum as a syntax error, so the core answers
-    // `400 invalid_json` instead of `422` by field; it is still rejected.
+    // `null` for the language is rejected by field, like any other value of the wrong type.
     let (status, body) = send(
         app(&profiles, ANA),
         "PATCH",
@@ -195,8 +194,8 @@ async fn invalid_changes_are_rejected() {
     )
     .await;
     assert_eq!(
-        (status, body["code"].clone()),
-        (StatusCode::BAD_REQUEST, json!("invalid_json"))
+        (status, body["errors"]["language"][0]["code"].clone()),
+        (StatusCode::UNPROCESSABLE_ENTITY, json!("invalid_type"))
     );
     assert_eq!(
         profiles.0.lock().unwrap()[&ANA].bio,
