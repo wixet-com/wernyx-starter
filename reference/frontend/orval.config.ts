@@ -9,7 +9,7 @@ import { defineConfig } from 'orval';
  * - model/: request and response types.
  *
  * No runtime schemas (zod): the types already check the contract at compile time, and validating
- * responses would reject compatible backend changes (see docs/decisions/0005). The server validates
+ * responses would reject compatible backend changes (see wx-angular docs/decisions/0005). The server validates
  * bodies and its 422 errors go to the form fields. What lists accept (`list-queries.ts`) is generated
  * next to this client by `wixet-api-lists` from the same document.
  *

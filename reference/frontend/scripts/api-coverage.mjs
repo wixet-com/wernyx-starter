@@ -1,5 +1,5 @@
 /*
- * Keeps the example app in step with the API: every operation of `apps/example/openapi.json` must be
+ * Keeps the example app in step with the API: every operation of `openapi.json` must be
  * used by the app through its generated function (`list_products` → `injectListProducts`).
  *
  *   pnpm api:coverage
@@ -11,8 +11,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const contractPath = 'apps/example/openapi.json';
-const appDir = 'apps/example/src/app';
+const contractPath = 'openapi.json';
+const appDir = 'src/app';
 
 /** operationId → reason it is not in the example. Empty: the example covers the whole API. */
 const SKIPPED = {};

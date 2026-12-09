@@ -12,7 +12,7 @@ import { E2E_PORTS } from './e2e/stack';
  * - wx-api-example (`cargo run` in E2E_API_DIR, default ../wx-api-example) on 3100, against
  *   DATABASE_URL, whose schema must already be applied (its docs/quickstart.md, steps 2 and 3);
  * - a stand-in for Sentry's ingest (e2e/sentry-sink.ts) on 3102;
- * - the app (`ng serve example`) on 4300, with the development proxy pointed at both and a Sentry DSN
+ * - the app (`ng serve`) on 4300, with the development proxy pointed at both and a Sentry DSN
  *   pointed at the stand-in, so the tests see what error monitoring sends.
  *
  * With E2E_BASE_URL it starts nothing and tests an app that is already running (for example
@@ -91,7 +91,7 @@ export default defineConfig({
         },
         {
           command: [
-            `pnpm exec ng serve example --port ${port.app}`,
+            `pnpm exec ng serve --port ${port.app}`,
             `--define "WX_SENTRY_DSN='http://e2e@localhost:${port.sentry}/1'"`,
             `--define "WX_ENVIRONMENT='e2e'"`,
           ].join(' '),

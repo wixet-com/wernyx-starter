@@ -19,7 +19,7 @@ export interface SentryReporterOptions {
   readonly sampleRate?: number;
   /**
    * Same-origin path that forwards events to Sentry (for example `/monitoring`), so the CSP does not
-   * need Sentry's host and ad blockers do not drop them. See docs/monitoring.md.
+   * need Sentry's host and ad blockers do not drop them. See wx-angular docs/monitoring.md.
    */
   readonly tunnel?: string;
 }

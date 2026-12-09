@@ -1,6 +1,6 @@
 /*
- * Fails if the generated client (`apps/example/src/api/`) is not what `pnpm api:generate` (orval,
- * wixet-api-lists and wixet-api-forms) produces from `apps/example/openapi.json`: someone edited it by
+ * Fails if the generated client (`src/api/`) is not what `pnpm api:generate` (orval,
+ * wixet-api-lists and wixet-api-forms) produces from `openapi.json`: someone edited it by
  * hand or forgot to regenerate.
  *
  *   pnpm api:check
@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
-const generated = 'apps/example/src/api';
+const generated = 'src/api';
 
 async function snapshot(dir) {
   const files = new Map();

@@ -1,18 +1,21 @@
 # `check` runs `pnpm check`. `e2e` runs `pnpm e2e` (Playwright) against the real wx-api-example,
 # built from source, PostgreSQL 18 and an in-memory Better Auth (e2e/auth-server.ts).
 #
-# The E2E job checks out wx-api-example and the libraries it depends on by path (`../wx-api` and
-# `../wx-resource`), side by side with this repository. It only runs when the repository variable
-# `WX_API_EXAMPLE_REPOSITORY` names the wx-api-example repository: `wixet-stack/wixet-api-example`.
-# `WX_API_EXAMPLE_REF`, `WX_API_REF` and `WX_RESOURCE_REF` select their branch or tag (default
-# `master`). If those repositories are private, create the secrets `WX_API_EXAMPLE_TOKEN`,
-# `WX_API_TOKEN` and `WX_RESOURCE_TOKEN` with read access to them (a fine-grained token with
-# "Contents: read"); for public ones the default token is enough.
+# Both jobs check out wx-angular next to this repository and build its libraries, which this app
+# installs from `../wx-angular/dist` (`WX_ANGULAR_REF` selects its branch or tag, default `main`).
+#
+# The E2E job also checks out wx-api-example and the libraries it depends on by path (`../wx-api` and
+# `../wx-resource`). It only runs when the repository variable `WX_API_EXAMPLE_REPOSITORY` names the
+# wx-api-example repository: `wixet-stack/wixet-api-example`. `WX_API_EXAMPLE_REF`, `WX_API_REF`
+# and `WX_RESOURCE_REF` select their branch or tag (default `master`). If those repositories are
+# private, create the secrets `WX_ANGULAR_TOKEN`, `WX_API_EXAMPLE_TOKEN`, `WX_API_TOKEN` and
+# `WX_RESOURCE_TOKEN` with read access to them (a fine-grained token with "Contents: read"); for
+# public ones the default token is enough.
 name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -25,20 +28,38 @@ concurrency:
 
 jobs:
   check:
-    name: typecheck, tests, builds and authorship
+    name: typecheck, tests, build and authorship
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: wx-angular-example
     steps:
       - uses: actions/checkout@v7
         with:
+          path: wx-angular-example
           # The whole history, and the branch head rather than GitHub's merge commit, for
           # `pnpm authorship`.
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v7
+        with:
+          repository: wixet-stack/wixet-angular
+          ref: ${{ vars.WX_ANGULAR_REF || 'main' }}
+          token: ${{ secrets.WX_ANGULAR_TOKEN || github.token }}
+          path: wx-angular
       - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: wx-angular-example/package.json
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
+          cache-dependency-path: |
+            wx-angular/pnpm-lock.yaml
+            wx-angular-example/pnpm-lock.yaml
+      - name: Build the wx-angular libraries
+        working-directory: wx-angular
+        run: pnpm install --frozen-lockfile && pnpm build:libs
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
 
@@ -66,10 +87,16 @@ jobs:
       CARGO_INCREMENTAL: 0
     defaults:
       run:
-        working-directory: wx-angular
+        working-directory: wx-angular-example
     steps:
       - uses: actions/checkout@v7
         with:
+          path: wx-angular-example
+      - uses: actions/checkout@v7
+        with:
+          repository: wixet-stack/wixet-angular
+          ref: ${{ vars.WX_ANGULAR_REF || 'main' }}
+          token: ${{ secrets.WX_ANGULAR_TOKEN || github.token }}
           path: wx-angular
       - uses: actions/checkout@v7
         with:
@@ -113,12 +140,17 @@ jobs:
 
       - uses: pnpm/action-setup@v6
         with:
-          package_json_file: wx-angular/package.json
+          package_json_file: wx-angular-example/package.json
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: wx-angular/pnpm-lock.yaml
+          cache-dependency-path: |
+            wx-angular/pnpm-lock.yaml
+            wx-angular-example/pnpm-lock.yaml
+      - name: Build the wx-angular libraries
+        working-directory: wx-angular
+        run: pnpm install --frozen-lockfile && pnpm build:libs
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
@@ -128,6 +160,6 @@ jobs:
         with:
           name: playwright-report
           path: |
-            wx-angular/playwright-report/
-            wx-angular/test-results/
+            wx-angular-example/playwright-report/
+            wx-angular-example/test-results/
           retention-days: 14

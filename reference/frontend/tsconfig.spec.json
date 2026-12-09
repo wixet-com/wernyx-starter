@@ -1,8 +1,7 @@
 {
-  "extends": "../../tsconfig.json",
+  "extends": "./tsconfig.json",
   "compilerOptions": {
-    "rootDir": "../..",
-    "outDir": "../../dist/example/out-tsc-spec",
+    "outDir": "./dist/out-tsc-spec",
     "types": ["vitest/globals", "node"]
   },
   "include": ["src/**/*.ts"]

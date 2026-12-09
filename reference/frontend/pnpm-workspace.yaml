@@ -1,5 +1,5 @@
-# Single repository with one install at the root: the libraries in projects/ are not workspace
-# packages (ng-packagr publishes their dist/), so they are not listed here.
+# Single app, not a workspace. The @wixet/* libraries come from ../wx-angular/dist (`pnpm libs`) and are
+# injected (copied), so their Angular peers resolve to this app's node_modules (one copy of Angular).
 packages: []
 allowBuilds:
   msgpackr-extract: true

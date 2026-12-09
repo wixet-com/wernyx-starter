@@ -5,167 +5,26 @@
     "packageManager": "pnpm",
     "analytics": false
   },
-  "newProjectRoot": "projects",
   "projects": {
-    "ui": {
-      "projectType": "library",
-      "root": "projects/ui",
-      "sourceRoot": "projects/ui",
-      "prefix": "wx",
-      "architect": {
-        "build": {
-          "builder": "@angular/build:ng-packagr",
-          "options": {
-            "project": "projects/ui/ng-package.json"
-          },
-          "configurations": {
-            "production": {
-              "tsConfig": "projects/ui/tsconfig.lib.prod.json"
-            },
-            "development": {
-              "tsConfig": "projects/ui/tsconfig.lib.json"
-            }
-          },
-          "defaultConfiguration": "production"
-        },
-        "test": {
-          "builder": "@angular/build:unit-test",
-          "options": {
-            "tsConfig": "projects/ui/tsconfig.spec.json",
-            "exclude": ["node_modules/**", "dist/**"]
-          }
-        },
-        "storybook": {
-          "builder": "@storybook/angular-vite:start-storybook",
-          "options": {
-            "configDir": "projects/ui/.storybook",
-            "tsConfig": "projects/ui/.storybook/tsconfig.json",
-            "styles": ["projects/ui/.storybook/styles.css"],
-            "zoneless": true,
-            "port": 6006
-          }
-        },
-        "build-storybook": {
-          "builder": "@storybook/angular-vite:build-storybook",
-          "options": {
-            "configDir": "projects/ui/.storybook",
-            "tsConfig": "projects/ui/.storybook/tsconfig.json",
-            "styles": ["projects/ui/.storybook/styles.css"],
-            "zoneless": true,
-            "outputDir": "storybook-static"
-          }
-        }
-      }
-    },
-    "auth": {
-      "projectType": "library",
-      "root": "projects/auth",
-      "sourceRoot": "projects/auth",
-      "prefix": "wx",
-      "architect": {
-        "build": {
-          "builder": "@angular/build:ng-packagr",
-          "options": {
-            "project": "projects/auth/ng-package.json"
-          },
-          "configurations": {
-            "production": {
-              "tsConfig": "projects/auth/tsconfig.lib.prod.json"
-            },
-            "development": {
-              "tsConfig": "projects/auth/tsconfig.lib.json"
-            }
-          },
-          "defaultConfiguration": "production"
-        },
-        "test": {
-          "builder": "@angular/build:unit-test",
-          "options": {
-            "tsConfig": "projects/auth/tsconfig.spec.json",
-            "exclude": ["node_modules/**", "dist/**"]
-          }
-        }
-      }
-    },
-    "monitoring": {
-      "projectType": "library",
-      "root": "projects/monitoring",
-      "sourceRoot": "projects/monitoring",
-      "prefix": "wx",
-      "architect": {
-        "build": {
-          "builder": "@angular/build:ng-packagr",
-          "options": {
-            "project": "projects/monitoring/ng-package.json"
-          },
-          "configurations": {
-            "production": {
-              "tsConfig": "projects/monitoring/tsconfig.lib.prod.json"
-            },
-            "development": {
-              "tsConfig": "projects/monitoring/tsconfig.lib.json"
-            }
-          },
-          "defaultConfiguration": "production"
-        },
-        "test": {
-          "builder": "@angular/build:unit-test",
-          "options": {
-            "tsConfig": "projects/monitoring/tsconfig.spec.json",
-            "exclude": ["node_modules/**", "dist/**"]
-          }
-        }
-      }
-    },
-    "api": {
-      "projectType": "library",
-      "root": "projects/api",
-      "sourceRoot": "projects/api",
-      "prefix": "wx",
-      "architect": {
-        "build": {
-          "builder": "@angular/build:ng-packagr",
-          "options": {
-            "project": "projects/api/ng-package.json"
-          },
-          "configurations": {
-            "production": {
-              "tsConfig": "projects/api/tsconfig.lib.prod.json"
-            },
-            "development": {
-              "tsConfig": "projects/api/tsconfig.lib.json"
-            }
-          },
-          "defaultConfiguration": "production"
-        },
-        "test": {
-          "builder": "@angular/build:unit-test",
-          "options": {
-            "tsConfig": "projects/api/tsconfig.spec.json",
-            "exclude": ["node_modules/**", "dist/**"]
-          }
-        }
-      }
-    },
     "example": {
       "projectType": "application",
-      "root": "apps/example",
-      "sourceRoot": "apps/example/src",
+      "root": "",
+      "sourceRoot": "src",
       "prefix": "app",
       "architect": {
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "browser": "apps/example/src/main.ts",
-            "tsConfig": "apps/example/tsconfig.app.json",
-            "index": "apps/example/src/index.html",
+            "browser": "src/main.ts",
+            "tsConfig": "tsconfig.app.json",
+            "index": "src/index.html",
             "assets": [
               {
                 "glob": "**/*",
-                "input": "apps/example/public"
+                "input": "public"
               }
             ],
-            "styles": ["apps/example/src/styles.css"]
+            "styles": ["src/styles.css"]
           },
           "configurations": {
             "production": {
@@ -177,10 +36,17 @@
                 }
               ],
               "outputHashing": "all",
-              "sourceMap": { "scripts": true, "styles": false, "hidden": true },
+              "sourceMap": {
+                "scripts": true,
+                "styles": false,
+                "hidden": true
+              },
               "optimization": {
                 "scripts": true,
-                "styles": { "minify": true, "inlineCritical": false },
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
                 "fonts": true
               }
             },
@@ -195,7 +61,7 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "proxyConfig": "apps/example/proxy.conf.mjs"
+            "proxyConfig": "proxy.conf.mjs"
           },
           "configurations": {
             "production": {
@@ -210,7 +76,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "tsConfig": "apps/example/tsconfig.spec.json",
+            "tsConfig": "tsconfig.spec.json",
             "buildTarget": "example:build:development"
           }
         }

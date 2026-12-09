@@ -1,5 +1,5 @@
 /*
- * Updates the app's copy of the OpenAPI contract (`apps/example/openapi.json`).
+ * Updates the app's copy of the OpenAPI contract (`openapi.json`).
  *
  *   pnpm api:pull                                    ← ../wx-api-example/contract/openapi.json
  *   OPENAPI_SOURCE=http://localhost:3000/openapi.json pnpm api:pull
@@ -12,7 +12,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const source = process.env.OPENAPI_SOURCE ?? '../wx-api-example/contract/openapi.json';
-const target = resolve(process.env.OPENAPI_TARGET ?? 'apps/example/openapi.json');
+const target = resolve(process.env.OPENAPI_TARGET ?? 'openapi.json');
 
 async function load(from) {
   if (/^https?:\/\//.test(from)) {

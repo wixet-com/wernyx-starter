@@ -2,7 +2,7 @@
 
 ## Language
 
-Everything in the repository is written in English: code, comments, messages, tests, documentation and markdown. So are commit messages, pull requests, issues and review comments. The Spanish translation dictionaries (`WX_ES`, `API_ES`, `APP_ES`) are product content, not documentation, and stay in Spanish; so does test data where the text itself is what is tested (Unicode, Spanish locale formatting). The decision is in [`docs/decisions/0001-english-texts.md`](docs/decisions/0001-english-texts.md).
+Everything in the repository is written in English: code, comments, messages, tests, documentation and markdown. So are commit messages, pull requests, issues and review comments. The Spanish translation dictionary (`APP_ES`) is product content, not documentation, and stays in Spanish; so does test data where the text itself is what is tested (Unicode, Spanish locale formatting). The decision is in wx-angular's [`docs/decisions/0001-english-texts.md`](../wx-angular/docs/decisions/0001-english-texts.md).
 
 ## Authorship and responsibility
 
@@ -22,7 +22,7 @@ A local hook can be skipped with `git commit --no-verify`: do not do it. If an a
 
 ## Before sending a change
 
-- `pnpm check` passes (format, types, generated client, API coverage, tests, builds, package check, Storybook and authorship).
+- `pnpm check` passes (format, types, generated client, API coverage, tests, build and authorship) against the current wx-angular build (`pnpm libs`).
+- If the change touches a flow the end-to-end suite covers, `pnpm e2e` passes too.
 - If the API contract changed: `pnpm api:pull && pnpm api:generate`, and the generated diff is part of the change. `pnpm api:outdated` says whether it changed.
-- Visible changes have an entry under "Unreleased" in [`CHANGELOG.md`](CHANGELOG.md).
-- Design decisions between reasonable alternatives have a record in [`docs/decisions/`](docs/decisions/README.md).
+- What any app would need goes to wx-angular, with its own change, entry in its `CHANGELOG.md` and, for a design decision, a record in its `docs/decisions/`.
