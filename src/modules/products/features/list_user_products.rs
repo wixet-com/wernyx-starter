@@ -4,10 +4,7 @@ use uuid::Uuid;
 
 use super::super::{
     application::UseCases,
-    domain::{
-        model::Product,
-        repository::{ProductFilters, ProductRepository},
-    },
+    domain::{model::Product, repository::ProductRepository},
 };
 use super::ListProductsRequest;
 use crate::modules::users::api::AppUser;
@@ -30,10 +27,7 @@ pub async fn list_user_products<R: ProductRepository>(
     id: Uuid,
     query: ListProductsRequest,
 ) -> Result<CursorPage<Product>, ApplicationError> {
-    let filters = ProductFilters {
-        name: query.filters.name,
-    };
     use_cases
-        .list_user_products(Owner::of(&*user), id, query.page, filters)
+        .list_user_products(Owner::of(&*user), id, query.page, query.filters.into())
         .await
 }
