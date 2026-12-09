@@ -75,6 +75,11 @@ test-postgres port="55418":
 contract-compat base="master":
     #!/usr/bin/env bash
     set -euo pipefail
+    # The first push of a branch has no previous head: GitHub gives an all-zero hash.
+    if [[ "{{base}}" =~ ^0+$ ]]; then
+        echo "No previous commit to compare with: nothing to check"
+        exit 0
+    fi
     git rev-parse --verify --quiet "{{base}}^{commit}" > /dev/null \
         || { echo "{{base}} is not a commit of this repository" >&2; exit 1; }
     specs=$(mktemp -d)
