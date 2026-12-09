@@ -852,9 +852,7 @@ async fn postgres_products_owner_isolation_and_pagination() -> anyhow::Result<()
         .duration_since(std::time::UNIX_EPOCH)?
         .as_nanos();
     let schema = format!("products_test_{unique}");
-    admin
-        .batch_execute(&format!("CREATE SCHEMA {schema}"))
-        .await?;
+    super::test_database_tests::create_schema(&admin, &schema).await?;
     let mut config: tokio_postgres::Config = url.parse()?;
     config.options(format!("-c search_path={schema}"));
     let pool = Pool::builder(Manager::new(config, NoTls))

@@ -231,9 +231,7 @@ async fn postgres_list_query_plans() -> anyhow::Result<()> {
         .duration_since(std::time::UNIX_EPOCH)?
         .as_nanos();
     let schema = format!("plans_test_{unique}");
-    admin
-        .batch_execute(&format!("CREATE SCHEMA {schema}"))
-        .await?;
+    super::test_database_tests::create_schema(&admin, &schema).await?;
     let result = async {
         admin
             .batch_execute(&format!("SET search_path = {schema}"))
