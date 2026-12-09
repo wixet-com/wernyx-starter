@@ -2,10 +2,10 @@
 
 The example app needs two services. The browser only talks to the Angular server (`pnpm start`, port 4200), which forwards with `apps/example/proxy.conf.mjs`:
 
-| Path in the app | Target | Variable |
-| --- | --- | --- |
-| `/api/*` | wx-api-example, without the `/api` prefix | `API_URL` (default `http://localhost:3000`) |
-| `/auth/*` | Better Auth, at `/api/auth/*` | `AUTH_URL` (default `http://localhost:3001`) |
+| Path in the app | Target                                    | Variable                                     |
+| --------------- | ----------------------------------------- | -------------------------------------------- |
+| `/api/*`        | wx-api-example, without the `/api` prefix | `API_URL` (default `http://localhost:3000`)  |
+| `/auth/*`       | Better Auth, at `/api/auth/*`             | `AUTH_URL` (default `http://localhost:3001`) |
 
 That way no CORS is needed and the session cookie stays on the app's origin.
 
@@ -65,15 +65,15 @@ Create an account on the sign-in screen ("Create one"); Better Auth signs you in
 
 Every operation of the wx-api-example contract has a screen; `pnpm api:coverage` fails if one is left out.
 
-| Screen | Operations |
-| --- | --- |
-| Header | `GET /me` (loads or creates the app user; its name is shown, and `403 account_not_linked` is explained once) |
-| Products | `GET /products` (filter, sort, cursor), `POST /products`, `PATCH /products/{id}`, `DELETE /products/{id}` (`409 in_use` while it has variants: the dialog offers to delete them first) |
+| Screen       | Operations                                                                                                                                                                                                                        |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header       | `GET /me` (loads or creates the app user; its name is shown, and `403 account_not_linked` is explained once)                                                                                                                      |
+| Products     | `GET /products` (filter, sort, cursor), `POST /products`, `PATCH /products/{id}`, `DELETE /products/{id}` (`409 in_use` while it has variants: the dialog offers to delete them first)                                            |
 | Product page | `GET /products/{id}`, edit, duplicate (`POST /products/{id}/duplicate`) and delete; its variants with `GET /products/{product_id}/variants` (cursor), `POST /products/{product_id}/variants`, `PATCH` and `DELETE /variants/{id}` |
-| Variant page | `GET /variants/{id}`, edit and delete |
-| Users | `GET /users` (search by first and last name, at least 3 characters), `POST /users` (returns the created user, which seeds its page's cache), `DELETE /users/{id}` (`409 user_in_use` if the user has products) |
-| User page | `GET /users/{id}`, delete |
-| Account | `GET /me/summary`, the profile with `GET` and `PATCH /me/profile` (bio and language), latest products with `GET /users/{id}/products`, `DELETE /me` and sign out |
+| Variant page | `GET /variants/{id}`, edit and delete                                                                                                                                                                                             |
+| Users        | `GET /users` (search by first and last name, at least 3 characters), `POST /users` (returns the created user, which seeds its page's cache), `DELETE /users/{id}` (`409 user_in_use` if the user has products)                    |
+| User page    | `GET /users/{id}`, delete                                                                                                                                                                                                         |
+| Account      | `GET /me/summary`, the profile with `GET` and `PATCH /me/profile` (bio and language), latest products with `GET /users/{id}/products`, `DELETE /me` and sign out                                                                  |
 
 The user directory is public in wx-api-example ("demonstration only"); the app shows it signed in, but the API does not ask for the token.
 
@@ -81,12 +81,12 @@ The user directory is public in wx-api-example ("demonstration only"); the app s
 
 `pnpm e2e` runs the Playwright suite in `e2e/` with Chromium (`pnpm e2e:install` downloads it once). By default it starts its own stack, on ports that do not clash with `pnpm start`:
 
-| Service | Port | How |
-| --- | --- | --- |
-| Better Auth | 3101 | `e2e/auth-server.ts`: the quickstart's configuration with an in-memory database and a new secret on every start, so each run begins with no accounts. |
-| wx-api-example | 3100 | `cargo run` in `E2E_API_DIR` (default `../wx-api-example`) with the Better Auth preset. The first build takes minutes. |
-| Sentry stand-in | 3102 | `e2e/sentry-sink.ts`: keeps the events the app's Sentry SDK sends, so `e2e/monitoring.spec.ts` checks what leaves the browser. |
-| The app | 4300 | `ng serve example`, with the proxy pointed at both and a Sentry DSN pointed at the stand-in. |
+| Service         | Port | How                                                                                                                                                   |
+| --------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Better Auth     | 3101 | `e2e/auth-server.ts`: the quickstart's configuration with an in-memory database and a new secret on every start, so each run begins with no accounts. |
+| wx-api-example  | 3100 | `cargo run` in `E2E_API_DIR` (default `../wx-api-example`) with the Better Auth preset. The first build takes minutes.                                |
+| Sentry stand-in | 3102 | `e2e/sentry-sink.ts`: keeps the events the app's Sentry SDK sends, so `e2e/monitoring.spec.ts` checks what leaves the browser.                        |
+| The app         | 4300 | `ng serve example`, with the proxy pointed at both and a Sentry DSN pointed at the stand-in.                                                          |
 
 It needs `DATABASE_URL`: the API's PostgreSQL with its schema applied (steps 2 and 3 of the wx-api-example quickstart). The local development database is fine: each test signs up a new account and deletes its app user at the end.
 
@@ -111,9 +111,9 @@ pnpm check                           # types, the generated client and api:cover
 
 ## Common problems
 
-| Symptom | Cause |
-| --- | --- |
-| "Sign-in is unavailable" when signing in | Better Auth does not answer or rejects the `Origin` (check `AUTH_URL` and `trustedOrigins`). |
-| `403` on `/products` or `/me` | The token lacks `name`/`email` (`definePayload`), or `issuer`/`audience` do not match the API's. |
-| Constant `401` | The API cannot find the key: `AUTH_JWKS_URL`, or an algorithm other than EdDSA in Better Auth. |
-| The client does not compile after an API change | `pnpm api:pull && pnpm api:generate`. |
+| Symptom                                         | Cause                                                                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| "Sign-in is unavailable" when signing in        | Better Auth does not answer or rejects the `Origin` (check `AUTH_URL` and `trustedOrigins`).     |
+| `403` on `/products` or `/me`                   | The token lacks `name`/`email` (`definePayload`), or `issuer`/`audience` do not match the API's. |
+| Constant `401`                                  | The API cannot find the key: `AUTH_JWKS_URL`, or an algorithm other than EdDSA in Better Auth.   |
+| The client does not compile after an API change | `pnpm api:pull && pnpm api:generate`.                                                            |

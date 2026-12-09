@@ -37,16 +37,32 @@ const col = wxColumns<Variant>();
 @Component({
   selector: 'app-product-variants',
   host: { class: 'grid gap-4' },
-  imports: [RouterLink, TranslatePipe, WX_DATA_TABLE, WxButton, WxNotification, WxResourceActions, WxResourceHeader],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    WX_DATA_TABLE,
+    WxButton,
+    WxNotification,
+    WxResourceActions,
+    WxResourceHeader,
+  ],
   template: `
-    <wx-resource-header headingId="product-variants" [heading]="'variants.title' | t" [description]="'variants.description' | t">
-      <button wxResourceActions wxButton size="s" iconStart="plus" (click)="open(null)">{{ 'variants.create' | t }}</button>
+    <wx-resource-header
+      headingId="product-variants"
+      [heading]="'variants.title' | t"
+      [description]="'variants.description' | t"
+    >
+      <button wxResourceActions wxButton size="s" iconStart="plus" (click)="open(null)">
+        {{ 'variants.create' | t }}
+      </button>
     </wx-resource-header>
 
     @if (variants.isError()) {
       <wx-notification tone="danger" [heading]="'variants.loadError' | t">
         {{ loadError() }}
-        <button wxButton appearance="secondary" size="s" (click)="variants.refetch()">{{ 'ui.table.retry' | t }}</button>
+        <button wxButton appearance="secondary" size="s" (click)="variants.refetch()">
+          {{ 'ui.table.retry' | t }}
+        </button>
       </wx-notification>
     }
 
@@ -70,8 +86,24 @@ const col = wxColumns<Variant>();
       </ng-template>
       <ng-template wxCell="actions" let-variant>
         <div class="flex flex-wrap gap-1">
-          <button wxButton appearance="secondary" size="s" iconStart="pencil" (click)="open(variant)">{{ 'variants.edit' | t }}</button>
-          <button wxButton appearance="danger" size="s" iconStart="trash-2" (click)="remove(variant)">{{ 'variants.delete' | t }}</button>
+          <button
+            wxButton
+            appearance="secondary"
+            size="s"
+            iconStart="pencil"
+            (click)="open(variant)"
+          >
+            {{ 'variants.edit' | t }}
+          </button>
+          <button
+            wxButton
+            appearance="danger"
+            size="s"
+            iconStart="trash-2"
+            (click)="remove(variant)"
+          >
+            {{ 'variants.delete' | t }}
+          </button>
         </div>
       </ng-template>
     </wx-data-table>
@@ -95,7 +127,10 @@ export class ProductVariants {
   ]);
 
   // The table reads its data when constructed, before the query exists: this signal links them.
-  private readonly page = signal<CreateQueryResult<ListVariantsQueryResult, ListVariantsQueryError> | null>(null);
+  private readonly page = signal<CreateQueryResult<
+    ListVariantsQueryResult,
+    ListVariantsQueryError
+  > | null>(null);
 
   protected readonly table = injectDataTable<Variant>({
     columns: this.columns,

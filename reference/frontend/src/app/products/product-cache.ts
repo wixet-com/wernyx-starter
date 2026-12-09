@@ -18,7 +18,9 @@ export function injectProductsChanged(): () => Promise<void> {
   return async () => {
     await Promise.all([
       cache.invalidateQueries({ queryKey: getListProductsQueryKey() }),
-      cache.invalidateQueries({ predicate: (query) => NESTED_PRODUCTS.test(String(query.queryKey[0])) }),
+      cache.invalidateQueries({
+        predicate: (query) => NESTED_PRODUCTS.test(String(query.queryKey[0])),
+      }),
       cache.invalidateQueries({ queryKey: getAccountSummaryQueryKey() }),
     ]);
   };

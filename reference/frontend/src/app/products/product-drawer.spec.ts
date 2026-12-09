@@ -98,7 +98,9 @@ describe('product drawer', () => {
     expect(request.request.method).toBe('PATCH');
     expect(request.request.body).toEqual({ description: 'New description' });
     request.flush({ ...PRODUCT, description: 'New description' });
-    await vi.waitFor(() => expect(close).toHaveBeenLastCalledWith({ ...PRODUCT, description: 'New description' }));
+    await vi.waitFor(() =>
+      expect(close).toHaveBeenLastCalledWith({ ...PRODUCT, description: 'New description' }),
+    );
   });
 
   it('does not send a field cleared while editing', async () => {
@@ -117,7 +119,11 @@ describe('product drawer', () => {
     const request = http.expectOne(`/api/products/${PRODUCT.id}`);
     expect(request.request.body).toEqual({ name: 'Lamp 2' });
     request.flush(
-      { code: 'validation_error', message: 'Invalid input', errors: { name: [{ code: 'invalid_value', message: 'Invalid value' }] } },
+      {
+        code: 'validation_error',
+        message: 'Invalid input',
+        errors: { name: [{ code: 'invalid_value', message: 'Invalid value' }] },
+      },
       { status: 422, statusText: 'Unprocessable Entity' },
     );
     await vi.waitFor(async () => {

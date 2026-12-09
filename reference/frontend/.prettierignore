@@ -1,0 +1,10 @@
+# Generated: rewritten by `pnpm api:pull` and `pnpm api:generate`, never edited by hand.
+apps/example/openapi.json
+apps/example/src/api/
+pnpm-lock.yaml
+dist/
+.angular/
+storybook-static/
+coverage/
+test-results/
+playwright-report/

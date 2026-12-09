@@ -28,11 +28,24 @@ export type ProfileDrawerResult = Profile;
  */
 @Component({
   selector: 'app-profile-drawer',
-  imports: [FormField, TranslatePipe, WX_DRAWER, WxButton, WxField, WxInput, WxNativeSelect, WxNotification],
+  imports: [
+    FormField,
+    TranslatePipe,
+    WX_DRAWER,
+    WxButton,
+    WxField,
+    WxInput,
+    WxNativeSelect,
+    WxNotification,
+  ],
   template: `
     <wx-drawer [heading]="'profile.editTitle' | t">
       <form id="profile-form" class="grid gap-4" novalidate (submit)="save($event)">
-        <wx-field [label]="'profile.bio' | t" [hint]="'profile.bioHint' | t" [error]="error(profileForm.bio)">
+        <wx-field
+          [label]="'profile.bio' | t"
+          [hint]="'profile.bioHint' | t"
+          [error]="error(profileForm.bio)"
+        >
           <textarea wxInput rows="6" [formField]="profileForm.bio"></textarea>
         </wx-field>
         <wx-field [label]="'profile.language' | t" [error]="error(profileForm.language)">
@@ -47,7 +60,9 @@ export type ProfileDrawerResult = Profile;
         }
       </form>
       <div wxDrawerActions>
-        <button wxButton appearance="secondary" type="button" (click)="ref.close()">{{ 'profile.cancel' | t }}</button>
+        <button wxButton appearance="secondary" type="button" (click)="ref.close()">
+          {{ 'profile.cancel' | t }}
+        </button>
         <button wxButton type="submit" form="profile-form" [loading]="profileForm().submitting()">
           {{ 'profile.save' | t }}
         </button>
@@ -66,7 +81,9 @@ export class ProfileDrawer {
   protected readonly names: Readonly<Record<Language, string>> = LOCALE_NAMES;
 
   private readonly model = signal({ bio: this.profile.bio, language: this.profile.language });
-  protected readonly profileForm = form(this.model, (path) => bodyRules(path, profileUpdateRequestRules));
+  protected readonly profileForm = form(this.model, (path) =>
+    bodyRules(path, profileUpdateRequestRules),
+  );
   protected readonly error = injectFieldError();
   /** Errors that do not belong to a field (no profile, offline…). */
   protected readonly formError = computed(() => this.profileForm().errors()[0]?.message);
@@ -77,10 +94,14 @@ export class ProfileDrawer {
       try {
         // PATCH: only what changed; a field left out keeps its value.
         const data = changedValues(this.profileForm);
-        this.ref.close(Object.keys(data).length ? await this.update.mutateAsync({ data }) : undefined);
+        this.ref.close(
+          Object.keys(data).length ? await this.update.mutateAsync({ data }) : undefined,
+        );
         return undefined;
       } catch (error) {
-        return serverErrors(this.profileForm, error, { errorMessage: (failure) => this.i18n.t(apiErrorKey(failure)) });
+        return serverErrors(this.profileForm, error, {
+          errorMessage: (failure) => this.i18n.t(apiErrorKey(failure)),
+        });
       }
     });
   }

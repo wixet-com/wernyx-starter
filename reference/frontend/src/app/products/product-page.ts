@@ -33,7 +33,16 @@ import { ProductVariants } from './product-variants';
 @Component({
   selector: 'app-product-page',
   host: { class: 'grid gap-6' },
-  imports: [ProductVariants, TranslatePipe, WxButton, WxCard, WxDescriptionList, WxNotification, WxPageHeader, WxPageHeaderActions],
+  imports: [
+    ProductVariants,
+    TranslatePipe,
+    WxButton,
+    WxCard,
+    WxDescriptionList,
+    WxNotification,
+    WxPageHeader,
+    WxPageHeaderActions,
+  ],
   template: `
     <wx-page-header
       [heading]="product.data()?.name ?? ('products.detail' | t)"
@@ -42,23 +51,44 @@ import { ProductVariants } from './product-variants';
     >
       @if (product.data(); as current) {
         <div wxPageHeaderActions class="flex flex-wrap gap-2">
-          <button wxButton appearance="secondary" iconStart="pencil" (click)="edit(current)">{{ 'products.edit' | t }}</button>
-          <button wxButton appearance="secondary" iconStart="copy" [loading]="duplicateProduct.isPending()" (click)="duplicate(current)">
+          <button wxButton appearance="secondary" iconStart="pencil" (click)="edit(current)">
+            {{ 'products.edit' | t }}
+          </button>
+          <button
+            wxButton
+            appearance="secondary"
+            iconStart="copy"
+            [loading]="duplicateProduct.isPending()"
+            (click)="duplicate(current)"
+          >
             {{ 'products.duplicate' | t }}
           </button>
-          <button wxButton appearance="danger" iconStart="trash-2" (click)="remove(current)">{{ 'products.delete' | t }}</button>
+          <button wxButton appearance="danger" iconStart="trash-2" (click)="remove(current)">
+            {{ 'products.delete' | t }}
+          </button>
         </div>
       }
     </wx-page-header>
 
     @if (product.isError()) {
-      <wx-notification tone="danger" [heading]="'products.detailLoadError' | t">{{ loadError() }}</wx-notification>
+      <wx-notification tone="danger" [heading]="'products.detailLoadError' | t">{{
+        loadError()
+      }}</wx-notification>
     } @else if (product.data(); as current) {
       <wx-card class="block p-6">
         <dl wxDescriptionList>
-          <div><dt>{{ 'products.descriptionField' | t }}</dt><dd class="whitespace-pre-line break-words">{{ current.description || '—' }}</dd></div>
-          <div><dt>{{ 'products.id' | t }}</dt><dd class="wx-mono">{{ current.id }}</dd></div>
-          <div><dt>{{ 'products.owner' | t }}</dt><dd class="wx-mono">{{ current.user_id }}</dd></div>
+          <div>
+            <dt>{{ 'products.descriptionField' | t }}</dt>
+            <dd class="whitespace-pre-line break-words">{{ current.description || '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'products.id' | t }}</dt>
+            <dd class="wx-mono">{{ current.id }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'products.owner' | t }}</dt>
+            <dd class="wx-mono">{{ current.user_id }}</dd>
+          </div>
         </dl>
       </wx-card>
 

@@ -1,7 +1,11 @@
 import { inject } from '@angular/core';
 import { QueryClient } from '@tanstack/angular-query-experimental';
 import { getAccountSummaryQueryKey } from '../../api/endpoints/account/account';
-import { getGetUserQueryKey, getListUsersQueryKey, getMeQueryKey } from '../../api/endpoints/users/users';
+import {
+  getGetUserQueryKey,
+  getListUsersQueryKey,
+  getMeQueryKey,
+} from '../../api/endpoints/users/users';
 import { ApiErrorResponseUserInUseCode } from '../../api/model';
 
 /**

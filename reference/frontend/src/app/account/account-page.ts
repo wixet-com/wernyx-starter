@@ -60,18 +60,36 @@ const LATEST = 5;
     @if (summary.isError()) {
       <wx-notification tone="danger" [heading]="'account.loadError' | t">
         {{ loadError() }}
-        <button wxButton appearance="secondary" size="s" (click)="summary.refetch()">{{ 'ui.table.retry' | t }}</button>
+        <button wxButton appearance="secondary" size="s" (click)="summary.refetch()">
+          {{ 'ui.table.retry' | t }}
+        </button>
       </wx-notification>
     } @else {
       <div class="grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)] md:items-start">
-        <wx-kpi [label]="'account.products' | t" [value]="summary.data()?.product_count ?? null" [loading]="summary.isPending()" />
+        <wx-kpi
+          [label]="'account.products' | t"
+          [value]="summary.data()?.product_count ?? null"
+          [loading]="summary.isPending()"
+        />
         @if (user(); as user) {
           <wx-card class="block p-6">
             <dl wxDescriptionList>
-              <div><dt>{{ 'account.email' | t }}</dt><dd>{{ user.email }}</dd></div>
-              <div><dt>{{ 'account.firstName' | t }}</dt><dd>{{ user.first_name }}</dd></div>
-              <div><dt>{{ 'account.lastName' | t }}</dt><dd>{{ user.last_name || '—' }}</dd></div>
-              <div><dt>{{ 'account.id' | t }}</dt><dd class="wx-mono">{{ user.id }}</dd></div>
+              <div>
+                <dt>{{ 'account.email' | t }}</dt>
+                <dd>{{ user.email }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'account.firstName' | t }}</dt>
+                <dd>{{ user.first_name }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'account.lastName' | t }}</dt>
+                <dd>{{ user.last_name || '—' }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'account.id' | t }}</dt>
+                <dd class="wx-mono">{{ user.id }}</dd>
+              </div>
             </dl>
           </wx-card>
         }
@@ -79,9 +97,20 @@ const LATEST = 5;
 
       @if (user()) {
         <section class="grid gap-4" aria-labelledby="account-profile">
-          <wx-resource-header headingId="account-profile" [heading]="'profile.title' | t" [description]="'profile.description' | t">
+          <wx-resource-header
+            headingId="account-profile"
+            [heading]="'profile.title' | t"
+            [description]="'profile.description' | t"
+          >
             @if (profile.data(); as current) {
-              <button wxResourceActions wxButton appearance="secondary" size="s" iconStart="pencil" (click)="editProfile(current)">
+              <button
+                wxResourceActions
+                wxButton
+                appearance="secondary"
+                size="s"
+                iconStart="pencil"
+                (click)="editProfile(current)"
+              >
                 {{ 'profile.edit' | t }}
               </button>
             }
@@ -95,8 +124,14 @@ const LATEST = 5;
               <p class="m-0 text-sm text-fg-muted">{{ 'ui.table.loading' | t }}</p>
             } @else if (profile.data(); as current) {
               <dl wxDescriptionList>
-                <div><dt>{{ 'profile.bio' | t }}</dt><dd class="whitespace-pre-line break-words">{{ current.bio || '—' }}</dd></div>
-                <div><dt>{{ 'profile.language' | t }}</dt><dd [attr.lang]="current.language">{{ languageName(current.language) }}</dd></div>
+                <div>
+                  <dt>{{ 'profile.bio' | t }}</dt>
+                  <dd class="whitespace-pre-line break-words">{{ current.bio || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>{{ 'profile.language' | t }}</dt>
+                  <dd [attr.lang]="current.language">{{ languageName(current.language) }}</dd>
+                </div>
               </dl>
             }
           </wx-card>
@@ -105,8 +140,14 @@ const LATEST = 5;
 
       @if (user(); as user) {
         <section class="grid gap-4" aria-labelledby="account-latest">
-          <wx-resource-header headingId="account-latest" [heading]="'account.latest' | t" [description]="'account.latestDescription' | t">
-            <a wxResourceActions wxButton appearance="secondary" size="s" routerLink="/products">{{ 'account.seeAll' | t }}</a>
+          <wx-resource-header
+            headingId="account-latest"
+            [heading]="'account.latest' | t"
+            [description]="'account.latestDescription' | t"
+          >
+            <a wxResourceActions wxButton appearance="secondary" size="s" routerLink="/products">{{
+              'account.seeAll' | t
+            }}</a>
           </wx-resource-header>
           <wx-card class="block">
             @if (latest.isError()) {
@@ -135,8 +176,18 @@ const LATEST = 5;
         </section>
 
         <section class="grid gap-4" aria-labelledby="account-delete">
-          <wx-resource-header headingId="account-delete" [heading]="'account.deleteHeading' | t" [description]="'account.deleteDescription' | t">
-            <button wxResourceActions wxButton appearance="danger" iconStart="trash-2" (click)="deleteAccount(user.email)">
+          <wx-resource-header
+            headingId="account-delete"
+            [heading]="'account.deleteHeading' | t"
+            [description]="'account.deleteDescription' | t"
+          >
+            <button
+              wxResourceActions
+              wxButton
+              appearance="danger"
+              iconStart="trash-2"
+              (click)="deleteAccount(user.email)"
+            >
               {{ 'account.deleteAction' | t }}
             </button>
           </wx-resource-header>
@@ -159,7 +210,9 @@ export class AccountPage {
   protected readonly loadError = computed(() => this.i18n.t(apiErrorKey(this.summary.error())));
 
   /** Waits for the account, like the latest products: the profile is created with it. */
-  protected readonly profile = injectGetProfile(() => ({ query: { enabled: this.user() !== undefined } }));
+  protected readonly profile = injectGetProfile(() => ({
+    query: { enabled: this.user() !== undefined },
+  }));
   /** `404`: this user has no profile, which is not a failure to load. */
   protected readonly profileMissing = computed(() => {
     const error = this.profile.error();

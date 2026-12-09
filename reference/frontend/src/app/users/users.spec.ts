@@ -17,7 +17,15 @@ describe('users listing contract', () => {
       filters: { first_name: 'contains', last_name: 'contains' },
       filterLengths: { first_name: { min: 3, max: 100 }, last_name: { min: 3, max: 100 } },
     });
-    const params = listParams({ sorting: [], filters: { first_name: 'an', last_name: ' Gar ' }, pageSize: 20, cursor: null }, USERS);
+    const params = listParams(
+      {
+        sorting: [],
+        filters: { first_name: 'an', last_name: ' Gar ' },
+        pageSize: 20,
+        cursor: null,
+      },
+      USERS,
+    );
     expect(params).toEqual({ limit: 20, sort: 'id', direction: 'desc', last_name: 'Gar' });
   });
 });
@@ -48,7 +56,16 @@ async function renderDrawer() {
     element.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
     await fixture.whenStable();
   };
-  return { close, http: TestBed.inject(HttpTestingController), fixture, firstName, lastName, type, save, text: () => element.textContent ?? '' };
+  return {
+    close,
+    http: TestBed.inject(HttpTestingController),
+    fixture,
+    firstName,
+    lastName,
+    type,
+    save,
+    text: () => element.textContent ?? '',
+  };
 }
 
 describe('user drawer', () => {
@@ -66,7 +83,11 @@ describe('user drawer', () => {
     const request = http.expectOne('/api/users');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ first_name: 'Ana', last_name: 'García' });
-    const created = { id: '0190a6f0-0000-7000-8000-000000000002', first_name: 'Ana', last_name: 'García' };
+    const created = {
+      id: '0190a6f0-0000-7000-8000-000000000002',
+      first_name: 'Ana',
+      last_name: 'García',
+    };
     request.flush(created, { status: 201, statusText: 'Created' });
     await vi.waitFor(() => expect(close).toHaveBeenCalledWith(created));
   });
@@ -86,7 +107,11 @@ describe('user drawer', () => {
     await type(lastName, 'García');
     await save();
     http.expectOne('/api/users').flush(
-      { code: 'validation_error', message: 'Invalid input', errors: { last_name: [{ code: 'required', message: 'Required' }] } },
+      {
+        code: 'validation_error',
+        message: 'Invalid input',
+        errors: { last_name: [{ code: 'required', message: 'Required' }] },
+      },
       { status: 422, statusText: 'Unprocessable Entity' },
     );
     await vi.waitFor(async () => {

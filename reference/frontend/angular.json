@@ -32,10 +32,7 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "projects/ui/tsconfig.spec.json",
-            "exclude": [
-              "node_modules/**",
-              "dist/**"
-            ]
+            "exclude": ["node_modules/**", "dist/**"]
           }
         },
         "storybook": {
@@ -43,9 +40,7 @@
           "options": {
             "configDir": "projects/ui/.storybook",
             "tsConfig": "projects/ui/.storybook/tsconfig.json",
-            "styles": [
-              "projects/ui/.storybook/styles.css"
-            ],
+            "styles": ["projects/ui/.storybook/styles.css"],
             "zoneless": true,
             "port": 6006
           }
@@ -55,9 +50,7 @@
           "options": {
             "configDir": "projects/ui/.storybook",
             "tsConfig": "projects/ui/.storybook/tsconfig.json",
-            "styles": [
-              "projects/ui/.storybook/styles.css"
-            ],
+            "styles": ["projects/ui/.storybook/styles.css"],
             "zoneless": true,
             "outputDir": "storybook-static"
           }
@@ -89,10 +82,7 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "projects/auth/tsconfig.spec.json",
-            "exclude": [
-              "node_modules/**",
-              "dist/**"
-            ]
+            "exclude": ["node_modules/**", "dist/**"]
           }
         }
       }
@@ -122,10 +112,7 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "projects/monitoring/tsconfig.spec.json",
-            "exclude": [
-              "node_modules/**",
-              "dist/**"
-            ]
+            "exclude": ["node_modules/**", "dist/**"]
           }
         }
       }
@@ -155,10 +142,7 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "projects/api/tsconfig.spec.json",
-            "exclude": [
-              "node_modules/**",
-              "dist/**"
-            ]
+            "exclude": ["node_modules/**", "dist/**"]
           }
         }
       }
@@ -181,9 +165,7 @@
                 "input": "apps/example/public"
               }
             ],
-            "styles": [
-              "apps/example/src/styles.css"
-            ]
+            "styles": ["apps/example/src/styles.css"]
           },
           "configurations": {
             "production": {

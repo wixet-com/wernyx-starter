@@ -2,7 +2,16 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { CreateQueryResult } from '@tanstack/angular-query-experimental';
 import { apiErrorKey, listContract, listParams } from '@wixet/api';
-import { I18n, TranslatePipe, WxButton, WxDrawers, WxNotification, WxPageHeader, WxPageHeaderActions, WxToaster } from '@wixet/ui';
+import {
+  I18n,
+  TranslatePipe,
+  WxButton,
+  WxDrawers,
+  WxNotification,
+  WxPageHeader,
+  WxPageHeaderActions,
+  WxToaster,
+} from '@wixet/ui';
 import { WX_DATA_TABLE, injectDataTable, wxColumns } from '@wixet/ui/data-table';
 import {
   injectListProducts,
@@ -22,7 +31,15 @@ const col = wxColumns<Product>();
 @Component({
   selector: 'app-products-page',
   host: { class: 'grid gap-6' },
-  imports: [RouterLink, TranslatePipe, WX_DATA_TABLE, WxButton, WxNotification, WxPageHeader, WxPageHeaderActions],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    WX_DATA_TABLE,
+    WxButton,
+    WxNotification,
+    WxPageHeader,
+    WxPageHeaderActions,
+  ],
   template: `
     <wx-page-header [heading]="'products.title' | t" [description]="'products.description' | t">
       <div wxPageHeaderActions>
@@ -33,7 +50,9 @@ const col = wxColumns<Product>();
     @if (products.isError()) {
       <wx-notification tone="danger" [heading]="'products.loadError' | t">
         {{ loadError() }}
-        <button wxButton appearance="secondary" size="s" (click)="products.refetch()">{{ 'ui.table.retry' | t }}</button>
+        <button wxButton appearance="secondary" size="s" (click)="products.refetch()">
+          {{ 'ui.table.retry' | t }}
+        </button>
       </wx-notification>
     }
 
@@ -46,15 +65,35 @@ const col = wxColumns<Product>();
       [emptyDescription]="'products.emptyDescription' | t"
     >
       <ng-template wxCell="name" let-product>
-        <a class="break-words rounded-md font-semibold text-primary no-underline outline-none hover:underline focus-visible:ring-3 focus-visible:ring-focus/30" [routerLink]="product.id">{{ product.name }}</a>
+        <a
+          class="break-words rounded-md font-semibold text-primary no-underline outline-none hover:underline focus-visible:ring-3 focus-visible:ring-focus/30"
+          [routerLink]="product.id"
+          >{{ product.name }}</a
+        >
       </ng-template>
       <ng-template wxCell="id" let-product>
         <span class="font-mono text-xs text-fg-muted">{{ product.id }}</span>
       </ng-template>
       <ng-template wxCell="actions" let-product>
         <div class="flex flex-wrap gap-1">
-          <button wxButton appearance="secondary" size="s" iconStart="pencil" (click)="open(product)">{{ 'products.edit' | t }}</button>
-          <button wxButton appearance="danger" size="s" iconStart="trash-2" (click)="remove(product)">{{ 'products.delete' | t }}</button>
+          <button
+            wxButton
+            appearance="secondary"
+            size="s"
+            iconStart="pencil"
+            (click)="open(product)"
+          >
+            {{ 'products.edit' | t }}
+          </button>
+          <button
+            wxButton
+            appearance="danger"
+            size="s"
+            iconStart="trash-2"
+            (click)="remove(product)"
+          >
+            {{ 'products.delete' | t }}
+          </button>
         </div>
       </ng-template>
     </wx-data-table>
@@ -78,7 +117,10 @@ export class ProductsPage {
   ]);
 
   // The table reads its data when constructed, before the query exists: this signal links them.
-  private readonly page = signal<CreateQueryResult<ListProductsQueryResult, ListProductsQueryError> | null>(null);
+  private readonly page = signal<CreateQueryResult<
+    ListProductsQueryResult,
+    ListProductsQueryError
+  > | null>(null);
 
   protected readonly table = injectDataTable<Product>({
     columns: this.columns,
@@ -91,7 +133,9 @@ export class ProductsPage {
   });
 
   /** Table sort, filter and page → listing parameters. Changing any of them fetches again. */
-  protected readonly products = injectListProducts(() => listParams(this.table.request(), PRODUCTS));
+  protected readonly products = injectListProducts(() =>
+    listParams(this.table.request(), PRODUCTS),
+  );
 
   protected readonly loadError = computed(() => this.i18n.t(apiErrorKey(this.products.error())));
 

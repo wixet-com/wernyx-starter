@@ -2,7 +2,15 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form, submit } from '@angular/forms/signals';
 import { apiErrorKey, bodyRules, changedValues, serverErrors } from '@wixet/api';
-import { I18n, TranslatePipe, WX_DRAWER, WxButton, WxField, WxInput, WxNotification } from '@wixet/ui';
+import {
+  I18n,
+  TranslatePipe,
+  WX_DRAWER,
+  WxButton,
+  WxField,
+  WxInput,
+  WxNotification,
+} from '@wixet/ui';
 import { injectCreateProduct, injectUpdateProduct } from '../../api/endpoints/products/products';
 import { productCreateRequestRules, productUpdateRequestRules } from '../../api/body-rules';
 import type { Product } from '../../api/model';
@@ -25,7 +33,10 @@ export type ProductDrawerResult = Product;
         <wx-field [label]="'products.name' | t" [error]="error(productForm.name)">
           <input wxInput [formField]="productForm.name" autocomplete="off" />
         </wx-field>
-        <wx-field [label]="'products.descriptionField' | t" [error]="error(productForm.description)">
+        <wx-field
+          [label]="'products.descriptionField' | t"
+          [error]="error(productForm.description)"
+        >
           <textarea wxInput rows="5" [formField]="productForm.description"></textarea>
         </wx-field>
         @if (formError(); as message) {
@@ -33,7 +44,9 @@ export type ProductDrawerResult = Product;
         }
       </form>
       <div wxDrawerActions>
-        <button wxButton appearance="secondary" type="button" (click)="ref.close()">{{ 'products.cancel' | t }}</button>
+        <button wxButton appearance="secondary" type="button" (click)="ref.close()">
+          {{ 'products.cancel' | t }}
+        </button>
         <button wxButton type="submit" form="product-form" [loading]="productForm().submitting()">
           {{ 'products.save' | t }}
         </button>
@@ -48,7 +61,10 @@ export class ProductDrawer {
   private readonly create = injectCreateProduct();
   private readonly update = injectUpdateProduct();
 
-  private readonly model = signal({ name: this.product?.name ?? '', description: this.product?.description ?? '' });
+  private readonly model = signal({
+    name: this.product?.name ?? '',
+    description: this.product?.description ?? '',
+  });
   protected readonly productForm = form(this.model, (path) =>
     bodyRules(path, this.product ? productUpdateRequestRules : productCreateRequestRules),
   );
@@ -66,10 +82,16 @@ export class ProductDrawer {
         }
         // PATCH: only what changed; a field left out keeps its value.
         const data = changedValues(this.productForm);
-        this.ref.close(Object.keys(data).length ? await this.update.mutateAsync({ id: this.product.id, data }) : undefined);
+        this.ref.close(
+          Object.keys(data).length
+            ? await this.update.mutateAsync({ id: this.product.id, data })
+            : undefined,
+        );
         return undefined;
       } catch (error) {
-        return serverErrors(this.productForm, error, { errorMessage: (failure) => this.i18n.t(apiErrorKey(failure)) });
+        return serverErrors(this.productForm, error, {
+          errorMessage: (failure) => this.i18n.t(apiErrorKey(failure)),
+        });
       }
     });
   }

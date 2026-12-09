@@ -22,24 +22,49 @@ import { DELETE_USER_ERRORS, injectUsersChanged } from './user-cache';
 @Component({
   selector: 'app-user-page',
   host: { class: 'grid gap-6' },
-  imports: [TranslatePipe, WxButton, WxCard, WxDescriptionList, WxNotification, WxPageHeader, WxPageHeaderActions],
+  imports: [
+    TranslatePipe,
+    WxButton,
+    WxCard,
+    WxDescriptionList,
+    WxNotification,
+    WxPageHeader,
+    WxPageHeaderActions,
+  ],
   template: `
-    <wx-page-header [heading]="fullName() || ('users.detail' | t)" [loading]="user.isPending()" [breadcrumbs]="breadcrumbs()">
+    <wx-page-header
+      [heading]="fullName() || ('users.detail' | t)"
+      [loading]="user.isPending()"
+      [breadcrumbs]="breadcrumbs()"
+    >
       @if (user.data(); as current) {
         <div wxPageHeaderActions>
-          <button wxButton appearance="danger" iconStart="trash-2" (click)="remove(current)">{{ 'users.delete' | t }}</button>
+          <button wxButton appearance="danger" iconStart="trash-2" (click)="remove(current)">
+            {{ 'users.delete' | t }}
+          </button>
         </div>
       }
     </wx-page-header>
 
     @if (user.isError()) {
-      <wx-notification tone="danger" [heading]="'users.detailLoadError' | t">{{ loadError() }}</wx-notification>
+      <wx-notification tone="danger" [heading]="'users.detailLoadError' | t">{{
+        loadError()
+      }}</wx-notification>
     } @else if (user.data(); as current) {
       <wx-card class="block p-6">
         <dl wxDescriptionList>
-          <div><dt>{{ 'users.firstName' | t }}</dt><dd>{{ current.first_name }}</dd></div>
-          <div><dt>{{ 'users.lastName' | t }}</dt><dd>{{ current.last_name }}</dd></div>
-          <div><dt>{{ 'users.id' | t }}</dt><dd class="wx-mono">{{ current.id }}</dd></div>
+          <div>
+            <dt>{{ 'users.firstName' | t }}</dt>
+            <dd>{{ current.first_name }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'users.lastName' | t }}</dt>
+            <dd>{{ current.last_name }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'users.id' | t }}</dt>
+            <dd class="wx-mono">{{ current.id }}</dd>
+          </div>
         </dl>
       </wx-card>
     }

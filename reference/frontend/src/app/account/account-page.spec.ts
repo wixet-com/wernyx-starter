@@ -12,17 +12,28 @@ import { APP_EN, APP_ES } from '../messages';
 import { AccountPage } from './account-page';
 
 const SUMMARY: AccountSummary = {
-  user: { id: '0190a6f0-0000-7000-8000-00000000000a', email: 'ana@example.com', first_name: 'Ana', last_name: 'García' },
+  user: {
+    id: '0190a6f0-0000-7000-8000-00000000000a',
+    email: 'ana@example.com',
+    first_name: 'Ana',
+    last_name: 'García',
+  },
   product_count: 1,
 };
 
 const PROFILE: Profile = { bio: 'Woodworker', language: 'es' };
 
 /** The profile is requested once the summary arrives, like the latest products. */
-async function answerProfile(http: HttpTestingController, answer: Profile | 'missing'): Promise<void> {
+async function answerProfile(
+  http: HttpTestingController,
+  answer: Profile | 'missing',
+): Promise<void> {
   const request = await vi.waitFor(() => http.expectOne('/api/me/profile'));
   if (answer === 'missing') {
-    request.flush({ code: 'not_found', message: 'Profile not found' }, { status: 404, statusText: 'Not Found' });
+    request.flush(
+      { code: 'not_found', message: 'Profile not found' },
+      { status: 404, statusText: 'Not Found' },
+    );
   } else {
     request.flush(answer);
   }
@@ -69,7 +80,11 @@ describe('account page', () => {
       http.expectOne((request) => request.url === `/api/users/${SUMMARY.user.id}/products`),
     );
     expect(latest.request.params.get('limit')).toBe('5');
-    latest.flush({ items: [{ id: 'p1', user_id: SUMMARY.user.id, name: 'Lamp', description: 'Desk lamp' }], has_more: false, next_cursor: null });
+    latest.flush({
+      items: [{ id: 'p1', user_id: SUMMARY.user.id, name: 'Lamp', description: 'Desk lamp' }],
+      has_more: false,
+      next_cursor: null,
+    });
     await answerProfile(http, PROFILE);
     await vi.waitFor(async () => {
       await fixture.whenStable();
@@ -80,7 +95,11 @@ describe('account page', () => {
   it('shows the profile, each language named in itself', async () => {
     const { fixture, http, element } = await render();
     http.expectOne('/api/me/summary').flush(SUMMARY);
-    await vi.waitFor(() => http.expectOne((request) => request.url.endsWith('/products')).flush({ items: [], has_more: false }));
+    await vi.waitFor(() =>
+      http
+        .expectOne((request) => request.url.endsWith('/products'))
+        .flush({ items: [], has_more: false }),
+    );
     await answerProfile(http, PROFILE);
     await vi.waitFor(async () => {
       await fixture.whenStable();
@@ -94,7 +113,11 @@ describe('account page', () => {
   it('a user without a profile is told so, without an error or an edit button', async () => {
     const { fixture, http, element } = await render();
     http.expectOne('/api/me/summary').flush(SUMMARY);
-    await vi.waitFor(() => http.expectOne((request) => request.url.endsWith('/products')).flush({ items: [], has_more: false }));
+    await vi.waitFor(() =>
+      http
+        .expectOne((request) => request.url.endsWith('/products'))
+        .flush({ items: [], has_more: false }),
+    );
     await answerProfile(http, 'missing');
     await vi.waitFor(async () => {
       await fixture.whenStable();
@@ -108,13 +131,21 @@ describe('account page', () => {
   it('deletes the account and then signs out', async () => {
     const { fixture, http, element, signOut, confirmDelete } = await render();
     http.expectOne('/api/me/summary').flush(SUMMARY);
-    await vi.waitFor(() => http.expectOne((request) => request.url.endsWith('/products')).flush({ items: [], has_more: false }));
+    await vi.waitFor(() =>
+      http
+        .expectOne((request) => request.url.endsWith('/products'))
+        .flush({ items: [], has_more: false }),
+    );
     await answerProfile(http, PROFILE);
     await fixture.whenStable();
 
-    const button = [...element.querySelectorAll('button')].find((candidate) => candidate.textContent?.trim() === 'Delete account');
+    const button = [...element.querySelectorAll('button')].find(
+      (candidate) => candidate.textContent?.trim() === 'Delete account',
+    );
     button?.click();
-    expect(confirmDelete).toHaveBeenCalledWith(expect.objectContaining({ name: SUMMARY.user.email, requireTyping: true }));
+    expect(confirmDelete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: SUMMARY.user.email, requireTyping: true }),
+    );
     const request = await vi.waitFor(() => http.expectOne('/api/me'));
     expect(request.request.method).toBe('DELETE');
     request.flush(null, { status: 204, statusText: 'No Content' });

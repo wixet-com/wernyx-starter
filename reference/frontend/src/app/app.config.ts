@@ -14,7 +14,18 @@ import { WixetAuth, provideAuthNavigation, provideWixetAuth } from '@wixet/auth'
 import { betterAuthAdapter } from '@wixet/auth/better-auth';
 import { injectErrorReport, provideErrorMonitoring } from '@wixet/monitoring';
 import { provideI18n, provideWxAuth, provideWxIcons, reloadOnStaleBuild } from '@wixet/ui';
-import { Copy, LogOut, Moon, Package, Pencil, Plus, Sun, Trash2, UserRound, UsersRound } from 'lucide';
+import {
+  Copy,
+  LogOut,
+  Moon,
+  Package,
+  Pencil,
+  Plus,
+  Sun,
+  Trash2,
+  UserRound,
+  UsersRound,
+} from 'lucide';
 import { routes } from './app.routes';
 import { APP_EN, APP_ES } from './messages';
 import { monitoringConfig } from './monitoring';

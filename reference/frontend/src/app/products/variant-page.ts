@@ -15,7 +15,11 @@ import {
   WxToaster,
   type WxBreadcrumb,
 } from '@wixet/ui';
-import { injectDeleteVariant, injectGetProduct, injectGetVariant } from '../../api/endpoints/products/products';
+import {
+  injectDeleteVariant,
+  injectGetProduct,
+  injectGetVariant,
+} from '../../api/endpoints/products/products';
 import type { Variant } from '../../api/model';
 import { injectFormatPrice, injectVariantsChanged } from './variant-cache';
 import { VariantDrawer, type VariantDrawerData, type VariantDrawerResult } from './variant-drawer';
@@ -27,7 +31,16 @@ import { VariantDrawer, type VariantDrawerData, type VariantDrawerResult } from 
 @Component({
   selector: 'app-variant-page',
   host: { class: 'grid gap-6' },
-  imports: [RouterLink, TranslatePipe, WxButton, WxCard, WxDescriptionList, WxNotification, WxPageHeader, WxPageHeaderActions],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    WxButton,
+    WxCard,
+    WxDescriptionList,
+    WxNotification,
+    WxPageHeader,
+    WxPageHeaderActions,
+  ],
   template: `
     <wx-page-header
       [heading]="variant.data()?.name ?? ('variants.detail' | t)"
@@ -36,27 +49,41 @@ import { VariantDrawer, type VariantDrawerData, type VariantDrawerResult } from 
     >
       @if (variant.data(); as current) {
         <div wxPageHeaderActions class="flex flex-wrap gap-2">
-          <button wxButton appearance="secondary" iconStart="pencil" (click)="edit(current)">{{ 'variants.edit' | t }}</button>
-          <button wxButton appearance="danger" iconStart="trash-2" (click)="remove(current)">{{ 'variants.delete' | t }}</button>
+          <button wxButton appearance="secondary" iconStart="pencil" (click)="edit(current)">
+            {{ 'variants.edit' | t }}
+          </button>
+          <button wxButton appearance="danger" iconStart="trash-2" (click)="remove(current)">
+            {{ 'variants.delete' | t }}
+          </button>
         </div>
       }
     </wx-page-header>
 
     @if (variant.isError()) {
-      <wx-notification tone="danger" [heading]="'variants.detailLoadError' | t">{{ loadError() }}</wx-notification>
+      <wx-notification tone="danger" [heading]="'variants.detailLoadError' | t">{{
+        loadError()
+      }}</wx-notification>
     } @else if (variant.data(); as current) {
       <wx-card class="block p-6">
         <dl wxDescriptionList>
-          <div><dt>{{ 'variants.price' | t }}</dt><dd class="tabular-nums">{{ formatPrice(current.price_cents) }}</dd></div>
+          <div>
+            <dt>{{ 'variants.price' | t }}</dt>
+            <dd class="tabular-nums">{{ formatPrice(current.price_cents) }}</dd>
+          </div>
           <div>
             <dt>{{ 'variants.product' | t }}</dt>
             <dd>
-              <a class="rounded-md text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-focus/30" [routerLink]="['/products', current.product_id]">{{
-                product.data()?.name ?? current.product_id
-              }}</a>
+              <a
+                class="rounded-md text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-focus/30"
+                [routerLink]="['/products', current.product_id]"
+                >{{ product.data()?.name ?? current.product_id }}</a
+              >
             </dd>
           </div>
-          <div><dt>{{ 'variants.id' | t }}</dt><dd class="wx-mono">{{ current.id }}</dd></div>
+          <div>
+            <dt>{{ 'variants.id' | t }}</dt>
+            <dd class="wx-mono">{{ current.id }}</dd>
+          </div>
         </dl>
       </wx-card>
     }

@@ -16,7 +16,9 @@ const generated = 'apps/example/src/api';
 
 async function snapshot(dir) {
   const files = new Map();
-  for (const entry of await readdir(dir, { recursive: true, withFileTypes: true }).catch(() => [])) {
+  for (const entry of await readdir(dir, { recursive: true, withFileTypes: true }).catch(
+    () => [],
+  )) {
     if (!entry.isFile()) continue;
     const path = join(entry.parentPath, entry.name);
     files.set(relative(dir, path), await readFile(path, 'utf8'));
@@ -25,7 +27,9 @@ async function snapshot(dir) {
 }
 
 const before = await snapshot(generated);
-execFileSync('pnpm', ['run', '--silent', 'api:generate'], { stdio: ['ignore', 'ignore', 'inherit'] });
+execFileSync('pnpm', ['run', '--silent', 'api:generate'], {
+  stdio: ['ignore', 'ignore', 'inherit'],
+});
 const after = await snapshot(generated);
 
 const changed = [...new Set([...before.keys(), ...after.keys()])]
@@ -33,7 +37,9 @@ const changed = [...new Set([...before.keys(), ...after.keys()])]
   .sort();
 
 if (changed.length) {
-  console.error(`The generated client was out of date (now regenerated); review and keep the change:`);
+  console.error(
+    `The generated client was out of date (now regenerated); review and keep the change:`,
+  );
   for (const file of changed) {
     const state = !before.has(file) ? 'added' : !after.has(file) ? 'removed' : 'changed';
     console.error(`  ${state}: ${join(generated, file)}`);

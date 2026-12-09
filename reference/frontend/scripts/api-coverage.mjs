@@ -28,7 +28,12 @@ const operations = Object.entries(contract.paths ?? {}).flatMap(([path, item]) =
 
 /** orval names the Angular Query function after the operationId: `delete_me` → `injectDeleteMe`. */
 const functionName = (operationId) =>
-  'inject' + operationId.split(/[^a-zA-Z0-9]+/).filter(Boolean).map((part) => part[0].toUpperCase() + part.slice(1)).join('');
+  'inject' +
+  operationId
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(Boolean)
+    .map((part) => part[0].toUpperCase() + part.slice(1))
+    .join('');
 
 let source = '';
 for (const entry of await readdir(appDir, { recursive: true, withFileTypes: true })) {
@@ -37,15 +42,23 @@ for (const entry of await readdir(appDir, { recursive: true, withFileTypes: true
   }
 }
 
-const unknownSkips = Object.keys(SKIPPED).filter((id) => !operations.some((operation) => operation.id === id));
+const unknownSkips = Object.keys(SKIPPED).filter(
+  (id) => !operations.some((operation) => operation.id === id),
+);
 const missing = operations.filter(
-  (operation) => !(operation.id in SKIPPED) && !new RegExp(`\\b${functionName(operation.id)}\\s*[(<]`).test(source),
+  (operation) =>
+    !(operation.id in SKIPPED) &&
+    !new RegExp(`\\b${functionName(operation.id)}\\s*[(<]`).test(source),
 );
 
-if (unknownSkips.length) console.error(`SKIPPED lists operations that no longer exist: ${unknownSkips.join(', ')}`);
+if (unknownSkips.length)
+  console.error(`SKIPPED lists operations that no longer exist: ${unknownSkips.join(', ')}`);
 if (missing.length) {
   console.error('Operations of the contract that the example app does not use:');
-  for (const operation of missing) console.error(`  ${operation.route} (${operation.id} → ${functionName(operation.id)})`);
+  for (const operation of missing)
+    console.error(`  ${operation.route} (${operation.id} → ${functionName(operation.id)})`);
 }
 if (unknownSkips.length || missing.length) process.exit(1);
-console.log(`The example app uses all ${operations.length - Object.keys(SKIPPED).length} operations of the contract.`);
+console.log(
+  `The example app uses all ${operations.length - Object.keys(SKIPPED).length} operations of the contract.`,
+);

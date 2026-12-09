@@ -34,7 +34,9 @@ const name = `${contract.info?.title ?? ''} ${contract.info?.version ?? ''}`.tri
 if (process.argv.includes('--check')) {
   const current = await readFile(target, 'utf8').catch(() => '');
   if (current !== copy) {
-    console.error(`${target} differs from ${source} (${name}). Run \`pnpm api:pull && pnpm api:generate\`.`);
+    console.error(
+      `${target} differs from ${source} (${name}). Run \`pnpm api:pull && pnpm api:generate\`.`,
+    );
     process.exit(1);
   }
   console.log(`${target} is up to date with ${source} (${name}).`);

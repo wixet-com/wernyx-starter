@@ -2,7 +2,17 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { QueryClient, type CreateQueryResult } from '@tanstack/angular-query-experimental';
 import { apiErrorKey, listContract, listParams } from '@wixet/api';
-import { I18n, TranslatePipe, WxButton, WxDialogs, WxDrawers, WxNotification, WxPageHeader, WxPageHeaderActions, WxToaster } from '@wixet/ui';
+import {
+  I18n,
+  TranslatePipe,
+  WxButton,
+  WxDialogs,
+  WxDrawers,
+  WxNotification,
+  WxPageHeader,
+  WxPageHeaderActions,
+  WxToaster,
+} from '@wixet/ui';
 import { WX_DATA_TABLE, injectDataTable, wxColumns } from '@wixet/ui/data-table';
 import {
   getGetUserQueryKey,
@@ -20,13 +30,23 @@ import { UserDrawer } from './user-drawer';
  * `GET /users`: substring search by first and last name (at least 3 characters each, read from the
  * schema), sorting by either, and a cursor. The table does not apply a shorter term.
  */
-export const USERS = listContract(listUsersQuery, { filters: { first_name: 'contains', last_name: 'contains' } });
+export const USERS = listContract(listUsersQuery, {
+  filters: { first_name: 'contains', last_name: 'contains' },
+});
 const col = wxColumns<UserRecord>();
 
 @Component({
   selector: 'app-users-page',
   host: { class: 'grid gap-6' },
-  imports: [RouterLink, TranslatePipe, WX_DATA_TABLE, WxButton, WxNotification, WxPageHeader, WxPageHeaderActions],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    WX_DATA_TABLE,
+    WxButton,
+    WxNotification,
+    WxPageHeader,
+    WxPageHeaderActions,
+  ],
   template: `
     <wx-page-header [heading]="'users.title' | t" [description]="'users.description' | t">
       <div wxPageHeaderActions>
@@ -37,7 +57,9 @@ const col = wxColumns<UserRecord>();
     @if (users.isError()) {
       <wx-notification tone="danger" [heading]="'users.loadError' | t">
         {{ loadError() }}
-        <button wxButton appearance="secondary" size="s" (click)="users.refetch()">{{ 'ui.table.retry' | t }}</button>
+        <button wxButton appearance="secondary" size="s" (click)="users.refetch()">
+          {{ 'ui.table.retry' | t }}
+        </button>
       </wx-notification>
     }
 
@@ -60,7 +82,9 @@ const col = wxColumns<UserRecord>();
         <span class="font-mono text-xs text-fg-muted">{{ user.id }}</span>
       </ng-template>
       <ng-template wxCell="actions" let-user>
-        <button wxButton appearance="danger" size="s" iconStart="trash-2" (click)="remove(user)">{{ 'users.delete' | t }}</button>
+        <button wxButton appearance="danger" size="s" iconStart="trash-2" (click)="remove(user)">
+          {{ 'users.delete' | t }}
+        </button>
       </ng-template>
     </wx-data-table>
   `,
@@ -79,12 +103,18 @@ export class UsersPage {
       header: this.i18n.t('users.firstName'),
       meta: { mobile: 'title', filter: { type: 'text' } },
     }),
-    col.accessor('last_name', { header: this.i18n.t('users.lastName'), meta: { filter: { type: 'text' } } }),
+    col.accessor('last_name', {
+      header: this.i18n.t('users.lastName'),
+      meta: { filter: { type: 'text' } },
+    }),
     col.accessor('id', { header: this.i18n.t('users.id'), meta: { mobile: 'hidden' } }),
     col.display({ id: 'actions', header: this.i18n.t('users.actions') }),
   ]);
 
-  private readonly page = signal<CreateQueryResult<ListUsersQueryResult, ListUsersQueryError> | null>(null);
+  private readonly page = signal<CreateQueryResult<
+    ListUsersQueryResult,
+    ListUsersQueryError
+  > | null>(null);
 
   protected readonly table = injectDataTable<UserRecord>({
     columns: this.columns,
@@ -104,7 +134,9 @@ export class UsersPage {
   }
 
   protected async create(): Promise<void> {
-    const created = await this.drawers.open<UserRecord>(UserDrawer, { ariaLabel: this.i18n.t('users.createTitle') });
+    const created = await this.drawers.open<UserRecord>(UserDrawer, {
+      ariaLabel: this.i18n.t('users.createTitle'),
+    });
     if (!created) return;
     this.toaster.success(this.i18n.t('users.created'));
     // The API returns the created user: its page opens without another request.

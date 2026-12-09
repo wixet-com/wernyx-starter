@@ -22,7 +22,7 @@ A local hook can be skipped with `git commit --no-verify`: do not do it. If an a
 
 ## Before sending a change
 
-- `pnpm check` passes (types, generated client, API coverage, tests, builds, package check, Storybook and authorship).
+- `pnpm check` passes (format, types, generated client, API coverage, tests, builds, package check, Storybook and authorship).
 - If the API contract changed: `pnpm api:pull && pnpm api:generate`, and the generated diff is part of the change. `pnpm api:outdated` says whether it changed.
 - Visible changes have an entry under "Unreleased" in [`CHANGELOG.md`](CHANGELOG.md).
 - Design decisions between reasonable alternatives have a record in [`docs/decisions/`](docs/decisions/README.md).

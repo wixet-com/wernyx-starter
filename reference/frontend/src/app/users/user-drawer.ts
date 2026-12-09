@@ -2,7 +2,15 @@ import { DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form, submit } from '@angular/forms/signals';
 import { apiErrorKey, bodyRules, serverErrors } from '@wixet/api';
-import { I18n, TranslatePipe, WX_DRAWER, WxButton, WxField, WxInput, WxNotification } from '@wixet/ui';
+import {
+  I18n,
+  TranslatePipe,
+  WX_DRAWER,
+  WxButton,
+  WxField,
+  WxInput,
+  WxNotification,
+} from '@wixet/ui';
 import { injectCreateUser } from '../../api/endpoints/users/users';
 import { userCreateRequestRules } from '../../api/body-rules';
 import type { UserRecord } from '../../api/model';
@@ -30,8 +38,12 @@ import { injectFieldError } from '../field-error';
         }
       </form>
       <div wxDrawerActions>
-        <button wxButton appearance="secondary" type="button" (click)="ref.close()">{{ 'users.cancel' | t }}</button>
-        <button wxButton type="submit" form="user-form" [loading]="userForm().submitting()">{{ 'users.save' | t }}</button>
+        <button wxButton appearance="secondary" type="button" (click)="ref.close()">
+          {{ 'users.cancel' | t }}
+        </button>
+        <button wxButton type="submit" form="user-form" [loading]="userForm().submitting()">
+          {{ 'users.save' | t }}
+        </button>
       </div>
     </wx-drawer>
   `,
@@ -53,7 +65,9 @@ export class UserDrawer {
         this.ref.close(await this.create.mutateAsync({ data: this.model() }));
         return undefined;
       } catch (error) {
-        return serverErrors(this.userForm, error, { errorMessage: (failure) => this.i18n.t(apiErrorKey(failure)) });
+        return serverErrors(this.userForm, error, {
+          errorMessage: (failure) => this.i18n.t(apiErrorKey(failure)),
+        });
       }
     });
   }
