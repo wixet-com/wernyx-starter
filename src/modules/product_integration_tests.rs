@@ -1,6 +1,8 @@
 //! Real isolation test through HTTP, CurrentUser, repositories, and PostgreSQL, with the
 //! three modules composed as in bootstrap.
 //! TEST_DATABASE_URL=postgres://... cargo test postgres_products -- --ignored
+//!
+//! It also runs `wx_resource::testing::OwnedResource` over the PostgreSQL repositories.
 
 use anyhow::{Context, ensure};
 use deadpool_postgres::{Manager, Pool};
@@ -14,12 +16,20 @@ use wx_api::axum::{
     http::{Method, Request, StatusCode},
 };
 
-use super::{account, products, users};
+use super::{
+    account,
+    products::{
+        self,
+        infrastructure::{PostgresProductRepository, PostgresVariantRepository},
+    },
+    users::{self, api::AppUser},
+};
 use wx_api::{
     auth::{AuthIdentity, AuthService, AuthenticationProvider},
     http::ApiError,
     pagination::CursorSigner,
 };
+use wx_resource::testing::OwnedResource;
 
 const ALICE: Uuid = Uuid::from_u128(1);
 const BOB: Uuid = Uuid::from_u128(2);
@@ -847,16 +857,19 @@ async fn account_deletion(pool: &Pool) -> anyhow::Result<()> {
     Ok(())
 }
 
-#[tokio::test]
-#[ignore = "Requires TEST_DATABASE_URL for PostgreSQL 18 with CREATE SCHEMA permission"]
-async fn postgres_products_owner_isolation_and_pagination() -> anyhow::Result<()> {
+/// Runs `test` over a pool whose `search_path` is a new schema built from
+/// `sql/schema/schema.sql`, and drops the schema afterwards, whatever the result.
+async fn with_database(
+    prefix: &str,
+    test: impl AsyncFnOnce(&Pool) -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
     let url = std::env::var("TEST_DATABASE_URL").context("Set TEST_DATABASE_URL")?;
     let (admin, connection) = tokio_postgres::connect(&url, NoTls).await?;
     let task = tokio::spawn(connection);
     let unique = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)?
         .as_nanos();
-    let schema = format!("products_test_{unique}");
+    let schema = format!("{prefix}_{unique}");
     super::test_database_tests::create_schema(&admin, &schema).await?;
     let mut config: tokio_postgres::Config = url.parse()?;
     config.options(format!("-c search_path={schema}"));
@@ -868,7 +881,7 @@ async fn postgres_products_owner_isolation_and_pagination() -> anyhow::Result<()
             .await?
             .batch_execute(include_str!("../../sql/schema/schema.sql"))
             .await?;
-        exercise(&pool).await
+        test(&pool).await
     }
     .await;
     pool.close();
@@ -879,4 +892,101 @@ async fn postgres_products_owner_isolation_and_pagination() -> anyhow::Result<()
     task.await??;
     cleanup?;
     result
+}
+
+#[tokio::test]
+#[ignore = "Requires TEST_DATABASE_URL for PostgreSQL 18 with CREATE SCHEMA permission"]
+async fn postgres_products_owner_isolation_and_pagination() -> anyhow::Result<()> {
+    with_database("products_test", exercise).await
+}
+
+fn app_user(id: Uuid) -> AppUser {
+    AppUser {
+        id,
+        email: format!("{id}@example.test"),
+        first_name: String::new(),
+        last_name: String::new(),
+    }
+}
+
+/// The owned-resource contract of products and variants over their PostgreSQL repositories:
+/// the same checks as the module tests with fakes, now against the SQL that scopes each query
+/// by its owner. The fakes prove the use cases; this proves the queries.
+#[tokio::test]
+#[ignore = "Requires TEST_DATABASE_URL for PostgreSQL 18 with CREATE SCHEMA permission"]
+async fn postgres_products_and_variants_meet_the_owned_resource_contract() -> anyhow::Result<()> {
+    with_database("contract_test", async |pool| {
+        let client = pool.get().await?;
+        for id in [ALICE, BOB] {
+            client
+                .execute(
+                    "INSERT INTO users (id, first_name, last_name) VALUES ($1, 'User', '')",
+                    &[&id],
+                )
+                .await?;
+        }
+        let signer = CursorSigner::from_key([22; 32]);
+
+        let (products_pool, products_signer) = (pool.clone(), signer.clone());
+        let checked =
+            OwnedResource::new("/products", app_user(ALICE), app_user(BOB), move |auth| {
+                products::router::endpoints(
+                    PostgresProductRepository::new(products_pool.clone()),
+                    products_signer.clone(),
+                    auth,
+                )
+            })
+            .create(json!({ "name": "Keyboard", "description": "Mechanical" }))
+            .update(json!({ "name": "Keyboard TKL" }))
+            .check()
+            .await;
+        ensure!(counts(&checked) == (7, 6), "{checked:#?}");
+
+        // Each user's product, the parent of their variants.
+        let mut parents = Vec::new();
+        for owner in [ALICE, BOB] {
+            let row = client
+                .query_one(
+                    "INSERT INTO products (user_id, name, description) VALUES ($1, 'Parent', '')
+                     RETURNING id",
+                    &[&owner],
+                )
+                .await?;
+            parents.push(row.get::<_, Uuid>(0));
+        }
+        let variants_pool = pool.clone();
+        let checked = OwnedResource::new(
+            "/products/{product_id}/variants",
+            app_user(ALICE),
+            app_user(BOB),
+            move |auth| {
+                products::router::variant_endpoints(
+                    PostgresVariantRepository::new(variants_pool.clone()),
+                    signer.clone(),
+                    auth,
+                )
+            },
+        )
+        .parent(parents[0], parents[1])
+        .create(json!({ "name": "Spanish layout", "price_cents": 4999 }))
+        .update(json!({ "price_cents": 3999 }))
+        .check()
+        .await;
+        ensure!(counts(&checked) == (5, 5), "{checked:#?}");
+        Ok(())
+    })
+    .await
+}
+
+/// Routes that need a user and tools checked: none of the module's was left out.
+fn counts(checked: &[String]) -> (usize, usize) {
+    let rest = checked
+        .iter()
+        .filter(|c| c.ends_with("403 unlinked"))
+        .count();
+    let tools = checked
+        .iter()
+        .filter(|c| c.contains(": needs mcp:write") || c.contains(": works with mcp:read"))
+        .count();
+    (rest, tools)
 }
