@@ -1,6 +1,6 @@
 # wixet-starter
 
-The harness for building applications on the Wixet stack: Rust backends on [`wx-api` and `wx-resource`](https://github.com/wixet-com/wixet-api) and Angular frontends on [`wixet-angular`](https://github.com/wixet-com/wixet-angular). Give it to an agent with the product goal; [AGENTS.md](AGENTS.md) tells it where everything is and how to work.
+The harness for building applications on the Wixet stack: Rust backends on [Wernyx](https://github.com/wixet-com/wernyx) (`wx-api` and `wx-resource`) and Angular frontends on [`wixet-angular`](https://github.com/wixet-com/wixet-angular). Give it to an agent with the product goal; [AGENTS.md](AGENTS.md) tells it where everything is and how to work.
 
 | Path | What it is |
 | --- | --- |

@@ -13,15 +13,15 @@ The guides ship with the library and appear in `wx_api::guides` in rustdoc. Do n
 
 ## Packages and composition
 
-- `wx-api` (crate of the `wixet-api` workspace, fetched by `./dev prepare` into `../.wixet/wx-api/crates/wx-api`, `path` dependency): reusable core with no dependency on this application's modules or SQL. Binary features forward to library features. It reexports crates used in its public API: the application uses `wx_api::axum` without a direct dependency, and `tests/architecture.rs` requires a single version of each reexported crate in `Cargo.lock`.
-- `wx-resource` (crate of the same `wixet-api` workspace and commit, at `../.wixet/wx-api/crates/wx-resource`, `path` dependency): operations defined once for REST and MCP, and the use cases of resources owned by the user.
+- `wx-api` (crate of the Wernyx workspace, fetched by `./dev prepare` into `../.wixet/wx-api/crates/wx-api`, `path` dependency): reusable core with no dependency on this application's modules or SQL. Binary features forward to library features. It reexports crates used in its public API: the application uses `wx_api::axum` without a direct dependency, and `tests/architecture.rs` requires a single version of each reexported crate in `Cargo.lock`.
+- `wx-resource` (crate of the same Wernyx workspace and commit, at `../.wixet/wx-api/crates/wx-resource`, `path` dependency): operations defined once for REST and MCP, and the use cases of resources owned by the user.
 - `crates/database/`: Cornucopia-generated crate; do not edit manually.
 - `src/bootstrap/mod.rs`: `build_app(AppResources)` (`Resources<Database, Cursors, Auth>`) creates concrete user/product repositories, supplies the local user resolver, passes `AuthService` to each router, and combines routers/OpenAPI.
 - `src/main.rs`: calls `wx_api::run(Components::new().database().cursors().auth(), bootstrap::build_app)`; declaring a component there is the only way to receive it in `build_app`. `run` reads configuration for declared components from the environment (listed in the `main` comment and [Application configuration](../configuration.md#environment-variables)). For values from a secrets manager, use `database_with(DatabaseConfig)` or `cursors_with(CursorSigner)`, without changing `build_app` or using `set_var`.
 - Core extension points: configuration from code (`database_with`, `cursors_with`), configurable pool (`DATABASE_POOL_MAX_SIZE`, `DATABASE_POOL_TIMEOUT_SECONDS`; default 2 connections on Lambda), and tracing layers (`Components::tracing_layer`). There is no plugin registry or hooks around core HTTP layers: CORS, request IDs, panic handling, and timeouts have a fixed order. Error messages are fixed English text; `code` is the contract (decision in `wx_api::guides::errors`).
 - `sql/schema/schema.sql`: desired schema state, applied with pg-schema-diff; no migrations. `sql/queries/`: Cornucopia queries. See [Database schema](database-schema.md).
 
-The extraction is real: the core lives in its own repository (the `wixet-api` workspace, fetched into `../.wixet/wx-api`), where it builds and runs tests independently of this application's modules; wixet-starter pins one commit of it in `tooling/dependencies.lock`. No library has been published to a registry.
+The extraction is real: the core lives in its own repository (the Wernyx workspace, fetched into `../.wixet/wx-api`), where it builds and runs tests independently of this application's modules; wixet-starter pins one commit of it in `tooling/dependencies.lock`. No library has been published to a registry.
 
 ## Standard module structure
 
@@ -52,7 +52,7 @@ Do not modify the generic runtime to register another entity. If an application 
 
 ## Checks
 
-The `justfile` groups checks: `just check` (formatting, clippy, tests), `just features` (each application feature), and `just test-postgres` (ignored tests against disposable PostgreSQL 18 in Docker). `wx-api` checks and `just release-check` live in the `wixet-api` repository (see versioning in `../.wixet/wx-api/crates/wx-api/README.md`). Equivalent commands:
+The `justfile` groups checks: `just check` (formatting, clippy, tests), `just features` (each application feature), and `just test-postgres` (ignored tests against disposable PostgreSQL 18 in Docker). `wx-api` checks and `just release-check` live in the Wernyx repository (see versioning in `../.wixet/wx-api/crates/wx-api/README.md`). Equivalent commands:
 
 ```sh
 cargo fmt --all -- --check

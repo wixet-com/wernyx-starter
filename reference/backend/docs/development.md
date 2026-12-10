@@ -2,7 +2,7 @@
 
 [← README](../README.md) · [Quick start](quickstart.md) · [Configuration](configuration.md)
 
-Run commands from `reference/backend`. Run `./dev prepare` once from the wixet-starter root first: it fetches `wx-api` and `wx-resource` (crates of the `wixet-api` workspace, at the commit pinned in `tooling/dependencies.lock`) into `.wixet/wx-api`, so they are at `../.wixet/wx-api/crates/wx-api` and `../.wixet/wx-api/crates/wx-resource` from here. `./dev reference verify` runs the full checks plus the reference frontend's Playwright suite in Docker Compose on a fresh PostgreSQL.
+Run commands from `reference/backend`. Run `./dev prepare` once from the wixet-starter root first: it fetches `wx-api` and `wx-resource` (crates of the Wernyx workspace, at the commit pinned in `tooling/dependencies.lock`) into `.wixet/wx-api`, so they are at `../.wixet/wx-api/crates/wx-api` and `../.wixet/wx-api/crates/wx-resource` from here. `./dev reference verify` runs the full checks plus the reference frontend's Playwright suite in Docker Compose on a fresh PostgreSQL.
 
 ## Routine checks
 
@@ -18,7 +18,7 @@ just deny           # dependency advisories and licenses (requires cargo-deny)
 
 Install cargo-hack with `cargo install --locked cargo-hack`. If the quick start PostgreSQL is running on 55418, use `just test-postgres port=55419` to avoid a conflict.
 
-Library checks (feature combinations, MSRV, rustdoc, cargo-semver-checks, CHANGELOG, and `just release-check`) run in the `wixet-api` repository, not here.
+Library checks (feature combinations, MSRV, rustdoc, cargo-semver-checks, CHANGELOG, and `just release-check`) run in the Wernyx repository, not here.
 
 CI lives at the wixet-starter root: its workflow (`.github/workflows/ci.yml`) runs the template checks and `./dev reference verify`.
 

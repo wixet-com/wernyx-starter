@@ -2,10 +2,10 @@
 
 This repository is read by agents, not run as a product. It holds the golden path for a new application, the reference application with every pattern, the instructions, and the runner that both use. The libraries are in other repositories, pinned in `tooling/dependencies.lock`:
 
-- `wixet-api`: the Rust workspace with the crates `wx-api` (core: configuration, authentication, validation, pagination, errors, MCP, observability) and `wx-resource` (one definition for a REST operation and its MCP tool, owned CRUD, contract tests). Both crates always come from the same commit.
+- Wernyx (`wixet-com/wernyx`): the Rust workspace with the crates `wx-api` (core: configuration, authentication, validation, pagination, errors, MCP, observability) and `wx-resource` (one definition for a REST operation and its MCP tool, owned CRUD, contract tests). Both crates always come from the same commit.
 - `wixet-angular`: the Angular libraries `@wixet/ui`, `@wixet/api`, `@wixet/auth` and `@wixet/monitoring`.
 
-`./dev prepare` fetches them into `.wixet/` (ignored), preferring a local clone of the same commit in `WX_LIBRARIES_DIR` (default: the parent directory). In this checkout, `.wixet/wixet-starter` points to the checkout itself, so the paths the template uses (`.wixet/wixet-starter/reference/...`) resolve here and in an application.
+`./dev prepare` fetches them into `.wixet/` (ignored), preferring a local clone of the same commit in `WX_LIBRARIES_DIR` (default: the parent directory), named like its line in the lock (`wx-api`, `wx-angular`). In this checkout, `.wixet/wixet-starter` points to the checkout itself, so the paths the template uses (`.wixet/wixet-starter/reference/...`) resolve here and in an application.
 
 ## Map
 
@@ -27,7 +27,7 @@ When asked to build an application, do not build it here. Run `./new-app <lowerc
 - The template stays minimal: what every application needs, with its tests, and one owned resource to copy. A pattern that only some applications need goes in the reference application, with a row in the patterns table of `docs/new-application.md`. Every reference to the template's package name is `wixet-app-template` (`wixet_app_template` in Rust), which `new-app` replaces.
 - The reference application covers every pattern and every operation of its contract on both sides (`pnpm api:coverage`). Keep reference-only policies (the public user CRUD) out of the template.
 - `tooling/`, `dev` and `compose.yaml` are copied into each application: a change reaches existing applications only when they copy it. Keep their behaviour the same in an application (`./dev <command>`) and here (`./dev template <command>`, `./dev reference <command>`).
-- Library changes go to their repositories (`../wixet-api`, `../wixet-angular`, each with its own `AGENTS.md`), not here. To take a new library commit, change `tooling/dependencies.lock` and verify the template and the reference against it. wx-api and wx-resource are one line, one commit.
+- Library changes go to their repositories (Wernyx and `wixet-angular`, cloned as `../wx-api` and `../wx-angular`, each with its own `AGENTS.md`), not here. To take a new library commit, change `tooling/dependencies.lock` and verify the template and the reference against it. wx-api and wx-resource are one line, one commit.
 - The rules for each part are in `template/backend/AGENTS.md`, `reference/backend/AGENTS.md` and `reference/frontend/AGENTS.md`; read the one for the part you change.
 
 ## Verify
