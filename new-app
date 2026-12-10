@@ -15,18 +15,24 @@ fi
 
 destination="${2:-$(dirname "$root")/$name}"
 mkdir -- "$destination"
+revision=$(git -C "$root" rev-parse HEAD)
+staging=$(mktemp -d)
+trap 'rm -rf -- "$staging"' EXIT
 
-# The runner and the rules travel with the application (the template's AGENTS.md becomes its own);
-# the reference application and the guides stay in wixet-starter, pinned below and read at
-# .wixet/wixet-starter.
+# Everything comes from the commit the application pins, never from the working tree (no build
+# outputs, no local changes). The runner and the rules travel with the application, and the
+# template's AGENTS.md becomes its own; the reference application and the guides stay in
+# wixet-starter, pinned below and read at .wixet/wixet-starter.
 files=(.dockerignore .gitignore .githooks CONTRIBUTING.md LICENSE compose.yaml dev
     openspec tooling/Dockerfile tooling/dependencies tooling/dependencies.lock tooling/workspace
-    tooling/auth/package.json tooling/auth/pnpm-lock.yaml tooling/auth/server.mjs)
-tar -C "$root" -cf - "${files[@]}" | tar -xf - -C "$destination"
-mkdir -p "$destination/.github/workflows"
-cp "$root/tooling/app-ci.yml" "$destination/.github/workflows/verify.yml"
-cp "$root/template/AGENTS.md" "$destination/AGENTS.md"
-tar -C "$root/template" --exclude=.wixet -cf - backend frontend | tar -xf - -C "$destination"
+    tooling/auth/package.json tooling/auth/pnpm-lock.yaml tooling/auth/server.mjs
+    tooling/app-ci.yml template/AGENTS.md template/backend template/frontend)
+git -C "$root" archive --format=tar "$revision" -- "${files[@]}" | tar -xf - -C "$staging"
+mkdir -p "$staging/.github/workflows"
+mv -- "$staging/tooling/app-ci.yml" "$staging/.github/workflows/verify.yml"
+mv -- "$staging/template/AGENTS.md" "$staging/template/backend" "$staging/template/frontend" "$staging"
+rmdir -- "$staging/template"
+cp -a -- "$staging/." "$destination"
 
 # The template's package name, in every file of the application.
 grep -rlI -e wixet-app-template -e wixet_app_template "$destination/backend" "$destination/frontend" \
@@ -35,12 +41,12 @@ grep -rlI -e wixet-app-template -e wixet_app_template "$destination/backend" "$d
         mv -- "$file.tmp" "$file"
     done
 
-printf 'wixet-starter https://github.com/wixet-com/wixet-starter.git %s\n' \
-    "$(git -C "$root" rev-parse HEAD)" >> "$destination/tooling/dependencies.lock"
+printf 'wixet-starter https://github.com/wixet-com/wixet-starter.git %s\n' "$revision" \
+    >> "$destination/tooling/dependencies.lock"
 
 {
     printf '# %s\n\nAn application on the Wixet stack, started from the wixet-starter template. The rules for working on it are in [AGENTS.md](AGENTS.md).\n\n' "$name"
-    sed -n '/^## Commands$/,/^## /{/^## [^C]/!p}' "$root/README.md"
+    git -C "$root" show "$revision:README.md" | sed -n '/^## Commands$/,/^## /{/^## [^C]/!p}'
 } > "$destination/README.md"
 
 git init -q -b main "$destination"
