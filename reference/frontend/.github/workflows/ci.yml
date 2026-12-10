@@ -1,0 +1,165 @@
+# `check` runs `pnpm check`. `e2e` runs `pnpm e2e` (Playwright) against the real wx-api-example,
+# built from source, PostgreSQL 18 and an in-memory Better Auth (e2e/auth-server.ts).
+#
+# Both jobs check out wx-angular next to this repository and build its libraries, which this app
+# installs from `../wx-angular/dist` (`WX_ANGULAR_REF` selects its branch or tag, default `main`).
+#
+# The E2E job also checks out wx-api-example and the libraries it depends on by path (`../wx-api` and
+# `../wx-resource`). It only runs when the repository variable `WX_API_EXAMPLE_REPOSITORY` names the
+# wx-api-example repository: `wixet-stack/wixet-api-example`. `WX_API_EXAMPLE_REF`, `WX_API_REF`
+# and `WX_RESOURCE_REF` select their branch or tag (default `master`). If those repositories are
+# private, create the secrets `WX_ANGULAR_TOKEN`, `WX_API_EXAMPLE_TOKEN`, `WX_API_TOKEN` and
+# `WX_RESOURCE_TOKEN` with read access to them (a fine-grained token with "Contents: read"); for
+# public ones the default token is enough.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: typecheck, tests, build and authorship
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: wx-angular-example
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: wx-angular-example
+          # The whole history, and the branch head rather than GitHub's merge commit, for
+          # `pnpm authorship`.
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v7
+        with:
+          repository: wixet-stack/wixet-angular
+          ref: ${{ vars.WX_ANGULAR_REF || 'main' }}
+          token: ${{ secrets.WX_ANGULAR_TOKEN || github.token }}
+          path: wx-angular
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: wx-angular-example/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            wx-angular/pnpm-lock.yaml
+            wx-angular-example/pnpm-lock.yaml
+      - name: Build the wx-angular libraries
+        working-directory: wx-angular
+        run: pnpm install --frozen-lockfile && pnpm build:libs
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
+  e2e:
+    name: end-to-end (Playwright)
+    if: vars.WX_API_EXAMPLE_REPOSITORY != ''
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: wx_api_example
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d wx_api_example"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      # A disposable CI database: these are not real credentials.
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/wx_api_example?sslmode=disable
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+    defaults:
+      run:
+        working-directory: wx-angular-example
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: wx-angular-example
+      - uses: actions/checkout@v7
+        with:
+          repository: wixet-stack/wixet-angular
+          ref: ${{ vars.WX_ANGULAR_REF || 'main' }}
+          token: ${{ secrets.WX_ANGULAR_TOKEN || github.token }}
+          path: wx-angular
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ vars.WX_API_EXAMPLE_REPOSITORY }}
+          ref: ${{ vars.WX_API_EXAMPLE_REF || 'master' }}
+          token: ${{ secrets.WX_API_EXAMPLE_TOKEN || github.token }}
+          path: wx-api-example
+      - uses: actions/checkout@v7
+        with:
+          repository: wixet-stack/wixet-api
+          ref: ${{ vars.WX_API_REF || 'master' }}
+          token: ${{ secrets.WX_API_TOKEN || github.token }}
+          path: wx-api
+      - uses: actions/checkout@v7
+        with:
+          repository: wixet-stack/wixet-resource
+          ref: ${{ vars.WX_RESOURCE_REF || 'master' }}
+          token: ${{ secrets.WX_RESOURCE_TOKEN || github.token }}
+          path: wx-resource
+
+      # The schema of the API, the same way its quickstart applies it. Pinned to the version its
+      # own CI checks the schema with.
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+      - run: go install github.com/stripe/pg-schema-diff/cmd/pg-schema-diff@v1.0.9
+      - name: Apply the API schema
+        working-directory: wx-api-example
+        run: pg-schema-diff apply --from-dsn "$DATABASE_URL" --to-dir sql/schema --skip-confirm-prompt
+
+      # Built before Playwright starts it with `cargo run`, so the build does not count against the
+      # web server's start-up timeout.
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: wx-api-example
+      - name: Build the API
+        working-directory: wx-api-example
+        run: cargo build --no-default-features --features auth-better-auth-jwt
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: wx-angular-example/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            wx-angular/pnpm-lock.yaml
+            wx-angular-example/pnpm-lock.yaml
+      - name: Build the wx-angular libraries
+        working-directory: wx-angular
+        run: pnpm install --frozen-lockfile && pnpm build:libs
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            wx-angular-example/playwright-report/
+            wx-angular-example/test-results/
+          retention-days: 14

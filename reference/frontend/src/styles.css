@@ -1,0 +1,3 @@
+/* Tailwind + the @wixet/ui styles (themes, tokens and base). Everything else, with utilities in the templates. */
+@import 'tailwindcss';
+@import '@wixet/ui/styles/ui.css';

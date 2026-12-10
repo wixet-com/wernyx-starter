@@ -1,0 +1,14 @@
+# Single app, not a workspace. The @wixet/* libraries come from ../wx-angular/dist (`pnpm libs`) and are
+# injected (copied), so their Angular peers resolve to this app's node_modules (one copy of Angular).
+packages: []
+allowBuilds:
+  msgpackr-extract: true
+  '@parcel/watcher': true
+  sharp: false
+  lmdb: true
+  esbuild: true
+  better-sqlite3: false
+overrides:
+  '@angular/animations': 22.2.2
+  vite: 8.3.6
+  vitest: 5.0.3
