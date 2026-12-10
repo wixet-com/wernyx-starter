@@ -4,7 +4,7 @@
  *
  *   pnpm api:coverage
  *
- * When wx-api-example adds an operation, `pnpm api:pull && pnpm api:generate` brings it in and this
+ * When the reference backend adds an operation, `pnpm api:pull && pnpm api:generate` brings it in and this
  * check fails until a screen uses it. An operation the app deliberately leaves out goes in `SKIPPED`
  * with the reason.
  */

@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+locks=(tooling/dependencies.lock)
+
+mkdir -p .wixet
+# In wixet-starter itself, the starter is this checkout: an application reads the reference
+# application and the guides at .wixet/wixet-starter, pinned in its own lock, and so does the
+# starter's template.
+if [[ -d template && -d reference ]]; then
+    ln -sfn .. .wixet/wixet-starter
+fi
+temporary=$(mktemp -d .wixet/fetch.XXXXXX)
+trap 'rm -rf -- "$temporary"' EXIT
+
+while read -r name remote revision; do
+    [[ -n "$name" && "$name" != \#* ]] || continue
+    destination=".wixet/$name"
+    marker="$destination/.git/starter-revision"
+    if [[ -f "$destination/.starter-revision" ]]; then
+        marker="$destination/.starter-revision"
+    fi
+    if [[ -f "$marker" && "$(<"$marker")" == "$revision" ]]; then
+        printf '%s %s\n' "$name" "$revision"
+        continue
+    fi
+
+    source="${WX_LIBRARIES_DIR:-$(dirname "$PWD")}/$name"
+    if ! git -C "$source" cat-file -e "$revision^{commit}" 2>/dev/null; then
+        source="$remote"
+    fi
+
+    git init -q "$temporary/$name"
+    if ! git -C "$temporary/$name" fetch -q --depth 1 "$source" "$revision"; then
+        printf 'Cannot fetch %s at %s. Provide the exact commit via WX_LIBRARIES_DIR.\n' "$name" "$revision" >&2
+        exit 1
+    fi
+    git -C "$temporary/$name" checkout --quiet --detach FETCH_HEAD
+    printf '%s\n' "$revision" > "$temporary/$name/.git/starter-revision"
+    if [[ -e "$destination" && ! -f "$marker" ]]; then
+        printf 'Refusing to replace %s without a starter revision marker.\n' "$destination" >&2
+        exit 1
+    fi
+    rm -rf -- "$destination"
+    mv -- "$temporary/$name" "$destination"
+    printf '%s %s\n' "$name" "$revision"
+done < <(cat "${locks[@]}")

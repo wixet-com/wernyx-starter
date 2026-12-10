@@ -1,0 +1,10 @@
+packages: []
+allowBuilds:
+  msgpackr-extract: true
+  '@parcel/watcher': true
+  sharp: false
+  lmdb: true
+  esbuild: true
+  better-sqlite3: false
+overrides:
+  vite: 8.3.6

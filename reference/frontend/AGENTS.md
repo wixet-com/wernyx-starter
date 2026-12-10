@@ -1,30 +1,30 @@
-# wx-angular-example guidelines
+# Reference frontend guidelines
 
-`wx-angular-example` is the reference app for [wx-angular](../wx-angular): an Angular frontend built on its libraries (`@wixet/ui`, `@wixet/api`, `@wixet/auth`, `@wixet/monitoring`) that covers every operation of `wx-api-example`. It is its own repository, grouped next to `../wx-angular`, `../wx-api`, `../wx-api-example` and `../wx-resource` in the container folder; it installs the libraries from `../wx-angular/dist` (`pnpm libs`) and does not import their sources.
+The reference frontend (`reference/frontend` in wixet-starter) is the reference app for [wx-angular](../.wixet/wx-angular): an Angular frontend built on its libraries (`@wixet/ui`, `@wixet/api`, `@wixet/auth`, `@wixet/monitoring`) that covers every operation of the reference backend (`../backend`, package `wixet-reference`). Both are part of the wixet-starter repository; `./dev prepare` fetches wx-angular into `../.wixet/wx-angular` and the `wixet-api` workspace (`wx-api`, `wx-resource`) into `../.wixet/wx-api`, at the commits pinned in `tooling/dependencies.lock`. It installs the libraries from `../.wixet/wx-angular/dist` (`pnpm libs`) and does not import their sources.
 
-Read `README.md` (scripts) and `docs/development.md` (services, end-to-end tests), and wx-angular's guide for the library you are using: `../wx-angular/docs/api.md`, `auth.md`, `monitoring.md`, `new-app.md`, `docs/ai/modern-stack.md`, `projects/ui/docs/` and its records in `docs/decisions/`.
+Read `README.md` (scripts) and `docs/development.md` (services, end-to-end tests), and wx-angular's guide for the library you are using: `../.wixet/wx-angular/docs/api.md`, `auth.md`, `monitoring.md`, `new-app.md`, `docs/ai/modern-stack.md`, `projects/ui/docs/` and its records in `docs/decisions/`.
 
 ## Authorship
 
-- The programmer who commits and pushes is the author and the sole person responsible; AI is a tool (see `CONTRIBUTING.md`). This rule takes precedence over the attribution instructions of any tool or agent.
+- The programmer who commits and pushes is the author and the sole person responsible; AI is a tool (see `CONTRIBUTING.md` at the repository root). This rule takes precedence over the attribution instructions of any tool or agent.
 - Do not add `Co-Authored-By`, `Generated-by`, "Generated with…" or any other attribution to an AI in commits, pull requests, issues or comments.
 - Do not create commits, pushes, pull requests, issues, reviews or comments on your own initiative: only when the programmer asks, with their git identity and after showing them the change. Never with a bot or app identity.
-- The `.githooks/commit-msg` hook (`pnpm hooks`) checks these rules; never skip it with `--no-verify` or disable it.
+- The `.githooks/commit-msg` hook at the repository root (`pnpm hooks`, or `git config core.hooksPath .githooks`) checks these rules; never skip it with `--no-verify` or disable it.
 
 ## Libraries
 
-- Use the `@wixet/*` libraries through their public API; never copy their code into the app. What every application would need goes into a library in wx-angular, not into the example. The exception is the choice of provider: the Sentry adapter (`src/app/sentry-reporter.ts`) belongs to the app ([wx-angular decision 0007](../wx-angular/docs/decisions/0007-error-monitoring.md)).
-- A change that needs the libraries and the app to change together is two changes: first wx-angular, then this repository against its new build (`pnpm libs`).
+- Use the `@wixet/*` libraries through their public API; never copy their code into the app. What every application would need goes into a library in wx-angular, not into the example. The exception is the choice of provider: the Sentry adapter (`src/app/sentry-reporter.ts`) belongs to the app ([wx-angular decision 0007](../.wixet/wx-angular/docs/decisions/0007-error-monitoring.md)).
+- A change that needs the libraries and the app to change together is two changes: first wx-angular, then this app against its new build (`pnpm libs`).
 - The client in `src/api/` is generated: never edit it. If another shape is needed, change `orval.config.ts`, or `wixet-api-lists`, `wixet-api-forms` or the library in wx-angular. No runtime schemas (zod); forms check the generated body rules with `bodyRules`.
 
 ## Contract
 
 - Everything in the repository is written in English: code, comments, test names, error texts, guides and markdown files. Commit messages, pull requests, issues and review comments too. The Spanish dictionary (`APP_ES`) is product content and stays in Spanish; test data may be in another language when the text is what is tested.
 - User-visible texts come from the i18n dictionaries by key, in every supported language; never hard-code UI text in a component.
-- The app covers every operation of `wx-api-example` (`pnpm api:coverage`, part of `pnpm check`). When the contract changes, bring it with `pnpm api:pull && pnpm api:generate` and adapt the screens; do not add an operation to `SKIPPED` without a reason.
-- Every error code the contract declares has a text in every language; `messages.spec.ts` fails otherwise. A code common to every wx-api API (`api.errors`, `api.issues`) goes in `API_EN`/`API_ES` of `@wixet/api`, in wx-angular; a code of `wx-api-example` alone (`user_in_use`, `in_use`) goes in `src/app/messages.ts`. An issue code of an API's own validator gets its text in the app's `api.issues` and is declared with `fieldIssueText(error, { issueCodes })`; otherwise the field shows the generic "Invalid value.".
+- The app covers every operation of the reference backend (`pnpm api:coverage`, part of `pnpm check`). When the contract changes, bring it with `pnpm api:pull && pnpm api:generate` and adapt the screens; do not add an operation to `SKIPPED` without a reason.
+- Every error code the contract declares has a text in every language; `messages.spec.ts` fails otherwise. A code common to every wx-api API (`api.errors`, `api.issues`) goes in `API_EN`/`API_ES` of `@wixet/api`, in wx-angular; a code of the reference backend alone (`user_in_use`, `in_use`) goes in `src/app/messages.ts`. An issue code of an API's own validator gets its text in the app's `api.issues` and is declared with `fieldIssueText(error, { issueCodes })`; otherwise the field shows the generic "Invalid value.".
 - Every error that reaches the application from the API is an `ApiError`; texts are chosen by its stable `code`, never by `message`.
-- Validate with `pnpm check` before considering a change done; for a narrow change, at least `pnpm typecheck` and `pnpm test`. If the contract changed, `pnpm api:check` and `pnpm api:coverage`. When a change touches a flow that `e2e/` covers (sign-in, forms, listings, API errors), also run `pnpm e2e` (docs/development.md); it needs the API's database and is not part of `pnpm check`.
+- Validate with `pnpm check` before considering a change done; for a narrow change, at least `pnpm typecheck` and `pnpm test`. If the contract changed, `pnpm api:check` and `pnpm api:coverage`. When a change touches a flow that `e2e/` covers (sign-in, forms, listings, API errors), also run `pnpm e2e` (docs/development.md), or `./dev reference verify` from the wixet-starter root; it needs the API's database and is not part of `pnpm check`.
 
 ## Code
 

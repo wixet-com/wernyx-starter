@@ -1,0 +1,228 @@
+# The harness's checks: the template and the reference backend (`just check`, `just features`,
+# `just msrv`, `just test-postgres`, `just deny`), the reference frontend (`pnpm check`), the
+# reference application end to end (`./dev reference verify`), an application created with
+# `new-app`, and the authorship policy over the whole history.
+#
+# Every job that builds code fetches the libraries pinned in tooling/dependencies.lock into
+# .wixet/ (.github/actions/libraries). If the library repositories are private, create the
+# `WX_LIBRARIES_TOKEN` secret with read access to them.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  RUST_BACKTRACE: 1
+
+jobs:
+  backend:
+    name: ${{ matrix.app }} backend
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [template, reference]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}/backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/libraries
+        with:
+          token: ${{ secrets.WX_LIBRARIES_TOKEN || github.token }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ matrix.app }}/backend
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just,cargo-hack
+      - run: just check
+      - run: just features
+
+  msrv:
+    name: ${{ matrix.app }} backend MSRV
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [template, reference]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}/backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/libraries
+        with:
+          token: ${{ secrets.WX_LIBRARIES_TOKEN || github.token }}
+      # `just msrv` installs the toolchain declared in `rust-version`.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ matrix.app }}/backend
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      - run: just msrv
+
+  postgres:
+    name: ${{ matrix.app }} backend on PostgreSQL 18
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [template, reference]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}/backend
+    # Equivalent to `just test-postgres`, with a service container instead of `docker run`.
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/libraries
+        with:
+          token: ${{ secrets.WX_LIBRARIES_TOKEN || github.token }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ matrix.app }}/backend
+      # `tests/schema_tooling.rs` runs pg-schema-diff and cornucopia, at the versions of
+      # tooling/Dockerfile.
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+      - run: go install github.com/stripe/pg-schema-diff/cmd/pg-schema-diff@v1.0.9
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cornucopia@1.0.1
+      - run: cargo test --workspace --all-features -- --ignored
+
+  deny:
+    name: ${{ matrix.app }} backend advisories and licenses
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [template, reference]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/libraries
+        with:
+          token: ${{ secrets.WX_LIBRARIES_TOKEN || github.token }}
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: ${{ matrix.app }}/backend/Cargo.toml
+          command: check advisories licenses
+          arguments: --all-features
+
+  frontend:
+    name: reference frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: reference/frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # The whole history, and the branch head rather than GitHub's merge commit, for
+          # `pnpm authorship`.
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: ./.github/actions/libraries
+        with:
+          token: ${{ secrets.WX_LIBRARIES_TOKEN || github.token }}
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: reference/frontend/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: |
+            .wixet/wx-angular/pnpm-lock.yaml
+            reference/frontend/pnpm-lock.yaml
+      - name: Build the wx-angular libraries
+        working-directory: .wixet/wx-angular
+        run: pnpm install --frozen-lockfile && pnpm build:libs
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
+  reference:
+    name: reference application end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/libraries
+        with:
+          token: ${{ secrets.WX_LIBRARIES_TOKEN || github.token }}
+      - run: ./dev reference verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reference-verification
+          path: artifacts/
+          if-no-files-found: ignore
+
+  new-app:
+    name: an application from new-app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/libraries
+        with:
+          token: ${{ secrets.WX_LIBRARIES_TOKEN || github.token }}
+      - run: ./new-app smoke-test "$RUNNER_TEMP/smoke-test"
+      - name: The template's name is gone
+        run: '! grep -rI -e wixet-app-template -e wixet_app_template "$RUNNER_TEMP/smoke-test"'
+      # The application's own `./dev prepare` would fetch this commit of wixet-starter, which a
+      # pull request's merge commit is not; it reads the same libraries from this checkout.
+      - run: ln -s "$GITHUB_WORKSPACE/.wixet" "$RUNNER_TEMP/smoke-test/.wixet"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      - run: just check
+        working-directory: ${{ runner.temp }}/smoke-test/backend

@@ -11,6 +11,6 @@ for commit in $(git rev-list HEAD); do
     git log -1 --format=%B "$commit" > "$message"
     AUTHOR_IDENT=$(git log -1 --format='%an <%ae>' "$commit") \
     COMMITTER_IDENT=$(git log -1 --format='%cn <%ce>' "$commit") \
-        .githooks/commit-msg "$message" || { echo "in commit $commit" >&2; exit 1; }
+        "$(git rev-parse --show-toplevel)/.githooks/commit-msg" "$message" || { echo "in commit $commit" >&2; exit 1; }
 done
 echo "Authorship policy: $(git rev-list --count HEAD) commits OK"

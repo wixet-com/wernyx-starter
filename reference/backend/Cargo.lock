@@ -3991,6 +3991,32 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
+name = "wixet-reference"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "base64 0.23.1",
+ "database",
+ "deadpool-postgres",
+ "proc-macro2",
+ "quote",
+ "schemars",
+ "sentry",
+ "serde",
+ "serde_json",
+ "syn 3.0.10",
+ "tokio",
+ "tokio-postgres",
+ "tower",
+ "tracing",
+ "utoipa",
+ "uuid",
+ "validator",
+ "wx-api",
+ "wx-resource",
+]
+
+[[package]]
 name = "wnaf"
 version = "0.14.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4049,32 +4075,6 @@ dependencies = [
  "validator",
  "webpki-roots",
  "wx-api-macros",
-]
-
-[[package]]
-name = "wx-api-example"
-version = "0.2.0"
-dependencies = [
- "anyhow",
- "base64 0.23.1",
- "database",
- "deadpool-postgres",
- "proc-macro2",
- "quote",
- "schemars",
- "sentry",
- "serde",
- "serde_json",
- "syn 3.0.10",
- "tokio",
- "tokio-postgres",
- "tower",
- "tracing",
- "utoipa",
- "uuid",
- "validator",
- "wx-api",
- "wx-resource",
 ]
 
 [[package]]

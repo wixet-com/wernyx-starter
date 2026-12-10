@@ -1,0 +1,235 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$root"
+
+# `app` (an application, or wixet-starter's template) or `reference` (wixet-starter's reference
+# application, which keeps its own contract layout, identity fixture and end-to-end suite).
+mode="${2:-app}"
+app="${3:-.}"
+backend="$app/backend"
+frontend="$app/frontend"
+auth_script="$root/tooling/auth/server.mjs"
+auth_url=http://127.0.0.1:3001
+if [[ "$mode" == reference ]]; then
+    auth_script="$root/$frontend/e2e/auth-server.ts"
+    auth_url=http://localhost:3001
+fi
+
+export CI=true OPENSPEC_TELEMETRY=0
+export DATABASE_URL="postgres://postgres:local-development@postgres:5432/starter?sslmode=disable"
+export AUTH_URL="$auth_url" API_URL=http://127.0.0.1:3000
+export AUTH_PROVIDER=better-auth-jwt AUTH_ISSUER="$AUTH_URL" AUTH_AUDIENCE="$AUTH_URL"
+export AUTH_JWKS_URL="$AUTH_URL/api/auth/jwks" MCP_RESOURCE_URL="$API_URL/mcp"
+export E2E_AUTH_PORT=3001 WX_RUNTIME=http LOG_FORMAT=text
+
+step() {
+    printf '\n== %s ==\n' "$*"
+}
+
+prepare_frontend() {
+    local angular=.wixet/wx-angular
+    step "Frontend dependencies"
+    pnpm --dir "$angular" install --frozen-lockfile
+    local library
+    for library in ui auth api monitoring; do
+        if [[ ! -f "$angular/dist/$library/package.json" ]]; then
+            pnpm --dir "$angular" exec ng build "$library"
+        fi
+    done
+    pnpm --dir "$frontend" install --frozen-lockfile
+}
+
+apply_schema() {
+    step "Apply the schema to the Compose database"
+    pg-schema-diff apply --from-dsn "$DATABASE_URL" --to-dir "$backend/sql/schema" \
+        --allow-hazards INDEX_BUILD --skip-confirm-prompt
+}
+
+wait_for() {
+    node --input-type=module - "$1" "$2" "$3" <<'JS'
+import { setTimeout } from 'node:timers/promises';
+const [url, seconds, child] = process.argv.slice(2);
+const deadline = Date.now() + Number(seconds) * 1000;
+while (Date.now() < deadline) {
+  try {
+    process.kill(Number(child), 0);
+  } catch (error) {
+    if (error.code !== 'ESRCH') throw error;
+    console.error(`Service exited before becoming ready: ${url}`);
+    process.exit(1);
+  }
+  const ready = await fetch(url, { signal: AbortSignal.timeout(2000) })
+    .then((response) => response.ok, () => false);
+  if (ready) process.exit(0);
+  await setTimeout(1000);
+}
+console.error(`Service did not become ready: ${url}`);
+process.exitCode = 1;
+JS
+}
+
+stop_children() {
+    local child
+    for child in "${children[@]}"; do
+        kill "$child" 2>/dev/null || true
+    done
+    wait 2>/dev/null || true
+}
+
+start_api() {
+    children=()
+    trap stop_children EXIT
+    trap 'exit 143' TERM
+    trap 'exit 130' INT
+    if [[ "$mode" == app ]]; then
+        pnpm --dir tooling/auth install --frozen-lockfile
+    fi
+    export CURSOR_HMAC_KEY
+    CURSOR_HMAC_KEY=$(node -p "require('node:crypto').randomBytes(32).toString('base64')")
+
+    step "Start local authentication and the API"
+    node --dns-result-order=ipv4first "$auth_script" &
+    children+=("$!")
+    wait_for "$AUTH_JWKS_URL" 45 "$!"
+
+    local -a cargo_arguments=(--manifest-path "$backend/Cargo.toml")
+    if [[ "$1" != generate || -f "$backend/Cargo.lock" ]]; then
+        cargo_arguments+=(--locked)
+    fi
+    # The provider of the local identity service: the template's `auth-better-auth-jwt` feature.
+    cargo_arguments+=(--features auth-better-auth-jwt)
+    PORT=3000 RUST_LOG=info,wx_api::observability=warn,tower_http=warn \
+        cargo run "${cargo_arguments[@]}" &
+    children+=("$!")
+    wait_for "$API_URL/health/ready" 900 "$!"
+}
+
+start_frontend() {
+    step "Start Angular"
+    (cd "$frontend" && exec ./node_modules/.bin/ng serve --host 0.0.0.0) &
+    children+=("$!")
+    wait_for "http://127.0.0.1:4200" 120 "$!"
+}
+
+write_contract() {
+    node --input-type=module - "$API_URL/openapi.json" "$1" <<'JS'
+import { rename, writeFile } from 'node:fs/promises';
+const [url, destination] = process.argv.slice(2);
+const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+if (!response.ok) throw new Error(`OpenAPI request returned HTTP ${response.status}`);
+const document = await response.json();
+if (!document.openapi || !document.paths) throw new Error('Expected an OpenAPI document');
+const sortKeys = (_, value) => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  return Object.fromEntries(Object.keys(value).sort().map((key) => [key, value[key]]));
+};
+const temporary = `${destination}.${process.pid}.tmp`;
+await writeFile(temporary, JSON.stringify(document, sortKeys, 2) + '\n');
+await rename(temporary, destination);
+JS
+}
+
+check_sql() (
+    local output
+    output=$(mktemp -d)
+    trap 'rm -rf -- "$output"' EXIT
+    step "Check generated Cornucopia queries"
+    (cd "$backend" && cornucopia live --destination "$output/database" "$DATABASE_URL")
+    diff -ru "$backend/crates/database" "$output/database" || {
+        printf 'Cornucopia output changed. Run ./dev schema.\n' >&2
+        return 1
+    }
+)
+
+check_api() (
+    local output
+    output=$(mktemp -d "$root/$frontend/.api-check.XXXXXX")
+    trap 'rm -rf -- "$output"' EXIT
+    step "Check published OpenAPI and the Angular client"
+    write_contract "$output/openapi.json"
+    diff -u "$backend/contract/openapi.json" "$output/openapi.json" || {
+        printf 'OpenAPI changed. Run ./dev generate.\n' >&2
+        return 1
+    }
+    WX_CLIENT_DIR="$output/generated" pnpm --dir "$frontend" api:generate
+    diff -ru "$frontend/src/api" "$output/generated" || {
+        printf 'The Angular client changed. Run ./dev generate.\n' >&2
+        return 1
+    }
+)
+
+case "$1" in
+    doctor)
+        rustc --version
+        node --version
+        pnpm --version
+        pg-schema-diff version
+        cornucopia --version
+        openspec --version
+        playwright --version
+        ;;
+    serve)
+        apply_schema
+        prepare_frontend
+        start_api serve
+        start_frontend
+        wait -n "${children[@]}"
+        ;;
+    schema|generate)
+        if [[ "$mode" == reference ]]; then
+            printf 'The reference application regenerates its artifacts with its own commands (reference/*/AGENTS.md).\n' >&2
+            exit 2
+        fi
+        apply_schema
+        step "Generate Cornucopia queries"
+        (cd "$backend" && cornucopia live "$DATABASE_URL")
+        if [[ "$1" == generate ]]; then
+            prepare_frontend
+            start_api generate
+            step "Generate OpenAPI and the Angular client"
+            write_contract "$backend/contract/openapi.json"
+            pnpm --dir "$frontend" api:generate
+        fi
+        ;;
+    verify)
+        apply_schema
+        prepare_frontend
+        if [[ "$mode" == reference ]]; then
+            step "Check the reference application's API contract"
+            pnpm --dir "$frontend" api:outdated
+            step "Run the reference application's Playwright suite"
+            NODE_OPTIONS=--dns-result-order=ipv4first \
+                PLAYWRIGHT_HTML_OUTPUT_DIR="$root/artifacts/reference-playwright" \
+                pnpm --dir "$frontend" e2e --workers=1 --output="$root/artifacts/reference-test-results"
+            exit
+        fi
+        check_sql
+        step "Backend formatting, lint and tests"
+        cargo fmt --manifest-path "$backend/Cargo.toml" --all --check
+        cargo clippy --locked --manifest-path "$backend/Cargo.toml" --workspace --all-targets -- -D warnings
+        cargo test --locked --manifest-path "$backend/Cargo.toml" --workspace
+        # Owner scopes in SQL, query plans, column limits and the generated crate: each test
+        # builds the schema in a schema of its own in the Compose database.
+        step "Backend tests against PostgreSQL"
+        TEST_DATABASE_URL="$DATABASE_URL" \
+            cargo test --locked --manifest-path "$backend/Cargo.toml" --workspace -- --ignored
+        if [[ -n $(find openspec/specs openspec/changes -path openspec/changes/archive \
+            -prune -o -name '*.md' -print -quit) ]]; then
+            step "OpenSpec validation"
+            openspec validate --all --strict
+        fi
+        start_api verify
+        check_api
+        step "Frontend formatting, types and production build"
+        pnpm --dir "$frontend" check
+        start_frontend
+        step "Run the application's Playwright suite"
+        pnpm --dir "$frontend" e2e
+        ;;
+    *)
+        printf 'Unknown workspace command: %s\n' "$1" >&2
+        exit 2
+        ;;
+esac

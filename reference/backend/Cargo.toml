@@ -1,5 +1,5 @@
 [package]
-name = "wx-api-example"
+name = "wixet-reference"
 version = "0.2.0"
 description = "Reference application for wx-api: users and their products over REST and MCP."
 edition = "2024"
@@ -35,11 +35,12 @@ anyhow = "1.0.105"
 # Application spans (`#[tracing::instrument]`). With `otel` and `OTEL_TRACES_EXPORTER=otlp`,
 # wx-api exports them as traces; without them, they cost almost nothing.
 tracing = "0.1.44"
-# wx-api is a separate repository, cloned next to this one (../wx-api).
-wx-api = { path = "../wx-api", default-features = false, features = ["mcp"] }
-# Operations defined once for REST and MCP (`#[wx_resource::operation]`); sibling repository
-# (../wx-resource), built only on wx-api's public API.
-wx-resource = { path = "../wx-resource" }
+# wx-api and wx-resource come from one checkout of their repository, pinned in
+# tooling/dependencies.lock and fetched into .wixet/ by `./dev prepare`.
+wx-api = { path = "../.wixet/wx-api/crates/wx-api", default-features = false, features = ["mcp"] }
+# Operations defined once for REST and MCP (`#[wx_resource::operation]`), built only on
+# wx-api's public API.
+wx-resource = { path = "../.wixet/wx-api/crates/wx-resource" }
 # Errors to Sentry, only when `SENTRY_DSN` is set (src/bootstrap/sentry.rs). TLS with rustls,
 # like the rest of the stack; `tracing` for the layer added with `Components::tracing_layer`.
 sentry = { version = "0.49.6", default-features = false, features = ["backtrace", "contexts", "reqwest", "rustls", "tracing"] }
@@ -48,9 +49,9 @@ schemars = { version = "1.2.3", features = ["uuid1"] }
 
 [dev-dependencies]
 base64 = "0.23.1"
-wx-api = { path = "../wx-api", default-features = false, features = ["mcp", "test-util"] }
+wx-api = { path = "../.wixet/wx-api/crates/wx-api", default-features = false, features = ["mcp", "test-util"] }
 # The owned-resource contract checks (`wx_resource::testing`).
-wx-resource = { path = "../wx-resource", features = ["test-util"] }
+wx-resource = { path = "../.wixet/wx-api/crates/wx-resource", features = ["test-util"] }
 tower = { version = "0.5.3", features = ["util"] }
 # Captures the events sent to Sentry in tests, without a DSN or network.
 sentry = { version = "0.49.6", default-features = false, features = ["test", "tracing"] }

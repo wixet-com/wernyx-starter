@@ -2,17 +2,18 @@
 
 [← README](../README.md) · Next: [OAuth and MCP](local-mcp.md)
 
-Run commands from the repository root in Bash or Zsh. You need Docker running, Rust/Cargo (edition 2024), Git, OpenSSL, and Go to install `pg-schema-diff` if you do not have it. You do not need PostgreSQL or `psql` installed locally, or to regenerate Cornucopia: generated queries are already in the repository.
+The quickest way to run the reference application is `./dev reference up` from the wixet-starter root: it starts PostgreSQL, a local Better Auth, the API and the reference frontend in Docker Compose and prints the URL. This guide runs the API natively instead.
+
+Run commands from `reference/backend` in Bash or Zsh. You need Docker running, Rust/Cargo (edition 2024), Git, OpenSSL, and Go to install `pg-schema-diff` if you do not have it. You do not need PostgreSQL or `psql` installed locally, or to regenerate Cornucopia: generated queries are already in the repository.
 
 The API downloads JWT keys at startup: it needs a reachable Better Auth service even to try public routes. Step 4 includes a local service if you do not have an issuer.
 
 ## 1. Prepare dependencies (once)
 
+`./dev prepare`, run from the wixet-starter root, fetches `wx-api` and `wx-resource`, crates of the `wixet-api` workspace, into `.wixet/wx-api` at the commit pinned in `tooling/dependencies.lock`. The backend uses them as `path` dependencies (`../.wixet/wx-api/crates/wx-api` and `../.wixet/wx-api/crates/wx-resource`).
+
 ```sh
-# The library must be next to this repository, not inside it.
-if [ ! -d ../wx-api ]; then
-  git clone git@github.com:wixet-stack/wixet-api.git ../wx-api
-fi
+(cd ../.. && ./dev prepare)
 
 if ! command -v pg-schema-diff >/dev/null 2>&1; then
   go install github.com/stripe/pg-schema-diff/cmd/pg-schema-diff@latest
@@ -25,37 +26,37 @@ fi
 Host port **55418** → container port **5432**, bound to loopback only, to avoid conflicts with an existing PostgreSQL server. These credentials are for local development only.
 
 ```sh
-docker run -d --name wx-api-example-pg18 \
+docker run -d --name wixet-reference-pg18 \
   -e POSTGRES_USER=postgres \
   -e POSTGRES_PASSWORD=postgres \
-  -e POSTGRES_DB=wx_api_example \
+  -e POSTGRES_DB=wixet_reference \
   -p 127.0.0.1:55418:5432 \
-  -v wx-api-example-pg18-data:/var/lib/postgresql \
-  --health-cmd='pg_isready -h 127.0.0.1 -U postgres -d wx_api_example' \
+  -v wixet-reference-pg18-data:/var/lib/postgresql \
+  --health-cmd='pg_isready -h 127.0.0.1 -U postgres -d wixet_reference' \
   --health-interval=2s --health-timeout=3s --health-retries=30 \
   postgres:18
 
 # Wait for the final server (not the temporary initdb server).
 for attempt in $(seq 1 60); do
-  [ "$(docker inspect -f '{{.State.Health.Status}}' wx-api-example-pg18)" = healthy ] && break
+  [ "$(docker inspect -f '{{.State.Health.Status}}' wixet-reference-pg18)" = healthy ] && break
   sleep 1
 done
-test "$(docker inspect -f '{{.State.Health.Status}}' wx-api-example-pg18)" = healthy
+test "$(docker inspect -f '{{.State.Health.Status}}' wixet-reference-pg18)" = healthy
 ```
 
-If the last check fails, inspect `docker logs wx-api-example-pg18` before continuing. If port 55418 is taken, change it in both `-p` and `DATABASE_URL`.
+If the last check fails, inspect `docker logs wixet-reference-pg18` before continuing. If port 55418 is taken, change it in both `-p` and `DATABASE_URL`.
 
 ## 3. Configure and apply the schema
 
 Use the **same terminal**. The cursor key is stored outside the repository so it can be reused after restarts; it is not an access token.
 
 ```sh
-export DATABASE_URL='postgres://postgres:postgres@127.0.0.1:55418/wx_api_example?sslmode=disable'
-mkdir -p "$HOME/.config/wx-api-example"
-if [ ! -f "$HOME/.config/wx-api-example/cursor-hmac-key" ]; then
-  (umask 077; openssl rand -base64 32 > "$HOME/.config/wx-api-example/cursor-hmac-key")
+export DATABASE_URL='postgres://postgres:postgres@127.0.0.1:55418/wixet_reference?sslmode=disable'
+mkdir -p "$HOME/.config/wixet-reference"
+if [ ! -f "$HOME/.config/wixet-reference/cursor-hmac-key" ]; then
+  (umask 077; openssl rand -base64 32 > "$HOME/.config/wixet-reference/cursor-hmac-key")
 fi
-export CURSOR_HMAC_KEY="$(cat "$HOME/.config/wx-api-example/cursor-hmac-key")"
+export CURSOR_HMAC_KEY="$(cat "$HOME/.config/wixet-reference/cursor-hmac-key")"
 
 pg-schema-diff plan --from-dsn "$DATABASE_URL" --to-dir sql/schema
 ```
@@ -77,8 +78,8 @@ You need **Node.js 24 LTS and npm**. This recipe runs email/password authenticat
 In **another terminal**, create a project outside the repository (use a new directory; the following `cat` commands write its files):
 
 ```sh
-mkdir -p "$HOME/.local/share/wx-api-example-auth"
-cd "$HOME/.local/share/wx-api-example-auth"
+mkdir -p "$HOME/.local/share/wixet-reference-auth"
+cd "$HOME/.local/share/wixet-reference-auth"
 npm init -y
 npm pkg set type=module
 npm install --save-exact better-auth@1.7.29 better-sqlite3 express@5
@@ -140,7 +141,7 @@ It should return a `keys` object containing an `OKP` / `Ed25519` key.
 
 ## 5. Start the API
 
-Back in the repository root, in the terminal with `DATABASE_URL` and `CURSOR_HMAC_KEY`:
+Back in the backend directory, in the terminal with `DATABASE_URL` and `CURSOR_HMAC_KEY`:
 
 ```sh
 export AUTH_PROVIDER='better-auth-jwt'
@@ -173,8 +174,8 @@ curl --fail-with-body 'http://localhost:3000/users?limit=20&sort=id&direction=de
 With both services running, use another terminal. Node.js extracts the token without installing `jq`. The cookie is stored in a private file outside the repository:
 
 ```sh
-mkdir -p "$HOME/.local/share/wx-api-example-auth"
-export AUTH_COOKIE_JAR="$HOME/.local/share/wx-api-example-auth/session.cookies"
+mkdir -p "$HOME/.local/share/wixet-reference-auth"
+export AUTH_COOKIE_JAR="$HOME/.local/share/wixet-reference-auth/session.cookies"
 (umask 077; touch "$AUTH_COOKIE_JAR")
 
 # First time only: create the Better Auth account.
@@ -207,21 +208,21 @@ curl --fail-with-body -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:
 Stop the API and Better Auth with `Ctrl+C`, and PostgreSQL with:
 
 ```sh
-docker stop wx-api-example-pg18
+docker stop wixet-reference-pg18
 ```
 
 Next time, **do not repeat `docker run`**:
 
 ```sh
-docker start wx-api-example-pg18
+docker start wixet-reference-pg18
 ```
 
-Data remains in `wx-api-example-pg18-data`. Wait until the container is `healthy`, repeat the exports in steps 3 and 5, and run `cargo run`. No need to apply the schema again unless it changes. If you installed `pg-schema-diff` with Go, add `$(go env GOPATH)/bin` to `PATH` or configure it in your shell.
+Data remains in `wixet-reference-pg18-data`. Wait until the container is `healthy`, repeat the exports in steps 3 and 5, and run `cargo run`. No need to apply the schema again unless it changes. If you installed `pg-schema-diff` with Go, add `$(go env GOPATH)/bin` to `PATH` or configure it in your shell.
 
 Before starting the API, start Better Auth in another terminal, without reinstalling or repeating `db:setup`:
 
 ```sh
-cd "$HOME/.local/share/wx-api-example-auth"
+cd "$HOME/.local/share/wixet-reference-auth"
 npm run dev
 ```
 

@@ -1,8 +1,8 @@
-# Checks for the example application. `just` without arguments lists the recipes.
+# Checks for the application's backend. `just` without arguments lists the recipes.
 #
-# Requires wx-api cloned at ../wx-api, cargo-hack and cargo-deny (`cargo install --locked
-# cargo-hack cargo-deny`), Docker for `test-postgres` and `contract-compat`, and jq. The
-# library's checks are in its own justfile.
+# Requires `./dev prepare` once (wx-api and wx-resource in ../.wixet), cargo-hack and cargo-deny
+# (`cargo install --locked cargo-hack cargo-deny`), Docker for `test-postgres` and
+# `contract-compat`, and jq. The libraries' checks are in their own repository.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
@@ -26,7 +26,7 @@ authorship:
         git log -1 --format=%B "$commit" > "$message"
         AUTHOR_IDENT=$(git log -1 --format='%an <%ae>' "$commit") \
         COMMITTER_IDENT=$(git log -1 --format='%cn <%ce>' "$commit") \
-            .githooks/commit-msg "$message" || { echo "in commit $commit" >&2; exit 1; }
+            "$(git rev-parse --show-toplevel)/.githooks/commit-msg" "$message" || { echo "in commit $commit" >&2; exit 1; }
     done
     echo "Authorship policy: $(git rev-list --count HEAD) commits OK."
 
@@ -44,7 +44,7 @@ msrv:
 
 # Clippy on each application feature.
 features:
-    cargo hack clippy -p wx-api-example --each-feature --exclude-features default --all-targets -- -D warnings
+    cargo hack clippy -p wixet-reference --each-feature --exclude-features default --all-targets -- -D warnings
 
 # Dependency advisories (RustSec) and licenses, with deny.toml.
 deny:
@@ -55,7 +55,7 @@ deny:
 test-postgres port="55418":
     #!/usr/bin/env bash
     set -euo pipefail
-    name="wx-api-example-pg18-$$"
+    name="wixet-reference-pg18-$$"
     docker run -d --rm --name "$name" -e POSTGRES_PASSWORD=postgres -p "{{port}}:5432" postgres:18 > /dev/null
     trap 'docker stop "$name" > /dev/null' EXIT
     # The image starts a temporary server for initdb: wait for the second "ready".

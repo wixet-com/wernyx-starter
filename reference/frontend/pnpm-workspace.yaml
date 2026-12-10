@@ -1,4 +1,4 @@
-# Single app, not a workspace. The @wixet/* libraries come from ../wx-angular/dist (`pnpm libs`) and are
+# Single app, not a workspace. The @wixet/* libraries come from ../.wixet/wx-angular/dist (`pnpm libs`) and are
 # injected (copied), so their Angular peers resolve to this app's node_modules (one copy of Angular).
 packages: []
 allowBuilds:

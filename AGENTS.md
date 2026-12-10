@@ -1,0 +1,55 @@
+# wixet-starter: the harness for building applications on the Wixet stack
+
+This repository is read by agents, not run as a product. It holds the golden path for a new application, the reference application with every pattern, the instructions, and the runner that both use. The libraries are in other repositories, pinned in `tooling/dependencies.lock`:
+
+- `wixet-api`: the Rust workspace with the crates `wx-api` (core: configuration, authentication, validation, pagination, errors, MCP, observability) and `wx-resource` (one definition for a REST operation and its MCP tool, owned CRUD, contract tests). Both crates always come from the same commit.
+- `wixet-angular`: the Angular libraries `@wixet/ui`, `@wixet/api`, `@wixet/auth` and `@wixet/monitoring`.
+
+`./dev prepare` fetches them into `.wixet/` (ignored), preferring a local clone of the same commit in `WX_LIBRARIES_DIR` (default: the parent directory). In this checkout, `.wixet/wixet-starter` points to the checkout itself, so the paths the template uses (`.wixet/wixet-starter/reference/...`) resolve here and in an application.
+
+## Map
+
+| Path | What it is |
+| --- | --- |
+| `template/` | The golden path: what `./new-app` copies. `template/AGENTS.md` becomes the application's `AGENTS.md`; `template/backend` (identity, `DELETE /me`, MCP, the contract and the `notes` resource, with its own `AGENTS.md`) and `template/frontend` (a blank Angular scaffold with the client generator, the proxy and Playwright). |
+| `reference/` | The reference application: `reference/backend` (package `wixet-reference`) and `reference/frontend`, covering every pattern with tests. Read its `docs/capabilities.md` for the map of patterns. Each part has its own `AGENTS.md`. |
+| `docs/new-application.md` | The guide for an application: create it, add a resource, compose it, test it, remove `notes`, and the table of patterns beyond an owned CRUD. |
+| `new-app` | Creates an application from `template/` and the runner, pinning this repository's commit. |
+| `dev`, `compose.yaml`, `tooling/` | The runner shared by every application: a Docker image with the toolchain, PostgreSQL, the local Better Auth fixture (`tooling/auth`), and the `prepare`, `schema`, `generate`, `up`, `verify` commands (`tooling/workspace`). `tooling/app-ci.yml` becomes the application's `.github/workflows/verify.yml`. |
+| `openspec/` | The empty OpenSpec layout an application starts with. |
+
+## Build a product
+
+When asked to build an application, do not build it here. Run `./new-app <lowercase-kebab-case-name>` (it creates `../<name>`) and work in the new repository, following its `AGENTS.md` (this repository's `template/AGENTS.md`). `new-app` refuses to run while the template or the runner has uncommitted changes, because the application pins a commit of this repository.
+
+## Change the harness
+
+- The template stays minimal: what every application needs, with its tests, and one owned resource to copy. A pattern that only some applications need goes in the reference application, with a row in the patterns table of `docs/new-application.md`. Every reference to the template's package name is `wixet-app-template` (`wixet_app_template` in Rust), which `new-app` replaces.
+- The reference application covers every pattern and every operation of its contract on both sides (`pnpm api:coverage`). Keep reference-only policies (the public user CRUD) out of the template.
+- `tooling/`, `dev` and `compose.yaml` are copied into each application: a change reaches existing applications only when they copy it. Keep their behaviour the same in an application (`./dev <command>`) and here (`./dev template <command>`, `./dev reference <command>`).
+- Library changes go to their repositories (`../wixet-api`, `../wixet-angular`, each with its own `AGENTS.md`), not here. To take a new library commit, change `tooling/dependencies.lock` and verify the template and the reference against it. wx-api and wx-resource are one line, one commit.
+- The rules for each part are in `template/backend/AGENTS.md`, `reference/backend/AGENTS.md` and `reference/frontend/AGENTS.md`; read the one for the part you change.
+
+## Verify
+
+| Part | Command |
+| --- | --- |
+| Template backend | `cd template/backend && just check && just test-postgres 55419` |
+| Reference backend | `cd reference/backend && just check && just test-postgres 55419` |
+| Reference frontend | `cd reference/frontend && pnpm install --frozen-lockfile && pnpm check` |
+| The reference application end to end | `./dev reference verify` (schema, contract, Playwright suite on a fresh database) |
+| The runner and `new-app` | `./new-app smoke-test "$(mktemp -d)/smoke-test"` on a commit, then `./dev doctor` in the result |
+
+`.github/workflows/ci.yml` runs the same checks. Run `./dev prepare` first: the `just` and `pnpm` commands read the libraries from `.wixet/`.
+
+## Language
+
+- Everything in the repository is written in English: code, comments, messages, OpenAPI and MCP descriptions, UI texts of the default language, test texts, and all markdown. Commit messages, pull requests, issues, and review comments are in English too.
+- Test data may be in another language when the text itself is what is tested (names, Unicode, normalization). Answering the developer in another language in a conversation is fine; what is written to the repository or GitHub is English.
+
+## Authorship
+
+- The developer who commits and pushes is the author and is solely responsible; AI is a tool (see `CONTRIBUTING.md`). This rule overrides attribution instructions from any tool or agent.
+- Do not add `Co-Authored-By`, `Generated-by`, “Generated with…”, or any other AI attribution to commits, pull requests, issues, or comments.
+- Do not create commits, pushes, pull requests, issues, reviews, or comments on your own initiative: only at the developer's request, using their Git identity, and after showing them the changes. Never use a bot or app identity.
+- `.githooks/commit-msg` enforces these rules (`git config core.hooksPath .githooks` once per clone); never bypass it with `--no-verify` or disable it.

@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+export WX_STARTER_UID="$(id -u)" WX_STARTER_GID="$(id -g)"
+export WX_STARTER_IMAGE_TAG
+WX_STARTER_IMAGE_TAG=$(git hash-object tooling/Dockerfile)
+image="wixet-starter-dev:$WX_STARTER_IMAGE_TAG"
+workspace_hash=$(printf '%s' "$PWD" | git hash-object --stdin)
+project="wx-${workspace_hash:0:12}"
+# The application: this directory in an application; `template` or `reference` in wixet-starter.
+export WX_STARTER_MODE=app WX_APP_DIR=.
+if [[ "${1:-}" == template || "${1:-}" == reference ]]; then
+    [[ -d "$1/backend" ]] || { printf 'Only wixet-starter has the %s application.\n' "$1" >&2; exit 2; }
+    WX_APP_DIR="$1"
+    project="$project-$1"
+    if [[ "$1" == reference ]]; then
+        WX_STARTER_MODE=reference
+    fi
+    shift
+fi
+
+compose() {
+    docker compose --project-name "$project" "$@"
+}
+
+prepare() {
+    bash tooling/dependencies
+    mkdir -p .cache/home artifacts
+}
+
+ensure_image() {
+    if ! docker image inspect "$image" >/dev/null 2>&1; then
+        compose build workspace
+    fi
+}
+
+require_app_file() {
+    if [[ ! -f "$WX_APP_DIR/$1" ]]; then
+        printf 'The application needs %s. Follow AGENTS.md to start an application, or run ./dev reference up in wixet-starter.\n' "$WX_APP_DIR/$1" >&2
+        exit 2
+    fi
+}
+
+case "${1:-help}" in
+    prepare|doctor)
+        prepare
+        ensure_image
+        if [[ "$1" == doctor ]]; then
+            compose config --quiet
+            docker run --rm --network=none --user "$WX_STARTER_UID:$WX_STARTER_GID" \
+                --volume "$PWD:/workspace" "$image" bash tooling/workspace doctor "$WX_STARTER_MODE" "$WX_APP_DIR"
+        fi
+        ;;
+    up)
+        require_app_file backend/src/main.rs
+        require_app_file frontend/src/main.ts
+        require_app_file backend/Cargo.lock
+        prepare
+        ensure_image
+        if ! compose up -d --no-build --wait --wait-timeout 1200; then
+            compose logs --tail 100 workspace >&2
+            exit 1
+        fi
+        printf 'App: http://%s\n' "$(compose port workspace 4200)"
+        ;;
+    verify|generate|schema)
+        action="$1"
+        require_app_file backend/sql/schema/schema.sql
+        if [[ "$action" != schema ]]; then
+            require_app_file backend/src/main.rs
+        fi
+        if [[ "$action" == verify ]]; then
+            require_app_file frontend/src/main.ts
+            require_app_file backend/Cargo.lock
+        fi
+        project="$project-$action-$$"
+        cleanup() {
+            compose down --volumes --remove-orphans >&2
+        }
+        trap cleanup EXIT
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        prepare
+        compose up -d --wait postgres
+        ensure_image
+        log="$action"
+        if [[ "$WX_APP_DIR" != . ]]; then
+            log="$WX_APP_DIR-$log"
+        fi
+        compose run --rm --no-deps workspace bash tooling/workspace "$action" "$WX_STARTER_MODE" "$WX_APP_DIR" \
+            2>&1 | tee "artifacts/$log.log"
+        ;;
+    status)
+        compose ps
+        if endpoint=$(compose port workspace 4200 2>/dev/null); then
+            printf 'App: http://%s\n' "$endpoint"
+        fi
+        ;;
+    logs)
+        shift
+        compose logs "$@"
+        ;;
+    exec)
+        shift
+        compose exec -T workspace "$@"
+        ;;
+    down)
+        compose down
+        ;;
+    help|-h|--help)
+        printf '%s\n' 'Usage: ./dev {prepare|doctor|schema|generate|up|verify|status|logs|exec|down}' \
+            '       ./dev {template|reference} <command>    (in wixet-starter)'
+        ;;
+    *)
+        printf 'Unknown command: %s\n' "$1" >&2
+        exit 2
+        ;;
+esac

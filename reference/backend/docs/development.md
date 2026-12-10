@@ -2,7 +2,7 @@
 
 [← README](../README.md) · [Quick start](quickstart.md) · [Configuration](configuration.md)
 
-Run commands from the repository root. The library must be cloned at `../wx-api`.
+Run commands from `reference/backend`. Run `./dev prepare` once from the wixet-starter root first: it fetches `wx-api` and `wx-resource` (crates of the `wixet-api` workspace, at the commit pinned in `tooling/dependencies.lock`) into `.wixet/wx-api`, so they are at `../.wixet/wx-api/crates/wx-api` and `../.wixet/wx-api/crates/wx-resource` from here. `./dev reference verify` runs the full checks plus the reference frontend's Playwright suite in Docker Compose on a fresh PostgreSQL.
 
 ## Routine checks
 
@@ -18,9 +18,9 @@ just deny           # dependency advisories and licenses (requires cargo-deny)
 
 Install cargo-hack with `cargo install --locked cargo-hack`. If the quick start PostgreSQL is running on 55418, use `just test-postgres port=55419` to avoid a conflict.
 
-Library checks (feature combinations, MSRV, rustdoc, cargo-semver-checks, CHANGELOG, and `just release-check`) run in `../wx-api`, not here.
+Library checks (feature combinations, MSRV, rustdoc, cargo-semver-checks, CHANGELOG, and `just release-check`) run in the `wixet-api` repository, not here.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs `just check`, `just features`, `just msrv`, the PostgreSQL 18 and schema tooling tests, `just deny` (dependency advisories and licenses), and `just authorship` on every push to `master` and every pull request. It checks out wx-api and wx-resource next to the application; if they are private, create the `WX_API_TOKEN` and `WX_RESOURCE_TOKEN` secrets with read access to each. The `WX_API_REF` and `WX_RESOURCE_REF` repository variables select their branch or tag (`master` by default). `just contract-compat` also runs, against the target branch of a pull request or the previous head of `master`.
+CI lives at the wixet-starter root: its workflow (`.github/workflows/ci.yml`) runs the template checks and `./dev reference verify`.
 
 Individual commands:
 
@@ -73,5 +73,5 @@ To locate a `500`, start with `RUST_LIB_BACKTRACE=1`; technical error details ar
 - [Application architecture](ai/engineering-decisions.md): module structure and composition.
 - [Nested resources](ai/nested-resources.md), [authentication](ai/authentication.md), and [pagination](ai/pagination.md).
 - [Declarative schema](ai/database-schema.md): regenerate Cornucopia, review the plan, and authorize only agreed hazards.
-- [Canonical core guides](../../wx-api/README.md): generic contracts, components, transactions, errors, metrics, and MCP.
-- [Project rules](../AGENTS.md), [contributing](../CONTRIBUTING.md), and [model evaluation](ai/model-evaluation.md).
+- [Canonical core guides](../../.wixet/wx-api/crates/wx-api/README.md): generic contracts, components, transactions, errors, metrics, and MCP.
+- [Project rules](../AGENTS.md), [contributing](../../../CONTRIBUTING.md) (at the wixet-starter root), and [model evaluation](ai/model-evaluation.md).

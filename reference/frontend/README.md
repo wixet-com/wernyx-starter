@@ -1,28 +1,28 @@
-# wx-angular-example
+# Reference frontend
 
-Reference app for [wx-angular](../wx-angular) against [wx-api-example](../wx-api-example): it is to wx-angular what wx-api-example is to wx-api. It uses every operation of the API's contract (products and their variants, users, the account and its profile), signs in with Better Auth and reports errors to Sentry, all through the `@wixet/*` libraries.
+The frontend of wixet-starter's reference application: the reference app for [wx-angular](../.wixet/wx-angular) against the [reference backend](../backend) (package `wixet-reference`). It is to wx-angular what the reference backend is to wx-api. It uses every operation of the API's contract (products and their variants, users, the account and its profile), signs in with Better Auth and reports errors to Sentry, all through the `@wixet/*` libraries.
 
-To start an app of your own, follow wx-angular's [`docs/new-app.md`](../wx-angular/docs/new-app.md) and copy from here.
+To start an application of your own, run `./new-app <name>` from the wixet-starter root ([guide](../../docs/new-application.md)) and copy patterns from here; wx-angular's [`docs/new-app.md`](../.wixet/wx-angular/docs/new-app.md) covers its libraries.
 
 ## Requirements
 
 - Node.js `^22.22.3 || ^24.15.0` and pnpm 11.
-- [wx-angular](../wx-angular) checked out next to this repository: the libraries are installed from its `dist/`.
-- To run it: wx-api-example and Better Auth ([docs/development.md](docs/development.md)).
+- [wx-angular](../.wixet/wx-angular), fetched into `.wixet/wx-angular` by `./dev prepare` (from the wixet-starter root) at the commit pinned in `tooling/dependencies.lock`: the libraries are installed from its `dist/`.
+- To run it: the reference backend and Better Auth ([docs/development.md](docs/development.md)), or `./dev reference up` from the wixet-starter root, which starts all of them.
 
 ## Scripts
 
 ```sh
-pnpm libs           # builds the libraries in ../wx-angular and installs them (after cloning and after each change there)
-pnpm hooks          # once after cloning: enables the commit-msg hook (CONTRIBUTING.md)
+pnpm libs           # builds the libraries in ../.wixet/wx-angular and installs them (after `./dev prepare` and after each change there)
+pnpm hooks          # once per clone: enables the commit-msg hook in the wixet-starter root's .githooks (CONTRIBUTING.md)
 pnpm start          # the app on http://localhost:4200 (needs the API and Better Auth: docs/development.md)
 pnpm check          # format, types, generated client, API coverage, tests, build and authorship
 ```
 
 | Script                              | What it does                                                                                                                                                                                        |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm libs`                         | `pnpm build:libs` in `../wx-angular`, then `pnpm install`, which copies the new build into `node_modules`.                                                                                          |
-| `pnpm api:pull`                     | Copies the contract from `../wx-api-example/contract/openapi.json` (or `OPENAPI_SOURCE`, a path or URL).                                                                                            |
+| `pnpm libs`                         | `pnpm build:libs` in `../.wixet/wx-angular`, then `pnpm install`, which copies the new build into `node_modules`.                                                                                   |
+| `pnpm api:pull`                     | Copies the contract from `../backend/contract/openapi.json` (or `OPENAPI_SOURCE`, a path or URL).                                                                                                   |
 | `pnpm api:generate`                 | Regenerates the client (`src/api/`) with orval, `list-queries.ts` with `wixet-api-lists` and `body-rules.ts` with `wixet-api-forms`. Never edited by hand.                                          |
 | `pnpm api:check`                    | Fails if the generated client is not up to date with `openapi.json`.                                                                                                                                |
 | `pnpm api:coverage`                 | Fails if an operation of the contract is not used by any screen.                                                                                                                                    |
@@ -34,4 +34,4 @@ pnpm check          # format, types, generated client, API coverage, tests, buil
 
 ## License
 
-MIT, like wx-angular ([LICENSE](LICENSE)).
+MIT, like wx-angular ([LICENSE](../../LICENSE), at the wixet-starter root, with [CONTRIBUTING.md](../../CONTRIBUTING.md)).

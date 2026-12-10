@@ -4,12 +4,12 @@ import { defineConfig, devices } from '@playwright/test';
 import { E2E_PORTS } from './e2e/stack';
 
 /*
- * End-to-end suite (`pnpm e2e`): the example app against the real wx-api-example and Better Auth.
+ * End-to-end suite (`pnpm e2e`): the example app against the real reference backend and Better Auth.
  *
  * By default it starts its own stack on ports that do not clash with `pnpm start`:
  *
  * - Better Auth (e2e/auth-server.ts) on 3101, in memory: every run starts with no accounts;
- * - wx-api-example (`cargo run` in E2E_API_DIR, default ../wx-api-example) on 3100, against
+ * - the reference backend (`cargo run` in E2E_API_DIR, default ../backend) on 3100, against
  *   DATABASE_URL, whose schema must already be applied (its docs/quickstart.md, steps 2 and 3);
  * - a stand-in for Sentry's ingest (e2e/sentry-sink.ts) on 3102;
  * - the app (`ng serve`) on 4300, with the development proxy pointed at both and a Sentry DSN
@@ -29,7 +29,7 @@ function apiEnvironment(): Record<string, string> {
   const database = process.env['DATABASE_URL'];
   if (!database) {
     throw new Error(
-      'pnpm e2e needs DATABASE_URL (wx-api-example database with its schema applied), or E2E_BASE_URL.',
+      'pnpm e2e needs DATABASE_URL (the reference backend database with its schema applied), or E2E_BASE_URL.',
     );
   }
   return {
@@ -76,7 +76,7 @@ export default defineConfig({
         },
         {
           command: 'cargo run --quiet --no-default-features --features auth-better-auth-jwt',
-          cwd: resolve(process.env['E2E_API_DIR'] ?? '../wx-api-example'),
+          cwd: resolve(process.env['E2E_API_DIR'] ?? '../backend'),
           url: `${apiUrl}/health/ready`,
           env: apiEnvironment(),
           // The first build of the API takes minutes.

@@ -1,6 +1,6 @@
 # User and product pagination
 
-The engine contract, HMAC tokens, limits, and generic integration are documented in the [wx-api pagination guide](../../../wx-api/docs/pagination.md). [Shared configuration](../../../wx-api/docs/configuration.md) defines `CURSOR_HMAC_KEY`. These guides are canonical and ship with the crate.
+The engine contract, HMAC tokens, limits, and generic integration are documented in the [wx-api pagination guide](../../../.wixet/wx-api/crates/wx-api/docs/pagination.md). [Shared configuration](../../../.wixet/wx-api/crates/wx-api/docs/configuration.md) defines `CURSOR_HMAC_KEY`. These guides are canonical and ship with the crate.
 
 ## Application-specific contracts
 
@@ -19,12 +19,12 @@ The product owner is included in the signed context and every SQL query, without
 
 ## SQL and validation
 
-Concrete queries live in `sql/queries/`; they are selected with closed enums and exhaustive matches, never columns or SQL interpolated from input. Every `list_*` query follows one of the guide's two templates, according to the [solution selection table](../../../wx-api/docs/pagination.md#which-solution-to-use):
+Concrete queries live in `sql/queries/`; they are selected with closed enums and exhaustive matches, never columns or SQL interpolated from input. Every `list_*` query follows one of the guide's two templates, according to the [solution selection table](../../../.wixet/wx-api/crates/wx-api/docs/pagination.md#which-solution-to-use):
 
 | Resource | Template | Reason |
 |---|---|---|
-| Products | [Stable plans](../../../wx-api/docs/pagination.md#sql-with-stable-plans), `strpos` inside the CTE | The filter is owner-scoped by the `(user_id, ...)` index |
-| Users | [Hybrid search](../../../wx-api/docs/pagination.md#hybrid-search-template) with `pg_trgm` | Global table: a rare term would scan the entire table |
+| Products | [Stable plans](../../../.wixet/wx-api/crates/wx-api/docs/pagination.md#sql-with-stable-plans), `strpos` inside the CTE | The filter is owner-scoped by the `(user_id, ...)` index |
+| Users | [Hybrid search](../../../.wixet/wx-api/crates/wx-api/docs/pagination.md#hybrid-search-template) with `pg_trgm` | Global table: a rare term would scan the entire table |
 
 The user fallback uses `users_search_trgm_idx`, a trigram index on `first_name || ' ' || last_name`; `pg_trgm` is declared in `schema.sql`. The adapter builds patterns with `wx_api::database::contains_pattern` and passes `wx_api::pagination::SEARCH_SCAN_BUDGET`. Cornucopia validates against the schema during generation; Cargo does not check whether a deployed database has the current schema. Do not edit generated code manually.
 

@@ -1,6 +1,6 @@
 /*
  * Better Auth for the end-to-end suite, started by playwright.config.ts: email and password plus
- * the jwt plugin with EdDSA/Ed25519 and `name`/`email` in the token, like the wx-api-example
+ * the jwt plugin with EdDSA/Ed25519 and `name`/`email` in the token, like the reference backend
  * quickstart. The database is in memory and the secret is new on every start, so each run begins
  * with no accounts and nothing is written to disk. For tests only.
  */

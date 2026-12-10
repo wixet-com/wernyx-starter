@@ -12,7 +12,7 @@ pub async fn create_schema(admin: &Client, schema: &str) -> anyhow::Result<()> {
     admin
         .batch_execute(&format!(
             "BEGIN;
-             SELECT pg_advisory_xact_lock(hashtext('wx-api-example test extensions'));
+             SELECT pg_advisory_xact_lock(hashtext('wixet-reference test extensions'));
              CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;
              COMMIT;
              CREATE SCHEMA {schema};"

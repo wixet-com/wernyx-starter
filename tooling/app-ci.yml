@@ -1,0 +1,41 @@
+# The application's CI: the same `./dev verify` as locally, on a fresh PostgreSQL, and the
+# compatibility of the published contract (`just contract-compat` in backend/).
+name: Verify
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: ./dev verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification
+          path: artifacts/
+          if-no-files-found: ignore
+
+  contract:
+    name: contract compatibility
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      # Against the target branch of a pull request, or the previous head on a push.
+      - run: just contract-compat "${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}"
+        working-directory: backend

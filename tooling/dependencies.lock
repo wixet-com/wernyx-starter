@@ -1,0 +1,3 @@
+# Local checkout name, Git remote, exact commit
+wx-api https://github.com/wixet-com/wixet-api.git 3c2a84c76ba835db303d6e8ae6b21749a532a761
+wx-angular https://github.com/wixet-com/wixet-angular.git 27f5b0fa1d45f79f61c215b21331e14821e2f0aa

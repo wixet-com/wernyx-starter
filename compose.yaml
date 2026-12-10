@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:18.3
+    environment:
+      POSTGRES_DB: starter
+      POSTGRES_PASSWORD: local-development
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "starter"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  workspace:
+    image: wixet-starter-dev:${WX_STARTER_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: tooling/Dockerfile
+    init: true
+    user: "${WX_STARTER_UID:-1000}:${WX_STARTER_GID:-1000}"
+    environment:
+      HOME: /workspace/.cache/home
+      CARGO_HOME: /workspace/.cache/cargo
+      XDG_DATA_HOME: /workspace/.cache/data
+    volumes:
+      - .:/workspace
+    ports:
+      - "127.0.0.1::4200"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["bash", "tooling/workspace", "serve", "${WX_STARTER_MODE:-app}", "${WX_APP_DIR:-.}"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "Promise.all(['http://127.0.0.1:4200/', 'http://127.0.0.1:3000/health/ready'].map(async url => { if (!(await fetch(url)).ok) process.exitCode = 1; })).catch(() => process.exitCode = 1)"]
+      start_period: 20m
+      start_interval: 2s
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  database:

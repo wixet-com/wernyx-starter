@@ -2,7 +2,7 @@
  * Development proxy (`pnpm start`): the browser only talks to the Angular server, so no CORS is
  * needed and the Better Auth cookies stay on the same origin as the app.
  *
- * - /api/*  → wx-api-example (API_URL, default http://localhost:3000), without the /api prefix.
+ * - /api/*  → the reference backend (API_URL, default http://localhost:3000), without the /api prefix.
  * - /auth/* → Better Auth (AUTH_URL, default http://localhost:3001) at /api/auth/*.
  *
  * Better Auth rejects requests whose Origin is not in `trustedOrigins`. The local server only

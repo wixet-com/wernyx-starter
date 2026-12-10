@@ -1,0 +1,14 @@
+.wixet/
+.cache/
+tooling/auth/node_modules/
+.env
+.env.*
+!.env.example
+**/backend/target/
+**/frontend/node_modules/
+**/frontend/.angular/
+**/frontend/.api-check.*/
+**/frontend/dist/
+**/frontend/test-results/
+**/frontend/playwright-report/
+artifacts/

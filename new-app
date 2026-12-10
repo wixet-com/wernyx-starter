@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Creates an application from wixet-starter's template: ./new-app <name> [destination].
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+name="${1:-}"
+if [[ $# -lt 1 || $# -gt 2 || ! "$name" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ || "${#name}" -gt 48 ]]; then
+    printf 'Usage: ./new-app <lowercase-kebab-case-name> [destination]\n' >&2
+    exit 2
+fi
+if [[ -n $(git -C "$root" status --porcelain -- template tooling dev compose.yaml openspec .githooks) ]]; then
+    printf 'The template or the runner has uncommitted changes: the application pins a commit of wixet-starter.\n' >&2
+    exit 1
+fi
+
+destination="${2:-$(dirname "$root")/$name}"
+mkdir -- "$destination"
+
+# The runner and the rules travel with the application (the template's AGENTS.md becomes its own);
+# the reference application and the guides stay in wixet-starter, pinned below and read at
+# .wixet/wixet-starter.
+files=(.dockerignore .gitignore .githooks CONTRIBUTING.md LICENSE compose.yaml dev
+    openspec tooling/Dockerfile tooling/dependencies tooling/dependencies.lock tooling/workspace
+    tooling/auth/package.json tooling/auth/pnpm-lock.yaml tooling/auth/server.mjs)
+tar -C "$root" -cf - "${files[@]}" | tar -xf - -C "$destination"
+mkdir -p "$destination/.github/workflows"
+cp "$root/tooling/app-ci.yml" "$destination/.github/workflows/verify.yml"
+cp "$root/template/AGENTS.md" "$destination/AGENTS.md"
+tar -C "$root/template" --exclude=.wixet -cf - backend frontend | tar -xf - -C "$destination"
+
+# The template's package name, in every file of the application.
+grep -rlI -e wixet-app-template -e wixet_app_template "$destination/backend" "$destination/frontend" \
+    | while read -r file; do
+        sed -e "s/wixet-app-template/$name/g" -e "s/wixet_app_template/${name//-/_}/g" "$file" > "$file.tmp"
+        mv -- "$file.tmp" "$file"
+    done
+
+printf 'wixet-starter https://github.com/wixet-com/wixet-starter.git %s\n' \
+    "$(git -C "$root" rev-parse HEAD)" >> "$destination/tooling/dependencies.lock"
+
+{
+    printf '# %s\n\nAn application on the Wixet stack, started from the wixet-starter template. The rules for working on it are in [AGENTS.md](AGENTS.md).\n\n' "$name"
+    sed -n '/^## Commands$/,/^## /{/^## [^C]/!p}' "$root/README.md"
+} > "$destination/README.md"
+
+git init -q -b main "$destination"
+git -C "$destination" config core.hooksPath .githooks
+printf 'Created %s from the template. Start with ./dev doctor and AGENTS.md.\n' "$(cd "$destination" && pwd)"
