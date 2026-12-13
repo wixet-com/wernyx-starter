@@ -6,7 +6,7 @@ The starting point for a new Rust backend on [`wx-api`](https://github.com/wixet
 - **Account**: `DELETE /me`, which deletes the user's data module by module, then the user.
 - **Notes**: one resource owned by the user (`/notes`, five REST operations and five MCP tools), declared once with `wx_resource::resource!`. It is the example to copy for your own resources.
 
-**[Start a new application →](../.wixet/wixet-starter/docs/new-application.md)**: `./new-app <name>` from the wixet-starter root, then add your resources. For the patterns not shown here (custom operations, nested and singular resources, public routes, search), see the reference application (`.wixet/wixet-starter/reference/backend`).
+**[Start a new application →](../.wixet/wernyx-starter/docs/new-application.md)**: `./new-app <name>` from the wernyx-starter root, then add your resources. For the patterns not shown here (custom operations, nested and singular resources, public routes, search), see the reference application (`.wixet/wernyx-starter/reference/backend`).
 
 ## Run it
 
@@ -20,7 +20,7 @@ Once the application has its frontend entry point (`frontend/src/main.ts`), `./d
 
 | I want to… | Guide |
 |---|---|
-| Create my own application from this one | [New application](../.wixet/wixet-starter/docs/new-application.md) |
+| Create my own application from this one | [New application](../.wixet/wernyx-starter/docs/new-application.md) |
 | Set up a local environment from scratch | [Quick start](docs/quickstart.md) |
 | Connect and authorize an MCP client | [Local OAuth and MCP Inspector](docs/local-mcp.md) |
 | Find routes, permissions, and examples | [Using the API](docs/api.md) |

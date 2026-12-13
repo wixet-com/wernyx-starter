@@ -4,7 +4,7 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
 
-# `app` (an application, or wixet-starter's template) or `reference` (wixet-starter's reference
+# `app` (an application, or wernyx-starter's template) or `reference` (wernyx-starter's reference
 # application, which keeps its own contract layout, identity fixture and end-to-end suite).
 mode="${2:-app}"
 app="${3:-.}"

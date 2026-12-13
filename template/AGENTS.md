@@ -1,6 +1,6 @@
 # Building a product on the Wixet stack
 
-This application was created from the wixet-starter template. It has the local infrastructure (`./dev`), the pinned libraries, a backend with identity, account deletion, MCP and one example resource (`notes`), and a blank Angular frontend. Product requirements define the rest. The backend's own rules are in [backend/AGENTS.md](backend/AGENTS.md).
+This application was created from the wernyx-starter template. It has the local infrastructure (`./dev`), the pinned libraries, a backend with identity, account deletion, MCP and one example resource (`notes`), and a blank Angular frontend. Product requirements define the rest. The backend's own rules are in [backend/AGENTS.md](backend/AGENTS.md).
 
 ## Authorship
 
@@ -16,9 +16,9 @@ This application was created from the wixet-starter template. It has the local i
 
 ## Start from a product request
 
-1. Run `./dev doctor`. It fetches the libraries and the wixet-starter commit pinned in `tooling/dependencies.lock` into `.wixet/` and builds the tool image.
+1. Run `./dev doctor`. It fetches the libraries and the wernyx-starter commit pinned in `tooling/dependencies.lock` into `.wixet/` and builds the tool image.
 2. Record the product behavior and observable acceptance scenarios in one OpenSpec change under `openspec/`. In that change's `tasks.md`, list the work in integration order and how to verify each scenario.
-3. Read [the new application guide](.wixet/wixet-starter/docs/new-application.md), the guides it names, and the reference module that matches each need before writing the feature.
+3. Read [the new application guide](.wixet/wernyx-starter/docs/new-application.md), the guides it names, and the reference module that matches each need before writing the feature.
 4. Implement the smallest complete product flow in the backend: add the product's resources next to `notes` as the guide shows, then remove `notes`. Run `./dev schema` after changing the SQL schema or queries, and `./dev generate` after changing the API, before using its generated Angular client.
 5. Add the Angular entry point (`frontend/src/main.ts`, `index.html`, `styles.css`), the screens, and a Playwright test for each requested flow. Run `./dev up` for interactive work and `./dev verify` on the integrated result. Update `tasks.md` as checks pass and report the results with the command output under `artifacts/`.
 
@@ -29,11 +29,11 @@ All paths exist after `./dev prepare` (or `./dev doctor`).
 | Need | Source |
 | --- | --- |
 | Rust composition, settings, authentication, and HTTP | `.wixet/wx-api/crates/wx-api/docs/` (`components.md`, `configuration.md`, `authentication.md`) and `backend/src/bootstrap/`. |
-| Owned CRUD and shared REST/MCP operations | `.wixet/wx-api/crates/wx-resource/docs/` (`resources.md`, `operations.md`), `backend/src/modules/notes/`, and `.wixet/wixet-starter/reference/backend/src/modules/products/` for custom operations and nested variants. |
-| Patterns beyond an owned CRUD | The table in [the new application guide](.wixet/wixet-starter/docs/new-application.md#3-beyond-an-owned-crud) and `.wixet/wixet-starter/reference/backend/docs/capabilities.md`. |
+| Owned CRUD and shared REST/MCP operations | `.wixet/wx-api/crates/wx-resource/docs/` (`resources.md`, `operations.md`), `backend/src/modules/notes/`, and `.wixet/wernyx-starter/reference/backend/src/modules/products/` for custom operations and nested variants. |
+| Patterns beyond an owned CRUD | The table in [the new application guide](.wixet/wernyx-starter/docs/new-application.md#3-beyond-an-owned-crud) and `.wixet/wernyx-starter/reference/backend/docs/capabilities.md`. |
 | PostgreSQL and typed queries | `backend/docs/ai/database-schema.md`, `backend/sql/schema/` and `backend/sql/queries/`. |
-| Angular providers, sign-in, lists and forms | `.wixet/wx-angular/docs/` and `.wixet/wixet-starter/reference/frontend/src/app/`. Follow the reference's application configuration and the screens that match the product need. |
-| Browser tests against the real stack | `.wixet/wixet-starter/reference/frontend/e2e/`. Use its fixtures and error checks as references for the application's own tests. |
+| Angular providers, sign-in, lists and forms | `.wixet/wx-angular/docs/` and `.wixet/wernyx-starter/reference/frontend/src/app/`. Follow the reference's application configuration and the screens that match the product need. |
+| Browser tests against the real stack | `.wixet/wernyx-starter/reference/frontend/e2e/`. Use its fixtures and error checks as references for the application's own tests. |
 
 Read the reference as a reference: implement the domains, data and screens requested for this product. Keep reference-only policies, such as the public user CRUD, out of the application.
 

@@ -24,7 +24,7 @@ Concrete queries live in `sql/queries/`; they are selected with closed enums and
 |---|---|---|
 | Notes | [Stable plans](../../../.wixet/wx-api/crates/wx-api/docs/pagination.md#sql-with-stable-plans), `strpos` inside the CTE | The filter is owner-scoped by the `(user_id, id)` and `(user_id, title, id)` indexes |
 
-A listing over a global table, where a rare term would scan the whole table, uses the [hybrid search template](../../../.wixet/wx-api/crates/wx-api/docs/pagination.md#hybrid-search-template) with `pg_trgm` instead; the reference application shows it in its `list_users_*` queries ([its pagination](../../../.wixet/wixet-starter/reference/backend/docs/ai/pagination.md), in `.wixet/wixet-starter/reference/backend`). Cornucopia validates against the schema during generation; Cargo does not check whether a deployed database has the current schema. Do not edit generated code manually.
+A listing over a global table, where a rare term would scan the whole table, uses the [hybrid search template](../../../.wixet/wx-api/crates/wx-api/docs/pagination.md#hybrid-search-template) with `pg_trgm` instead; the reference application shows it in its `list_users_*` queries ([its pagination](../../../.wixet/wernyx-starter/reference/backend/docs/ai/pagination.md), in `.wixet/wernyx-starter/reference/backend`). Cornucopia validates against the schema during generation; Cargo does not check whether a deployed database has the current schema. Do not edit generated code manually.
 
 ```sh
 TEST_DATABASE_URL='postgres://...' cargo test postgres_notes -- --ignored

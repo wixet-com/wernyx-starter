@@ -13,7 +13,7 @@ services:
       retries: 30
 
   workspace:
-    image: wixet-starter-dev:${WX_STARTER_IMAGE_TAG:-local}
+    image: wernyx-starter-dev:${WX_STARTER_IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: tooling/Dockerfile

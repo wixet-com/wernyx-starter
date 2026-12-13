@@ -2,7 +2,7 @@
 
 [← README](../README.md) · Next: [OAuth and MCP](local-mcp.md)
 
-The quickest way to run the reference application is `./dev reference up` from the wixet-starter root: it starts PostgreSQL, a local Better Auth, the API and the reference frontend in Docker Compose and prints the URL. This guide runs the API natively instead.
+The quickest way to run the reference application is `./dev reference up` from the wernyx-starter root: it starts PostgreSQL, a local Better Auth, the API and the reference frontend in Docker Compose and prints the URL. This guide runs the API natively instead.
 
 Run commands from `reference/backend` in Bash or Zsh. You need Docker running, Rust/Cargo (edition 2024), Git, OpenSSL, and Go to install `pg-schema-diff` if you do not have it. You do not need PostgreSQL or `psql` installed locally, or to regenerate Cornucopia: generated queries are already in the repository.
 
@@ -10,7 +10,7 @@ The API downloads JWT keys at startup: it needs a reachable Better Auth service 
 
 ## 1. Prepare dependencies (once)
 
-`./dev prepare`, run from the wixet-starter root, fetches `wx-api` and `wx-resource`, crates of the Wernyx workspace, into `.wixet/wx-api` at the commit pinned in `tooling/dependencies.lock`. The backend uses them as `path` dependencies (`../.wixet/wx-api/crates/wx-api` and `../.wixet/wx-api/crates/wx-resource`).
+`./dev prepare`, run from the wernyx-starter root, fetches `wx-api` and `wx-resource`, crates of the Wernyx workspace, into `.wixet/wx-api` at the commit pinned in `tooling/dependencies.lock`. The backend uses them as `path` dependencies (`../.wixet/wx-api/crates/wx-api` and `../.wixet/wx-api/crates/wx-resource`).
 
 ```sh
 (cd ../.. && ./dev prepare)

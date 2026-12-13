@@ -1,10 +1,10 @@
 # Local development with the reference backend and Better Auth
 
-`./dev reference up` from the wixet-starter root starts all of this (PostgreSQL, Better Auth, the reference backend and this app) in Docker Compose and prints the app's URL. The steps below run each service natively.
+`./dev reference up` from the wernyx-starter root starts all of this (PostgreSQL, Better Auth, the reference backend and this app) in Docker Compose and prints the app's URL. The steps below run each service natively.
 
 ## 0. The wx-angular libraries
 
-The app installs `@wixet/ui`, `@wixet/api`, `@wixet/auth` and `@wixet/monitoring` from `../.wixet/wx-angular/dist`, built from the [wx-angular](../../.wixet/wx-angular) checkout that `./dev prepare` fetches from the wixet-starter root, at the commit pinned in `tooling/dependencies.lock`. They are copied into `node_modules` (`dependenciesMeta.*.injected`), so they use this app's Angular and not a second copy:
+The app installs `@wixet/ui`, `@wixet/api`, `@wixet/auth` and `@wixet/monitoring` from `../.wixet/wx-angular/dist`, built from the [wx-angular](../../.wixet/wx-angular) checkout that `./dev prepare` fetches from the wernyx-starter root, at the commit pinned in `tooling/dependencies.lock`. They are copied into `node_modules` (`dependenciesMeta.*.injected`), so they use this app's Angular and not a second copy:
 
 ```sh
 pnpm libs            # builds the libraries in ../.wixet/wx-angular and installs them here again
@@ -113,7 +113,7 @@ E2E_BASE_URL=http://localhost:4200 pnpm e2e   # an app that is already running, 
 
 Each test fails if the API answers ≥ 400 or the browser logs an error where the test did not expect it (`failures.api(status, path)`, `failures.browser(message)`). Declare each expected failure in the test that causes it, as narrowly as possible (status and path), never globally. Run flows against the real API; stub a response with `page.route` only for what it cannot be made to answer on demand (a `5xx`, a header). Never fulfil the page itself (the HTML document) with `page.route`: Chrome's Local Network Access checks then block the page's requests to `localhost` (`ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS`). To change the page, use `page.addInitScript` (see `e2e/monitoring.spec.ts`). With `E2E_BASE_URL` the monitoring tests are skipped. On failure, `test-results/` keeps a trace (`pnpm exec playwright show-trace <file>`).
 
-CI lives at the wixet-starter root: its workflow (`.github/workflows/ci.yml`) runs the template checks and `./dev reference verify`, which runs the reference application's full checks and this suite on a fresh PostgreSQL.
+CI lives at the wernyx-starter root: its workflow (`.github/workflows/ci.yml`) runs the template checks and `./dev reference verify`, which runs the reference application's full checks and this suite on a fresh PostgreSQL.
 
 ## Staying in sync with the reference backend
 

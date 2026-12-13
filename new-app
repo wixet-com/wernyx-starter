@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Creates an application from wixet-starter's template: ./new-app <name> [destination].
+# Creates an application from wernyx-starter's template: ./new-app <name> [destination].
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -9,7 +9,7 @@ if [[ $# -lt 1 || $# -gt 2 || ! "$name" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ || "${#
     exit 2
 fi
 if [[ -n $(git -C "$root" status --porcelain -- template tooling dev compose.yaml openspec .githooks) ]]; then
-    printf 'The template or the runner has uncommitted changes: the application pins a commit of wixet-starter.\n' >&2
+    printf 'The template or the runner has uncommitted changes: the application pins a commit of wernyx-starter.\n' >&2
     exit 1
 fi
 
@@ -22,7 +22,7 @@ trap 'rm -rf -- "$staging"' EXIT
 # Everything comes from the commit the application pins, never from the working tree (no build
 # outputs, no local changes). The runner and the rules travel with the application, and the
 # template's AGENTS.md becomes its own; the reference application and the guides stay in
-# wixet-starter, pinned below and read at .wixet/wixet-starter.
+# wernyx-starter, pinned below and read at .wixet/wernyx-starter.
 files=(.dockerignore .gitignore .githooks CONTRIBUTING.md LICENSE compose.yaml dev
     openspec tooling/Dockerfile tooling/dependencies tooling/dependencies.lock tooling/workspace
     tooling/auth/package.json tooling/auth/pnpm-lock.yaml tooling/auth/server.mjs
@@ -41,11 +41,11 @@ grep -rlI -e wixet-app-template -e wixet_app_template "$destination/backend" "$d
         mv -- "$file.tmp" "$file"
     done
 
-printf 'wixet-starter https://github.com/wixet-com/wixet-starter.git %s\n' "$revision" \
+printf 'wernyx-starter https://github.com/wixet-com/wernyx-starter.git %s\n' "$revision" \
     >> "$destination/tooling/dependencies.lock"
 
 {
-    printf '# %s\n\nAn application on the Wixet stack, started from the wixet-starter template. The rules for working on it are in [AGENTS.md](AGENTS.md).\n\n' "$name"
+    printf '# %s\n\nAn application on the Wixet stack, started from the wernyx-starter template. The rules for working on it are in [AGENTS.md](AGENTS.md).\n\n' "$name"
     git -C "$root" show "$revision:README.md" | sed -n '/^## Commands$/,/^## /{/^## [^C]/!p}'
 } > "$destination/README.md"
 

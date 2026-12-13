@@ -20,7 +20,7 @@ Install cargo-hack with `cargo install --locked cargo-hack`. If the quick start 
 
 Library checks (feature combinations, MSRV, rustdoc, cargo-semver-checks, CHANGELOG, and `just release-check`) run in the Wernyx repository, not here.
 
-CI lives at the repository root. In wixet-starter, its CI (`.github/workflows/ci.yml`) runs the template checks and `./dev reference verify`; a generated application's workflow (`.github/workflows/verify.yml`) runs `./dev verify`.
+CI lives at the repository root. In wernyx-starter, its CI (`.github/workflows/ci.yml`) runs the template checks and `./dev reference verify`; a generated application's workflow (`.github/workflows/verify.yml`) runs `./dev verify`.
 
 Individual commands:
 
@@ -78,4 +78,4 @@ To locate a `500`, start with `RUST_LIB_BACKTRACE=1`; technical error details ar
 - [Declarative schema](ai/database-schema.md): regenerate Cornucopia, review the plan, and authorize only agreed hazards.
 - [Canonical core guides](../../.wixet/wx-api/crates/wx-api/README.md): generic contracts, components, transactions, errors, metrics, and MCP.
 - [Project rules](../AGENTS.md) and [contributing](../../CONTRIBUTING.md) (at the repository root).
-- The reference application, [`.wixet/wixet-starter/reference/backend`](../../.wixet/wixet-starter/reference/backend/docs/capabilities.md): nested resources, custom operations, hybrid search, and a model evaluation task.
+- The reference application, [`.wixet/wernyx-starter/reference/backend`](../../.wixet/wernyx-starter/reference/backend/docs/capabilities.md): nested resources, custom operations, hybrid search, and a model evaluation task.

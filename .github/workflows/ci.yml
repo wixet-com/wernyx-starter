@@ -10,7 +10,7 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -215,7 +215,7 @@ jobs:
       - run: ./new-app smoke-test "$RUNNER_TEMP/smoke-test"
       - name: The template's name is gone
         run: '! grep -rI -e wixet-app-template -e wixet_app_template "$RUNNER_TEMP/smoke-test"'
-      # The application's own `./dev prepare` would fetch this commit of wixet-starter, which a
+      # The application's own `./dev prepare` would fetch this commit of wernyx-starter, which a
       # pull request's merge commit is not; it reads the same libraries from this checkout.
       - run: ln -s "$GITHUB_WORKSPACE/.wixet" "$RUNNER_TEMP/smoke-test/.wixet"
       - uses: dtolnay/rust-toolchain@stable

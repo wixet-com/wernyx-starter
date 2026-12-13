@@ -4,11 +4,11 @@ set -euo pipefail
 locks=(tooling/dependencies.lock)
 
 mkdir -p .wixet
-# In wixet-starter itself, the starter is this checkout: an application reads the reference
-# application and the guides at .wixet/wixet-starter, pinned in its own lock, and so does the
+# In wernyx-starter itself, the starter is this checkout: an application reads the reference
+# application and the guides at .wixet/wernyx-starter, pinned in its own lock, and so does the
 # starter's template.
 if [[ -d template && -d reference ]]; then
-    ln -sfn .. .wixet/wixet-starter
+    ln -sfn .. .wixet/wernyx-starter
 fi
 temporary=$(mktemp -d .wixet/fetch.XXXXXX)
 trap 'rm -rf -- "$temporary"' EXIT

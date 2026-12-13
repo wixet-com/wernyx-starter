@@ -5,13 +5,13 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 export WX_STARTER_UID="$(id -u)" WX_STARTER_GID="$(id -g)"
 export WX_STARTER_IMAGE_TAG
 WX_STARTER_IMAGE_TAG=$(git hash-object tooling/Dockerfile)
-image="wixet-starter-dev:$WX_STARTER_IMAGE_TAG"
+image="wernyx-starter-dev:$WX_STARTER_IMAGE_TAG"
 workspace_hash=$(printf '%s' "$PWD" | git hash-object --stdin)
 project="wx-${workspace_hash:0:12}"
-# The application: this directory in an application; `template` or `reference` in wixet-starter.
+# The application: this directory in an application; `template` or `reference` in wernyx-starter.
 export WX_STARTER_MODE=app WX_APP_DIR=.
 if [[ "${1:-}" == template || "${1:-}" == reference ]]; then
-    [[ -d "$1/backend" ]] || { printf 'Only wixet-starter has the %s application.\n' "$1" >&2; exit 2; }
+    [[ -d "$1/backend" ]] || { printf 'Only wernyx-starter has the %s application.\n' "$1" >&2; exit 2; }
     WX_APP_DIR="$1"
     project="$project-$1"
     if [[ "$1" == reference ]]; then
@@ -37,7 +37,7 @@ ensure_image() {
 
 require_app_file() {
     if [[ ! -f "$WX_APP_DIR/$1" ]]; then
-        printf 'The application needs %s. Follow AGENTS.md to start an application, or run ./dev reference up in wixet-starter.\n' "$WX_APP_DIR/$1" >&2
+        printf 'The application needs %s. Follow AGENTS.md to start an application, or run ./dev reference up in wernyx-starter.\n' "$WX_APP_DIR/$1" >&2
         exit 2
     fi
 }
@@ -110,7 +110,7 @@ case "${1:-help}" in
         ;;
     help|-h|--help)
         printf '%s\n' 'Usage: ./dev {prepare|doctor|schema|generate|up|verify|status|logs|exec|down}' \
-            '       ./dev {template|reference} <command>    (in wixet-starter)'
+            '       ./dev {template|reference} <command>    (in wernyx-starter)'
         ;;
     *)
         printf 'Unknown command: %s\n' "$1" >&2

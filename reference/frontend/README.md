@@ -1,20 +1,20 @@
 # Reference frontend
 
-The frontend of wixet-starter's reference application: the reference app for [wx-angular](../.wixet/wx-angular) against the [reference backend](../backend) (package `wixet-reference`). It is to wx-angular what the reference backend is to wx-api. It uses every operation of the API's contract (products and their variants, users, the account and its profile), signs in with Better Auth and reports errors to Sentry, all through the `@wixet/*` libraries.
+The frontend of wernyx-starter's reference application: the reference app for [wx-angular](../.wixet/wx-angular) against the [reference backend](../backend) (package `wixet-reference`). It is to wx-angular what the reference backend is to wx-api. It uses every operation of the API's contract (products and their variants, users, the account and its profile), signs in with Better Auth and reports errors to Sentry, all through the `@wixet/*` libraries.
 
-To start an application of your own, run `./new-app <name>` from the wixet-starter root ([guide](../../docs/new-application.md)) and copy patterns from here; wx-angular's [`docs/new-app.md`](../.wixet/wx-angular/docs/new-app.md) covers its libraries.
+To start an application of your own, run `./new-app <name>` from the wernyx-starter root ([guide](../../docs/new-application.md)) and copy patterns from here; wx-angular's [`docs/new-app.md`](../.wixet/wx-angular/docs/new-app.md) covers its libraries.
 
 ## Requirements
 
 - Node.js `^22.22.3 || ^24.15.0` and pnpm 11.
-- [wx-angular](../.wixet/wx-angular), fetched into `.wixet/wx-angular` by `./dev prepare` (from the wixet-starter root) at the commit pinned in `tooling/dependencies.lock`: the libraries are installed from its `dist/`.
-- To run it: the reference backend and Better Auth ([docs/development.md](docs/development.md)), or `./dev reference up` from the wixet-starter root, which starts all of them.
+- [wx-angular](../.wixet/wx-angular), fetched into `.wixet/wx-angular` by `./dev prepare` (from the wernyx-starter root) at the commit pinned in `tooling/dependencies.lock`: the libraries are installed from its `dist/`.
+- To run it: the reference backend and Better Auth ([docs/development.md](docs/development.md)), or `./dev reference up` from the wernyx-starter root, which starts all of them.
 
 ## Scripts
 
 ```sh
 pnpm libs           # builds the libraries in ../.wixet/wx-angular and installs them (after `./dev prepare` and after each change there)
-pnpm hooks          # once per clone: enables the commit-msg hook in the wixet-starter root's .githooks (CONTRIBUTING.md)
+pnpm hooks          # once per clone: enables the commit-msg hook in the wernyx-starter root's .githooks (CONTRIBUTING.md)
 pnpm start          # the app on http://localhost:4200 (needs the API and Better Auth: docs/development.md)
 pnpm check          # format, types, generated client, API coverage, tests, build and authorship
 ```
@@ -34,4 +34,4 @@ pnpm check          # format, types, generated client, API coverage, tests, buil
 
 ## License
 
-MIT, like wx-angular ([LICENSE](../../LICENSE), at the wixet-starter root, with [CONTRIBUTING.md](../../CONTRIBUTING.md)).
+MIT, like wx-angular ([LICENSE](../../LICENSE), at the wernyx-starter root, with [CONTRIBUTING.md](../../CONTRIBUTING.md)).

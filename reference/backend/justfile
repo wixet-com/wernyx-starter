@@ -72,7 +72,7 @@ test-postgres port="55418":
 # contract carries as `info.version`; see docs/api.md, «Compatibility».
 # `--flatten-allof` compares each error body (`ApiErrorResponse` plus its `code` enum) as a whole.
 # Breaking changes in contract/openapi.json since `base` (a git ref), with oasdiff in Docker.
-contract-compat base="master":
+contract-compat base="main":
     #!/usr/bin/env bash
     set -euo pipefail
     # The first push of a branch has no previous head: GitHub gives an all-zero hash.

@@ -21,7 +21,7 @@ The guides ship with the library and appear in `wx_api::guides` in rustdoc. Do n
 - Core extension points: configuration from code (`database_with`, `cursors_with`), configurable pool (`DATABASE_POOL_MAX_SIZE`, `DATABASE_POOL_TIMEOUT_SECONDS`; default 2 connections on Lambda), and tracing layers (`Components::tracing_layer`). There is no plugin registry or hooks around core HTTP layers: CORS, request IDs, panic handling, and timeouts have a fixed order. Error messages are fixed English text; `code` is the contract (decision in `wx_api::guides::errors`).
 - `sql/schema/schema.sql`: desired schema state, applied with pg-schema-diff; no migrations. `sql/queries/`: Cornucopia queries. See [Database schema](database-schema.md).
 
-The extraction is real: the core lives in its own repository (the Wernyx workspace, fetched into `../.wixet/wx-api`), where it builds and runs tests independently of this application's modules; wixet-starter pins one commit of it in `tooling/dependencies.lock`. No library has been published to a registry.
+The extraction is real: the core lives in its own repository (the Wernyx workspace, fetched into `../.wixet/wx-api`), where it builds and runs tests independently of this application's modules; wernyx-starter pins one commit of it in `tooling/dependencies.lock`. No library has been published to a registry.
 
 ## Standard module structure
 

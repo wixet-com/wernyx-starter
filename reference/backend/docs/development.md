@@ -2,7 +2,7 @@
 
 [← README](../README.md) · [Quick start](quickstart.md) · [Configuration](configuration.md)
 
-Run commands from `reference/backend`. Run `./dev prepare` once from the wixet-starter root first: it fetches `wx-api` and `wx-resource` (crates of the Wernyx workspace, at the commit pinned in `tooling/dependencies.lock`) into `.wixet/wx-api`, so they are at `../.wixet/wx-api/crates/wx-api` and `../.wixet/wx-api/crates/wx-resource` from here. `./dev reference verify` runs the full checks plus the reference frontend's Playwright suite in Docker Compose on a fresh PostgreSQL.
+Run commands from `reference/backend`. Run `./dev prepare` once from the wernyx-starter root first: it fetches `wx-api` and `wx-resource` (crates of the Wernyx workspace, at the commit pinned in `tooling/dependencies.lock`) into `.wixet/wx-api`, so they are at `../.wixet/wx-api/crates/wx-api` and `../.wixet/wx-api/crates/wx-resource` from here. `./dev reference verify` runs the full checks plus the reference frontend's Playwright suite in Docker Compose on a fresh PostgreSQL.
 
 ## Routine checks
 
@@ -20,7 +20,7 @@ Install cargo-hack with `cargo install --locked cargo-hack`. If the quick start 
 
 Library checks (feature combinations, MSRV, rustdoc, cargo-semver-checks, CHANGELOG, and `just release-check`) run in the Wernyx repository, not here.
 
-CI lives at the wixet-starter root: its workflow (`.github/workflows/ci.yml`) runs the template checks and `./dev reference verify`.
+CI lives at the wernyx-starter root: its workflow (`.github/workflows/ci.yml`) runs the template checks and `./dev reference verify`.
 
 Individual commands:
 
@@ -74,4 +74,4 @@ To locate a `500`, start with `RUST_LIB_BACKTRACE=1`; technical error details ar
 - [Nested resources](ai/nested-resources.md), [authentication](ai/authentication.md), and [pagination](ai/pagination.md).
 - [Declarative schema](ai/database-schema.md): regenerate Cornucopia, review the plan, and authorize only agreed hazards.
 - [Canonical core guides](../../.wixet/wx-api/crates/wx-api/README.md): generic contracts, components, transactions, errors, metrics, and MCP.
-- [Project rules](../AGENTS.md), [contributing](../../../CONTRIBUTING.md) (at the wixet-starter root), and [model evaluation](ai/model-evaluation.md).
+- [Project rules](../AGENTS.md), [contributing](../../../CONTRIBUTING.md) (at the wernyx-starter root), and [model evaluation](ai/model-evaluation.md).

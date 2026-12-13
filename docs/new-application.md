@@ -6,11 +6,11 @@ The template (`template/`) is the starting point for a new application on `wx-ap
 
 The reference application (`reference/`) shows, with tests, the patterns the template leaves out: custom operations, singular and nested resources, public routes, hybrid search, conflicts between modules, and the Angular screens for all of them. The harness CI builds both against the pinned libraries, so both stay compiling.
 
-Paths below are relative to the application's root. In the application, this guide and the reference are at `.wixet/wixet-starter/` once `./dev prepare` has run.
+Paths below are relative to the application's root. In the application, this guide and the reference are at `.wixet/wernyx-starter/` once `./dev prepare` has run.
 
 ## 1. Create the application
 
-From a checkout of wixet-starter, with Git, Bash, and Docker with the Compose plugin:
+From a checkout of wernyx-starter, with Git, Bash, and Docker with the Compose plugin:
 
 ```sh
 ./new-app tasks              # lowercase kebab-case; creates ../tasks
@@ -18,7 +18,7 @@ cd ../tasks
 ./dev doctor                 # fetches the pinned libraries into .wixet/ and builds the tool image
 ```
 
-`new-app` copies the runner (`dev`, `compose.yaml`, `tooling/`), the rules (`AGENTS.md`, `CONTRIBUTING.md`, `.githooks`), the CI (`.github/workflows/verify.yml`) and the template's `backend/` and `frontend/`, renames the package `wixet-app-template` to the application's name everywhere, and pins this commit of wixet-starter in `tooling/dependencies.lock`. It refuses to run while the template or the runner has uncommitted changes, because the application must pin a commit that has them.
+`new-app` copies the runner (`dev`, `compose.yaml`, `tooling/`), the rules (`AGENTS.md`, `CONTRIBUTING.md`, `.githooks`), the CI (`.github/workflows/verify.yml`) and the template's `backend/` and `frontend/`, renames the package `wixet-app-template` to the application's name everywhere, and pins this commit of wernyx-starter in `tooling/dependencies.lock`. It refuses to run while the template or the runner has uncommitted changes, because the application must pin a commit that has them.
 
 Then describe the application in `backend/Cargo.toml`: `description` (it appears in the OpenAPI `info` and the MCP `serverInfo`), `version` and `license`, and regenerate what carries the name:
 
@@ -138,7 +138,7 @@ When the application no longer needs the example resource, delete it in one chan
 
 Each pattern has a tested reference in the reference backend. Follow it, and read the guide it names before writing the code:
 
-| You need | Reference in `.wixet/wixet-starter/reference/backend/src/modules` | Guide |
+| You need | Reference in `.wixet/wernyx-starter/reference/backend/src/modules` | Guide |
 |---|---|---|
 | An operation with rules of its own (REST and MCP) | `products/features/duplicate_product.rs`, listed in `custom` | `wx_resource::guides::operations` |
 | One item per user | the profile: `users/features/profile.rs` (`singular`) | `wx_resource::guides::resources` |
@@ -148,8 +148,8 @@ Each pattern has a tested reference in the reference backend. Follow it, and rea
 | A `409` conflict | `UserInUse` in `users/api.rs`, `InUse` for a parent with children | `wx_api::guides::errors` |
 | An operation over several modules | `account` (`GET /me/summary`, `DELETE /me`) | `wx_api::guides::application_structure` |
 | A business metric | `users.provisioned` (`users/infrastructure/metrics.rs`) | `wx_api::guides::metrics` |
-| Angular screens: lists, forms, sign-in, errors | `.wixet/wixet-starter/reference/frontend/src/app` | `.wixet/wx-angular/docs/` |
-| Browser tests against the real stack | `.wixet/wixet-starter/reference/frontend/e2e` | — |
+| Angular screens: lists, forms, sign-in, errors | `.wixet/wernyx-starter/reference/frontend/src/app` | `.wixet/wx-angular/docs/` |
+| Browser tests against the real stack | `.wixet/wernyx-starter/reference/frontend/e2e` | — |
 
 ## 4. GitHub and CI
 

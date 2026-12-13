@@ -10,10 +10,10 @@ The API downloads JWT keys at startup: it needs a reachable Better Auth service 
 
 ## 1. Prepare dependencies (once)
 
-`./dev prepare`, run from the application root (the wixet-starter root in the harness), fetches `wx-api` and `wx-resource`, crates of the Wernyx workspace, into `.wixet/wx-api` at the commit pinned in `tooling/dependencies.lock`. The backend uses them as `path` dependencies (`../.wixet/wx-api/crates/wx-api` and `../.wixet/wx-api/crates/wx-resource`).
+`./dev prepare`, run from the application root (the wernyx-starter root in the harness), fetches `wx-api` and `wx-resource`, crates of the Wernyx workspace, into `.wixet/wx-api` at the commit pinned in `tooling/dependencies.lock`. The backend uses them as `path` dependencies (`../.wixet/wx-api/crates/wx-api` and `../.wixet/wx-api/crates/wx-resource`).
 
 ```sh
-(cd .. && ./dev prepare)   # wixet-starter: (cd ../.. && ./dev prepare)
+(cd .. && ./dev prepare)   # wernyx-starter: (cd ../.. && ./dev prepare)
 
 if ! command -v pg-schema-diff >/dev/null 2>&1; then
   go install github.com/stripe/pg-schema-diff/cmd/pg-schema-diff@latest
