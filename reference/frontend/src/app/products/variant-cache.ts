@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { QueryClient } from '@tanstack/angular-query-experimental';
-import { I18n } from '@wixet/ui';
+import { I18n } from '@wernyx/ui';
 import {
   getGetVariantQueryKey,
   getListVariantsQueryKey,

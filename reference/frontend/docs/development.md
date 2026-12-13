@@ -4,7 +4,7 @@
 
 ## 0. The wx-angular libraries
 
-The app installs `@wixet/ui`, `@wixet/api`, `@wixet/auth` and `@wixet/monitoring` from `../.wixet/wx-angular/dist`, built from the [wx-angular](../../.wixet/wx-angular) checkout that `./dev prepare` fetches from the wernyx-starter root, at the commit pinned in `tooling/dependencies.lock`. They are copied into `node_modules` (`dependenciesMeta.*.injected`), so they use this app's Angular and not a second copy:
+The app installs `@wernyx/ui`, `@wernyx/api`, `@wernyx/auth` and `@wernyx/monitoring` from `../.wixet/wx-angular/dist`, built from the [wx-angular](../../.wixet/wx-angular) checkout that `./dev prepare` fetches from the wernyx-starter root, at the commit pinned in `tooling/dependencies.lock`. They are copied into `node_modules` (`dependenciesMeta.*.injected`), so they use this app's Angular and not a second copy:
 
 ```sh
 pnpm libs            # builds the libraries in ../.wixet/wx-angular and installs them here again
@@ -131,4 +131,4 @@ pnpm check                           # types, the generated client and api:cover
 | `403` on `/products` or `/me`                   | The token lacks `name`/`email` (`definePayload`), or `issuer`/`audience` do not match the API's. |
 | Constant `401`                                  | The API cannot find the key: `AUTH_JWKS_URL`, or an algorithm other than EdDSA in Better Auth.   |
 | The client does not compile after an API change | `pnpm api:pull && pnpm api:generate`.                                                            |
-| A `@wixet/*` change does not show up            | The copy in `node_modules` is the last one installed: `pnpm libs`.                               |
+| A `@wernyx/*` change does not show up           | The copy in `node_modules` is the last one installed: `pnpm libs`.                               |

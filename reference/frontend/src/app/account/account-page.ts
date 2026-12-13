@@ -1,8 +1,8 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { QueryClient } from '@tanstack/angular-query-experimental';
-import { apiErrorKey, isApiError } from '@wixet/api';
-import { WixetAuth } from '@wixet/auth';
+import { apiErrorKey, isApiError } from '@wernyx/api';
+import { WixetAuth } from '@wernyx/auth';
 import {
   I18n,
   TranslatePipe,
@@ -18,7 +18,7 @@ import {
   WxResourceHeader,
   WxToaster,
   LOCALE_NAMES,
-} from '@wixet/ui';
+} from '@wernyx/ui';
 import { injectAccountSummary, injectDeleteMe } from '../../api/endpoints/account/account';
 import { injectListUserProducts } from '../../api/endpoints/products/products';
 import { getGetProfileQueryKey, injectGetProfile } from '../../api/endpoints/users/users';

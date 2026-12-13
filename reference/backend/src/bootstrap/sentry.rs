@@ -13,7 +13,7 @@
 //! - `INFO` and `WARN` events are breadcrumbs: the context leading to the next issue.
 //! - The request span's fields (`method`, `route`, `path`, `request_id`, `user_id`, the local
 //!   UUID) go with each issue, to find its logs by `request_id`. The request ID is also the
-//!   `api.request_id` tag, the one the frontend (`@wixet/monitoring`) sets from `x-request-id`:
+//!   `api.request_id` tag, the one the frontend (`@wernyx/monitoring`) sets from `x-request-id`:
 //!   one search finds the browser's error and the API's for the same request.
 
 use sentry::{

@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import type { FieldTree } from '@angular/forms/signals';
-import { fieldIssueText } from '@wixet/api';
-import { I18n } from '@wixet/ui';
+import { fieldIssueText } from '@wernyx/api';
+import { I18n } from '@wernyx/ui';
 
 /**
  * Translated text of a field's first error, once it has been touched (or submitted).

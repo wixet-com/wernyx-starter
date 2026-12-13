@@ -1,6 +1,6 @@
 /*
  * Fails if the generated client (`src/api/`) is not what `pnpm api:generate` (orval,
- * wixet-api-lists and wixet-api-forms) produces from `openapi.json`: someone edited it by
+ * wx-api-lists and wx-api-forms) produces from `openapi.json`: someone edited it by
  * hand or forgot to regenerate.
  *
  *   pnpm api:check

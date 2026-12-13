@@ -1,7 +1,7 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form, submit } from '@angular/forms/signals';
-import { apiErrorKey, bodyRules, changedValues, serverErrors } from '@wixet/api';
+import { apiErrorKey, bodyRules, changedValues, serverErrors } from '@wernyx/api';
 import {
   I18n,
   TranslatePipe,
@@ -10,7 +10,7 @@ import {
   WxField,
   WxInput,
   WxNotification,
-} from '@wixet/ui';
+} from '@wernyx/ui';
 import { injectCreateProduct, injectUpdateProduct } from '../../api/endpoints/products/products';
 import { productCreateRequestRules, productUpdateRequestRules } from '../../api/body-rules';
 import type { Product } from '../../api/model';

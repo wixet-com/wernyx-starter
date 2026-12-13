@@ -1,5 +1,5 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { isErrorCaptured } from '@wixet/monitoring';
+import { isErrorCaptured } from '@wernyx/monitoring';
 import { App } from './app/app';
 import { appConfig } from './app/app.config';
 import { reportBootstrapFailure } from './app/monitoring';

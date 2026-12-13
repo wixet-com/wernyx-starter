@@ -3,7 +3,7 @@
 This repository is read by agents, not run as a product. It holds the golden path for a new application, the reference application with every pattern, the instructions, and the runner that both use. The libraries are in other repositories, pinned in `tooling/dependencies.lock`:
 
 - Wernyx (`wixet-com/wernyx`): the Rust workspace with the crates `wx-api` (core: configuration, authentication, validation, pagination, errors, MCP, observability) and `wx-resource` (one definition for a REST operation and its MCP tool, owned CRUD, contract tests). Both crates always come from the same commit.
-- `wernyx-angular`: the Angular libraries `@wixet/ui`, `@wixet/api`, `@wixet/auth` and `@wixet/monitoring`.
+- `wernyx-angular`: the Angular libraries `@wernyx/ui`, `@wernyx/api`, `@wernyx/auth` and `@wernyx/monitoring`.
 
 `./dev prepare` fetches them into `.wixet/` (ignored), preferring a local clone of the same commit in `WX_LIBRARIES_DIR` (default: the parent directory), named like its line in the lock (`wx-api`, `wx-angular`). In this checkout, `.wixet/wernyx-starter` points to the checkout itself, so the paths the template uses (`.wixet/wernyx-starter/reference/...`) resolve here and in an application.
 

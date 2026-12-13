@@ -1,4 +1,4 @@
-import type { ErrorReport } from '@wixet/monitoring';
+import type { ErrorReport } from '@wernyx/monitoring';
 import { describe, expect, it, vi } from 'vitest';
 import { reportBootstrapFailure, sentrySettings, type SentryAdapter } from './monitoring';
 

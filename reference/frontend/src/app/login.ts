@@ -1,5 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { I18n, TranslatePipe, WxAuthLayout, WxSignIn } from '@wixet/ui';
+import { I18n, TranslatePipe, WxAuthLayout, WxSignIn } from '@wernyx/ui';
 
 /**
  * Sign-in screen: only the look (frame, brand and texts). Steps and errors belong to `<wx-sign-in>`

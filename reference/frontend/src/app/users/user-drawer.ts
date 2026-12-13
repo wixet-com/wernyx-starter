@@ -1,7 +1,7 @@
 import { DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form, submit } from '@angular/forms/signals';
-import { apiErrorKey, bodyRules, serverErrors } from '@wixet/api';
+import { apiErrorKey, bodyRules, serverErrors } from '@wernyx/api';
 import {
   I18n,
   TranslatePipe,
@@ -10,7 +10,7 @@ import {
   WxField,
   WxInput,
   WxNotification,
-} from '@wixet/ui';
+} from '@wernyx/ui';
 import { injectCreateUser } from '../../api/endpoints/users/users';
 import { userCreateRequestRules } from '../../api/body-rules';
 import type { UserRecord } from '../../api/model';

@@ -1,5 +1,5 @@
 // Runs BEFORE Angular starts: if we waited for Angular, the page would paint light for a
-// moment and then jump to dark. Same logic as WxTheme and detectLocale in @wixet/ui
+// moment and then jump to dark. Same logic as WxTheme and detectLocale in @wernyx/ui
 // (same localStorage keys).
 (function () {
   var theme = null;

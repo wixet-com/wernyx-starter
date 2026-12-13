@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslatePipe, WxButton, WxEmptyState } from '@wixet/ui';
+import { TranslatePipe, WxButton, WxEmptyState } from '@wernyx/ui';
 
 @Component({
   selector: 'app-not-found',

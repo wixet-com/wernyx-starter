@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { apiErrorKey } from '@wixet/api';
+import { apiErrorKey } from '@wernyx/api';
 import {
   I18n,
   TranslatePipe,
@@ -14,7 +14,7 @@ import {
   WxPageHeaderActions,
   WxToaster,
   type WxBreadcrumb,
-} from '@wixet/ui';
+} from '@wernyx/ui';
 import {
   injectDeleteVariant,
   injectGetProduct,

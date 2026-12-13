@@ -1,5 +1,5 @@
 import type { Routes } from '@angular/router';
-import { authGuard, guestGuard } from '@wixet/auth';
+import { authGuard, guestGuard } from '@wernyx/auth';
 
 /*
  * Guards only decide which screen is shown; the API protects the data (token on every request).

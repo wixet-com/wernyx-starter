@@ -1,6 +1,6 @@
 # Reference frontend
 
-The frontend of wernyx-starter's reference application: the reference app for [wx-angular](../.wixet/wx-angular) against the [reference backend](../backend) (package `wixet-reference`). It is to wx-angular what the reference backend is to wx-api. It uses every operation of the API's contract (products and their variants, users, the account and its profile), signs in with Better Auth and reports errors to Sentry, all through the `@wixet/*` libraries.
+The frontend of wernyx-starter's reference application: the reference app for [wx-angular](../.wixet/wx-angular) against the [reference backend](../backend) (package `wixet-reference`). It is to wx-angular what the reference backend is to wx-api. It uses every operation of the API's contract (products and their variants, users, the account and its profile), signs in with Better Auth and reports errors to Sentry, all through the `@wernyx/*` libraries.
 
 To start an application of your own, run `./new-app <name>` from the wernyx-starter root ([guide](../../docs/new-application.md)) and copy patterns from here; wx-angular's [`docs/new-app.md`](../.wixet/wx-angular/docs/new-app.md) covers its libraries.
 
@@ -23,7 +23,7 @@ pnpm check          # format, types, generated client, API coverage, tests, buil
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm libs`                         | `pnpm build:libs` in `../.wixet/wx-angular`, then `pnpm install`, which copies the new build into `node_modules`.                                                                                   |
 | `pnpm api:pull`                     | Copies the contract from `../backend/contract/openapi.json` (or `OPENAPI_SOURCE`, a path or URL).                                                                                                   |
-| `pnpm api:generate`                 | Regenerates the client (`src/api/`) with orval, `list-queries.ts` with `wixet-api-lists` and `body-rules.ts` with `wixet-api-forms`. Never edited by hand.                                          |
+| `pnpm api:generate`                 | Regenerates the client (`src/api/`) with orval, `list-queries.ts` with `wx-api-lists` and `body-rules.ts` with `wx-api-forms`. Never edited by hand.                                                |
 | `pnpm api:check`                    | Fails if the generated client is not up to date with `openapi.json`.                                                                                                                                |
 | `pnpm api:coverage`                 | Fails if an operation of the contract is not used by any screen.                                                                                                                                    |
 | `pnpm api:outdated`                 | Fails if `openapi.json` differs from the API's contract (same source as `api:pull`).                                                                                                                |

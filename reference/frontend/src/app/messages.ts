@@ -1,5 +1,5 @@
-import { API_EN, API_ES } from '@wixet/api';
-import { WX_EN, WX_ES, type Translation } from '@wixet/ui';
+import { API_EN, API_ES } from '@wernyx/api';
+import { WX_EN, WX_ES, type Translation } from '@wernyx/ui';
 
 /*
  * App texts. Each language includes the library's (`ui.*`) and the common API ones (`api.*`), and is
@@ -320,7 +320,7 @@ export const APP_ES: Translation<typeof APP_EN> = {
   },
 };
 
-declare module '@wixet/ui' {
+declare module '@wernyx/ui' {
   interface WxRegister {
     messages: typeof APP_EN;
   }

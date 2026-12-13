@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { QueryClient, type CreateQueryResult } from '@tanstack/angular-query-experimental';
-import { apiErrorKey, listContract, listParams } from '@wixet/api';
+import { apiErrorKey, listContract, listParams } from '@wernyx/api';
 import {
   I18n,
   TranslatePipe,
@@ -12,8 +12,8 @@ import {
   WxPageHeader,
   WxPageHeaderActions,
   WxToaster,
-} from '@wixet/ui';
-import { WX_DATA_TABLE, injectDataTable, wxColumns } from '@wixet/ui/data-table';
+} from '@wernyx/ui';
+import { WX_DATA_TABLE, injectDataTable, wxColumns } from '@wernyx/ui/data-table';
 import {
   getGetUserQueryKey,
   injectDeleteUser,

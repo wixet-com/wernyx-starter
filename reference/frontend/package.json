@@ -12,7 +12,7 @@
     "start": "ng serve",
     "build": "ng build",
     "api:pull": "node scripts/api-pull.mjs",
-    "api:generate": "orval --config orval.config.ts && wixet-api-lists openapi.json src/api/list-queries.ts && wixet-api-forms openapi.json src/api/body-rules.ts",
+    "api:generate": "orval --config orval.config.ts && wx-api-lists openapi.json src/api/list-queries.ts && wx-api-forms openapi.json src/api/body-rules.ts",
     "api:check": "node scripts/api-check.mjs",
     "api:coverage": "node scripts/api-coverage.mjs",
     "api:outdated": "node scripts/api-pull.mjs --check",
@@ -36,10 +36,10 @@
     "@sentry/browser": "11.16.0",
     "@tanstack/angular-query-experimental": "5.104.1",
     "@tanstack/angular-table": "9.2.6",
-    "@wixet/api": "file:../.wixet/wx-angular/dist/api",
-    "@wixet/auth": "file:../.wixet/wx-angular/dist/auth",
-    "@wixet/monitoring": "file:../.wixet/wx-angular/dist/monitoring",
-    "@wixet/ui": "file:../.wixet/wx-angular/dist/ui",
+    "@wernyx/api": "file:../.wixet/wx-angular/dist/api",
+    "@wernyx/auth": "file:../.wixet/wx-angular/dist/auth",
+    "@wernyx/monitoring": "file:../.wixet/wx-angular/dist/monitoring",
+    "@wernyx/ui": "file:../.wixet/wx-angular/dist/ui",
     "better-auth": "1.7.29",
     "echarts": "6.1.0",
     "lucide": "1.49.0",
@@ -63,16 +63,16 @@
     "vitest": "5.0.3"
   },
   "dependenciesMeta": {
-    "@wixet/api": {
+    "@wernyx/api": {
       "injected": true
     },
-    "@wixet/auth": {
+    "@wernyx/auth": {
       "injected": true
     },
-    "@wixet/monitoring": {
+    "@wernyx/monitoring": {
       "injected": true
     },
-    "@wixet/ui": {
+    "@wernyx/ui": {
       "injected": true
     }
   },

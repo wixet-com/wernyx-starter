@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
-import { apiErrorKey } from '@wixet/api';
+import { apiErrorKey } from '@wernyx/api';
 import {
   I18n,
   TranslatePipe,
@@ -13,7 +13,7 @@ import {
   WxPageHeaderActions,
   WxToaster,
   type WxBreadcrumb,
-} from '@wixet/ui';
+} from '@wernyx/ui';
 import { injectDeleteUser, injectGetUser } from '../../api/endpoints/users/users';
 import type { UserRecord } from '../../api/model';
 import { DELETE_USER_ERRORS, injectUsersChanged } from './user-cache';

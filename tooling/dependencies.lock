@@ -1,3 +1,3 @@
 # Local checkout name, Git remote, exact commit
 wx-api https://github.com/wixet-com/wernyx.git a37ded4170b1fbc471e6bdb467797512c46ff1a0
-wx-angular https://github.com/wixet-com/wernyx-angular.git 6560da9fe602e7345ccf7af13630ff68b74b1073
+wx-angular https://github.com/wixet-com/wernyx-angular.git 2c55ca56de748a0118e05289e2bb1167c00f399a

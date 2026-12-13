@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { QueryClient } from '@tanstack/angular-query-experimental';
-import { apiErrorKey, isApiError } from '@wixet/api';
-import { I18n, WxDialogs, WxToaster } from '@wixet/ui';
+import { apiErrorKey, isApiError } from '@wernyx/api';
+import { I18n, WxDialogs, WxToaster } from '@wernyx/ui';
 import {
   deleteProduct,
   deleteVariant,

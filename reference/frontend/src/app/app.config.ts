@@ -9,11 +9,11 @@ import {
   provideApiCredentials,
   provideApiErrorReporting,
   provideWixetApi,
-} from '@wixet/api';
-import { WixetAuth, provideAuthNavigation, provideWixetAuth } from '@wixet/auth';
-import { betterAuthAdapter } from '@wixet/auth/better-auth';
-import { injectErrorReport, provideErrorMonitoring } from '@wixet/monitoring';
-import { provideI18n, provideWxAuth, provideWxIcons, reloadOnStaleBuild } from '@wixet/ui';
+} from '@wernyx/api';
+import { WixetAuth, provideAuthNavigation, provideWixetAuth } from '@wernyx/auth';
+import { betterAuthAdapter } from '@wernyx/auth/better-auth';
+import { injectErrorReport, provideErrorMonitoring } from '@wernyx/monitoring';
+import { provideI18n, provideWxAuth, provideWxIcons, reloadOnStaleBuild } from '@wernyx/ui';
 import {
   Copy,
   LogOut,
@@ -38,7 +38,7 @@ import { monitoringConfig } from './monitoring';
  * - `provideWixetAuth`: the session, with the provider's adapter. When the user changes, the cache is
  *   cleared before the new identity is published (nobody sees the previous user's data), and the other
  *   tabs are told (`crossTab`, on by default) so they do the same.
- * - `provideWxAuth`: the @wixet/ui sign-in screen talks to the session through its port.
+ * - `provideWxAuth`: the @wernyx/ui sign-in screen talks to the session through its port.
  * - `provideErrorMonitoring`: uncaught errors, and with `provideApiErrorReporting` the API failures
  *   the screens show (5xx…), go to Sentry when the build has a DSN (./monitoring.ts).
  */

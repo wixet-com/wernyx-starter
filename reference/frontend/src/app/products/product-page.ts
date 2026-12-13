@@ -1,7 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { QueryClient } from '@tanstack/angular-query-experimental';
-import { apiErrorKey } from '@wixet/api';
+import { apiErrorKey } from '@wernyx/api';
 import {
   I18n,
   TranslatePipe,
@@ -14,7 +14,7 @@ import {
   WxPageHeaderActions,
   WxToaster,
   type WxBreadcrumb,
-} from '@wixet/ui';
+} from '@wernyx/ui';
 import {
   getGetProductQueryKey,
   injectDuplicateProduct,

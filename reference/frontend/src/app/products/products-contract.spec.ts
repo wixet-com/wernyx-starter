@@ -1,4 +1,4 @@
-import { listContract } from '@wixet/api';
+import { listContract } from '@wernyx/api';
 import { describe, expect, it } from 'vitest';
 import { listProductsQuery } from '../../api/list-queries';
 

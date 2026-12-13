@@ -6,7 +6,7 @@ import {
   type BrowserOptions,
   type ErrorEvent,
 } from '@sentry/browser';
-import { withoutQuery, type ErrorReporter } from '@wixet/monitoring';
+import { withoutQuery, type ErrorReporter } from '@wernyx/monitoring';
 
 export interface SentryReporterOptions {
   /** Project DSN. It is public: it only allows sending events. */
@@ -37,7 +37,7 @@ const LEFT_OUT = new Set(['GlobalHandlers', 'BrowserApiErrors', 'Console']);
  * Initialises the SDK: create a single one per app, with a dynamic `import()` so the SDK is not in
  * the initial bundle (./monitoring.ts).
  *
- * This file is the app's, not @wixet/monitoring's: a new app copies it as is, privacy settings
+ * This file is the app's, not @wernyx/monitoring's: a new app copies it as is, privacy settings
  * included, and changing provider means replacing it. `e2e/monitoring.spec.ts` checks what it sends.
  */
 export function sentryReporter(options: SentryReporterOptions): ErrorReporter {

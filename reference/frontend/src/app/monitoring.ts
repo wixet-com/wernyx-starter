@@ -1,7 +1,7 @@
 import { inject, isDevMode } from '@angular/core';
-import { apiErrorContext } from '@wixet/api';
-import { WixetAuth } from '@wixet/auth';
-import type { ErrorMonitoringConfig, ErrorReporter } from '@wixet/monitoring';
+import { apiErrorContext } from '@wernyx/api';
+import { WixetAuth } from '@wernyx/auth';
+import type { ErrorMonitoringConfig, ErrorReporter } from '@wernyx/monitoring';
 import type { SentryReporterOptions } from './sentry-reporter';
 
 /*

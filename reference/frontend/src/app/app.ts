@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { WixetAuth } from '@wixet/auth';
-import { TranslatePipe, WxNotification, WxToasterOutlet } from '@wixet/ui';
+import { WixetAuth } from '@wernyx/auth';
+import { TranslatePipe, WxNotification, WxToasterOutlet } from '@wernyx/ui';
 
 @Component({
   selector: 'app-root',

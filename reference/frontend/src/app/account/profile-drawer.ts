@@ -1,7 +1,7 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form, submit } from '@angular/forms/signals';
-import { apiErrorKey, bodyRules, changedValues, serverErrors } from '@wixet/api';
+import { apiErrorKey, bodyRules, changedValues, serverErrors } from '@wernyx/api';
 import {
   I18n,
   LOCALE_NAMES,
@@ -12,7 +12,7 @@ import {
   WxInput,
   WxNativeSelect,
   WxNotification,
-} from '@wixet/ui';
+} from '@wernyx/ui';
 import { injectUpdateProfile } from '../../api/endpoints/users/users';
 import { profileUpdateRequestRules } from '../../api/body-rules';
 import { Language, type Profile } from '../../api/model';

@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { WixetAuth } from '@wixet/auth';
+import { WixetAuth } from '@wernyx/auth';
 import {
   I18n,
   TranslatePipe,
@@ -10,7 +10,7 @@ import {
   WxNotification,
   WxTheme,
   WxToaster,
-} from '@wixet/ui';
+} from '@wernyx/ui';
 import { injectMe } from '../api/endpoints/users/users';
 
 /**
