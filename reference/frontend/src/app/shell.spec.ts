@@ -3,8 +3,8 @@ import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { provideWixetApi } from '@wernyx/api';
-import { WixetAuth } from '@wernyx/auth';
+import { provideWxApi } from '@wernyx/api';
+import { WxAuthSession } from '@wernyx/auth';
 import { provideI18n } from '@wernyx/ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { APP_EN, APP_ES } from './messages';
@@ -15,11 +15,11 @@ async function render() {
     providers: [
       provideZonelessChangeDetection(),
       provideRouter([]),
-      provideWixetApi(),
+      provideWxApi(),
       provideHttpClientTesting(),
       provideI18n({ en: APP_EN, es: APP_ES }),
       {
-        provide: WixetAuth,
+        provide: WxAuthSession,
         useValue: {
           user: signal({ email: 'ana@example.com' }),
           pending: signal(false),

@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { WixetAuth } from '@wernyx/auth';
+import { WxAuthSession } from '@wernyx/auth';
 import { TranslatePipe, WxNotification, WxToasterOutlet } from '@wernyx/ui';
 
 @Component({
@@ -18,5 +18,5 @@ import { TranslatePipe, WxNotification, WxToasterOutlet } from '@wernyx/ui';
   `,
 })
 export class App {
-  protected readonly auth = inject(WixetAuth);
+  protected readonly auth = inject(WxAuthSession);
 }

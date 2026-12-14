@@ -144,7 +144,7 @@ test('an app that cannot even create its services reports why from main.ts', asy
   page,
   failures,
 }) => {
-  // A browser whose BroadcastChannel is broken: WixetAuth throws while the injector is created,
+  // A browser whose BroadcastChannel is broken: WxAuthSession throws while the injector is created,
   // before the ErrorHandler exists. Only main.ts sees that error.
   const marker = `no-channel-${randomUUID()}`;
   failures.browser(new RegExp(marker));

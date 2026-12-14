@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { WixetAuth } from '@wernyx/auth';
+import { WxAuthSession } from '@wernyx/auth';
 import {
   I18n,
   TranslatePipe,
@@ -107,7 +107,7 @@ import { injectMe } from '../api/endpoints/users/users';
   `,
 })
 export class Shell {
-  protected readonly auth = inject(WixetAuth);
+  protected readonly auth = inject(WxAuthSession);
   protected readonly theme = inject(WxTheme);
   private readonly toaster = inject(WxToaster);
   private readonly i18n = inject(I18n);

@@ -3,8 +3,8 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { provideWixetApi } from '@wernyx/api';
-import { WixetAuth } from '@wernyx/auth';
+import { provideWxApi } from '@wernyx/api';
+import { WxAuthSession } from '@wernyx/auth';
 import { WxDialogs, provideI18n } from '@wernyx/ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AccountSummary, Profile } from '../../api/model';
@@ -50,10 +50,10 @@ async function render() {
     providers: [
       provideZonelessChangeDetection(),
       provideRouter([]),
-      provideWixetApi(),
+      provideWxApi(),
       provideHttpClientTesting(),
       provideI18n({ en: APP_EN, es: APP_ES }),
-      { provide: WixetAuth, useValue: { signOut } },
+      { provide: WxAuthSession, useValue: { signOut } },
       { provide: WxDialogs, useValue: { confirmDelete } },
     ],
   });

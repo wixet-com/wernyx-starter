@@ -63,7 +63,7 @@ cargo run --no-default-features --features auth-better-auth-jwt
 
 The first access with a valid token creates the app user (`GET /me`) from `name` and `email`. Without those claims, the API answers `403`.
 
-If the app is served from another origin without a proxy, the API needs `CORS_ALLOWED_ORIGINS` with that exact origin, and `provideWixetApi({ baseUrl })` with the API URL.
+If the app is served from another origin without a proxy, the API needs `CORS_ALLOWED_ORIGINS` with that exact origin, and `provideWxApi({ baseUrl })` with the API URL.
 
 ### 3. The app
 

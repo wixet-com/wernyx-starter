@@ -1,4 +1,4 @@
-# wernyx-starter: the harness for building applications on the Wixet stack
+# wernyx-starter: the harness for building applications on Wernyx
 
 This repository is read by agents, not run as a product. It holds the golden path for a new application, the reference application with every pattern, the instructions, and the runner that both use. The libraries are in other repositories, pinned in `tooling/dependencies.lock`:
 

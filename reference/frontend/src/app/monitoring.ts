@@ -1,6 +1,6 @@
 import { inject, isDevMode } from '@angular/core';
 import { apiErrorContext } from '@wernyx/api';
-import { WixetAuth } from '@wernyx/auth';
+import { WxAuthSession } from '@wernyx/auth';
 import type { ErrorMonitoringConfig, ErrorReporter } from '@wernyx/monitoring';
 import type { SentryReporterOptions } from './sentry-reporter';
 
@@ -31,7 +31,7 @@ export function sentrySettings(): SentryReporterOptions | null {
 }
 
 export function monitoringConfig(): ErrorMonitoringConfig {
-  const auth = inject(WixetAuth);
+  const auth = inject(WxAuthSession);
   const settings = sentrySettings();
   return {
     reporter: settings

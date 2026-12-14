@@ -3,7 +3,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideWixetApi } from '@wernyx/api';
+import { provideWxApi } from '@wernyx/api';
 import { provideI18n } from '@wernyx/ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Product } from '../../api/model';
@@ -22,7 +22,7 @@ async function render(data: Product | null, locale: 'en' | 'es' = 'en') {
   TestBed.configureTestingModule({
     providers: [
       provideZonelessChangeDetection(),
-      provideWixetApi(),
+      provideWxApi(),
       provideHttpClientTesting(),
       provideI18n({ en: APP_EN, es: APP_ES }),
       { provide: DialogRef, useValue: { close } },

@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { QueryClient } from '@tanstack/angular-query-experimental';
 import { apiErrorKey, isApiError } from '@wernyx/api';
-import { WixetAuth } from '@wernyx/auth';
+import { WxAuthSession } from '@wernyx/auth';
 import {
   I18n,
   TranslatePipe,
@@ -198,7 +198,7 @@ const LATEST = 5;
 })
 export class AccountPage {
   private readonly i18n = inject(I18n);
-  private readonly auth = inject(WixetAuth);
+  private readonly auth = inject(WxAuthSession);
   private readonly dialogs = inject(WxDialogs);
   private readonly drawers = inject(WxDrawers);
   private readonly toaster = inject(WxToaster);

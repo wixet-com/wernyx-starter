@@ -13,7 +13,7 @@ import { defineConfig } from 'orval';
  * bodies and its 422 errors go to the form fields. What lists accept (`list-queries.ts`) is generated
  * next to this client by `wx-api-lists` from the same document.
  *
- * `baseUrl: '/api'` is the prefix that `provideWixetApi` recognizes; it is not the API's real URL.
+ * `baseUrl: '/api'` is the prefix that `provideWxApi` recognizes; it is not the API's real URL.
  */
 export default defineConfig({
   api: {

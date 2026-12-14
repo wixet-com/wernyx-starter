@@ -45,7 +45,7 @@ printf 'wernyx-starter https://github.com/wixet-com/wernyx-starter.git %s\n' "$r
     >> "$destination/tooling/dependencies.lock"
 
 {
-    printf '# %s\n\nAn application on the Wixet stack, started from the wernyx-starter template. The rules for working on it are in [AGENTS.md](AGENTS.md).\n\n' "$name"
+    printf '# %s\n\nAn application on Wernyx, started from the wernyx-starter template. The rules for working on it are in [AGENTS.md](AGENTS.md).\n\n' "$name"
     git -C "$root" show "$revision:README.md" | sed -n '/^## Commands$/,/^## /{/^## [^C]/!p}'
 } > "$destination/README.md"
 

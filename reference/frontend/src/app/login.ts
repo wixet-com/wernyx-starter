@@ -3,7 +3,7 @@ import { I18n, TranslatePipe, WxAuthLayout, WxSignIn } from '@wernyx/ui';
 
 /**
  * Sign-in screen: only the look (frame, brand and texts). Steps and errors belong to `<wx-sign-in>`
- * and the session to `WixetAuth`; after signing in, `provideAuthNavigation` goes back to `returnUrl`.
+ * and the session to `WxAuthSession`; after signing in, `provideAuthNavigation` goes back to `returnUrl`.
  */
 @Component({
   selector: 'app-login',

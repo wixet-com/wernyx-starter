@@ -1,4 +1,4 @@
-# Building a product on the Wixet stack
+# Building a product on Wernyx
 
 This application was created from the wernyx-starter template. It has the local infrastructure (`./dev`), the pinned libraries, a backend with identity, account deletion, MCP and one example resource (`notes`), and a blank Angular frontend. Product requirements define the rest. The backend's own rules are in [backend/AGENTS.md](backend/AGENTS.md).
 

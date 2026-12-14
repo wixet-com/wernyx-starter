@@ -41,6 +41,6 @@ Read `README.md` (scripts) and `docs/development.md` (services, end-to-end tests
 
 ## Authentication and security
 
-- Never store or log tokens, cookies or credentials. The API token lives only in memory (`WixetAuth`) and is only sent to API URLs (the `/api` prefix).
+- Never store or log tokens, cookies or credentials. The API token lives only in memory (`WxAuthSession`) and is only sent to API URLs (the `/api` prefix).
 - Guards only decide which screen is shown; the API enforces permissions. Do not present a hidden button as protection.
 - The development proxy rewrites `Origin` for Better Auth; never carry that into a production configuration.

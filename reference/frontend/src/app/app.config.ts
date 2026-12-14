@@ -8,9 +8,9 @@ import {
   injectApiCacheReset,
   provideApiCredentials,
   provideApiErrorReporting,
-  provideWixetApi,
+  provideWxApi,
 } from '@wernyx/api';
-import { WixetAuth, provideAuthNavigation, provideWixetAuth } from '@wernyx/auth';
+import { WxAuthSession, provideAuthNavigation, provideWxAuthSession } from '@wernyx/auth';
 import { betterAuthAdapter } from '@wernyx/auth/better-auth';
 import { injectErrorReport, provideErrorMonitoring } from '@wernyx/monitoring';
 import { provideI18n, provideWxAuth, provideWxIcons, reloadOnStaleBuild } from '@wernyx/ui';
@@ -33,9 +33,9 @@ import { monitoringConfig } from './monitoring';
 /*
  * Everything that connects the base to this app. For another API or sign-in provider, only this changes:
  *
- * - `provideWixetApi`: HttpClient + TanStack Query. The orval-generated code requests `/api/...` and
+ * - `provideWxApi`: HttpClient + TanStack Query. The orval-generated code requests `/api/...` and
  *   the interceptor sends it to `baseUrl` (here, the development proxy) with the session token.
- * - `provideWixetAuth`: the session, with the provider's adapter. When the user changes, the cache is
+ * - `provideWxAuthSession`: the session, with the provider's adapter. When the user changes, the cache is
  *   cleared before the new identity is published (nobody sees the previous user's data), and the other
  *   tabs are told (`crossTab`, on by default) so they do the same.
  * - `provideWxAuth`: the @wernyx/ui sign-in screen talks to the session through its port.
@@ -65,14 +65,14 @@ export const appConfig: ApplicationConfig = {
       user: UserRound,
       users: UsersRound,
     }),
-    provideWixetApi(),
-    provideApiCredentials(() => inject(WixetAuth)),
-    provideWixetAuth(() => ({
+    provideWxApi(),
+    provideApiCredentials(() => inject(WxAuthSession)),
+    provideWxAuthSession(() => ({
       adapter: betterAuthAdapter({ baseURL: `${location.origin}/auth` }),
       onIdentityChange: injectApiCacheReset(),
     })),
     provideAuthNavigation({ homePath: '/products' }),
-    provideWxAuth(() => inject(WixetAuth)),
+    provideWxAuth(() => inject(WxAuthSession)),
     provideErrorMonitoring(monitoringConfig),
     provideApiErrorReporting(() => injectErrorReport()),
   ],
