@@ -21,7 +21,7 @@ pnpm check          # format, types, generated client, API coverage, tests, buil
 
 | Script                              | What it does                                                                                                                                                                                        |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm libs`                         | `pnpm build:libs` in `../.wernyx/wernyx-angular`, then `pnpm install`, which copies the new build into `node_modules`.                                                                                   |
+| `pnpm libs`                         | `pnpm build:libs` in `../.wernyx/wernyx-angular`, then `pnpm install`, which copies the new build into `node_modules`.                                                                              |
 | `pnpm api:pull`                     | Copies the contract from `../backend/contract/openapi.json` (or `OPENAPI_SOURCE`, a path or URL).                                                                                                   |
 | `pnpm api:generate`                 | Regenerates the client (`src/api/`) with orval, `list-queries.ts` with `wx-api-lists` and `body-rules.ts` with `wx-api-forms`. Never edited by hand.                                                |
 | `pnpm api:check`                    | Fails if the generated client is not up to date with `openapi.json`.                                                                                                                                |
