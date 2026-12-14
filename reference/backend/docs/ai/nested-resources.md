@@ -1,6 +1,6 @@
 # Application nested routes
 
-The generic resource design and placement policy is in the nested resources section of the [wx-api structure guide](../../../.wixet/wx-api/crates/wx-api/docs/application-structure.md#nested-resources). Use that guide as the canonical source; this note describes the backend's concrete example.
+The generic resource design and placement policy is in the nested resources section of the [wx-api structure guide](https://github.com/wixet-com/wernyx/blob/main/crates/wx-api/docs/application-structure.md#nested-resources). Use that guide as the canonical source; this note describes the backend's concrete example.
 
 ## Own-products alias
 

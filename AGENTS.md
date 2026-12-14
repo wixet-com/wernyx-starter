@@ -5,7 +5,7 @@ This repository is read by agents, not run as a product. It holds the golden pat
 - Wernyx (`wixet-com/wernyx`): the Rust workspace with the crates `wx-api` (core: configuration, authentication, validation, pagination, errors, MCP, observability) and `wx-resource` (one definition for a REST operation and its MCP tool, owned CRUD, contract tests). Both crates always come from the same commit.
 - `wernyx-angular`: the Angular libraries `@wernyx/ui`, `@wernyx/api`, `@wernyx/auth` and `@wernyx/monitoring`.
 
-`./dev prepare` fetches them into `.wixet/` (ignored), preferring a local clone of the same commit in `WX_LIBRARIES_DIR` (default: the parent directory), named like its line in the lock (`wx-api`, `wx-angular`). In this checkout, `.wixet/wernyx-starter` points to the checkout itself, so the paths the template uses (`.wixet/wernyx-starter/reference/...`) resolve here and in an application.
+`./dev prepare` fetches them into `.wixet/` (ignored), preferring a local clone of the same commit in `WX_LIBRARIES_DIR` (default: the parent directory), named like its line in the lock (`wx-api`, `wx-angular`: clone them with that name, for example `git clone https://github.com/wixet-com/wernyx.git wx-api`; a clone with another name is ignored and the remote is used). In this checkout, `.wixet/wernyx-starter` points to the checkout itself, so the paths the template uses (`.wixet/wernyx-starter/reference/...`) resolve here and in an application.
 
 ## Map
 
@@ -38,7 +38,7 @@ When asked to build an application, do not build it here. Run `./new-app <lowerc
 | Reference backend | `cd reference/backend && just check && just test-postgres 55419` |
 | Reference frontend | `cd reference/frontend && pnpm install --frozen-lockfile && pnpm check` |
 | The reference application end to end | `./dev reference verify` (schema, contract, Playwright suite on a fresh database) |
-| The runner and `new-app` | `./new-app smoke-test "$(mktemp -d)/smoke-test"` on a commit, then `./dev doctor` in the result |
+| The runner and `new-app` | `./new-app smoke-test "$(mktemp -d)/smoke-test"` on a commit, then `./dev doctor` in the result (it fetches that commit from GitHub: push it first, or set `WX_LIBRARIES_DIR` to the parent of this checkout) |
 
 `.github/workflows/ci.yml` runs the same checks. Run `./dev prepare` first: the `just` and `pnpm` commands read the libraries from `.wixet/`.
 

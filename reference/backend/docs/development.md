@@ -16,11 +16,11 @@ just test-postgres  # ignored tests with disposable PostgreSQL 18 in Docker
 just deny           # dependency advisories and licenses (requires cargo-deny)
 ```
 
-Install cargo-hack with `cargo install --locked cargo-hack`. If the quick start PostgreSQL is running on 55418, use `just test-postgres port=55419` to avoid a conflict.
+Install cargo-hack with `cargo install --locked cargo-hack`. If the quick start PostgreSQL is running on 55418, use `just test-postgres 55419` to avoid a conflict.
 
 Library checks (feature combinations, MSRV, rustdoc, cargo-semver-checks, CHANGELOG, and `just release-check`) run in the Wernyx repository, not here.
 
-CI lives at the wernyx-starter root: its workflow (`.github/workflows/ci.yml`) runs the template checks and `./dev reference verify`.
+CI lives at the wernyx-starter root: its workflow (`.github/workflows/ci.yml`) runs the template checks, `just check`, `just features`, `just msrv`, `just deny` and the PostgreSQL tests on this backend, `pnpm check` on the reference frontend, and `./dev reference verify`.
 
 Individual commands:
 
@@ -73,5 +73,5 @@ To locate a `500`, start with `RUST_LIB_BACKTRACE=1`; technical error details ar
 - [Application architecture](ai/engineering-decisions.md): module structure and composition.
 - [Nested resources](ai/nested-resources.md), [authentication](ai/authentication.md), and [pagination](ai/pagination.md).
 - [Declarative schema](ai/database-schema.md): regenerate Cornucopia, review the plan, and authorize only agreed hazards.
-- [Canonical core guides](../../.wixet/wx-api/crates/wx-api/README.md): generic contracts, components, transactions, errors, metrics, and MCP.
+- [Canonical core guides](https://github.com/wixet-com/wernyx/blob/main/crates/wx-api/README.md): generic contracts, components, transactions, errors, metrics, and MCP.
 - [Project rules](../AGENTS.md), [contributing](../../../CONTRIBUTING.md) (at the wernyx-starter root), and [model evaluation](ai/model-evaluation.md).

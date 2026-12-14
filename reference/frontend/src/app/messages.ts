@@ -19,7 +19,7 @@ export const APP_EN = {
     },
   },
   app: {
-    title: 'wx-angular example',
+    title: 'Wernyx reference',
     preparing: 'Preparing session…',
     navigation: 'Sections',
     toggleTheme: 'Toggle dark mode',
@@ -175,7 +175,7 @@ export const APP_ES: Translation<typeof APP_EN> = {
     },
   },
   app: {
-    title: 'Ejemplo de wx-angular',
+    title: 'Referencia de Wernyx',
     preparing: 'Preparando la sesión…',
     navigation: 'Secciones',
     toggleTheme: 'Cambiar modo oscuro',

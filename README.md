@@ -1,4 +1,16 @@
-# wernyx-starter
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)"
+            srcset="https://raw.githubusercontent.com/wixet-com/wernyx/main/assets/icon-dark.svg">
+    <source media="(prefers-color-scheme: light)"
+            srcset="https://raw.githubusercontent.com/wixet-com/wernyx/main/assets/icon-light.svg">
+    <img alt="Wernyx"
+         src="https://raw.githubusercontent.com/wixet-com/wernyx/main/assets/icon-light.svg"
+         width="120">
+  </picture>
+</p>
+
+<h1 align="center">wernyx-starter</h1>
 
 The harness for building applications on Wernyx: Rust backends on its libraries [`wx-api` and `wx-resource`](https://github.com/wixet-com/wernyx) and Angular frontends on [`wernyx-angular`](https://github.com/wixet-com/wernyx-angular). Give it to an agent with the product goal; [AGENTS.md](AGENTS.md) tells it where everything is and how to work.
 
@@ -11,7 +23,7 @@ The harness for building applications on Wernyx: Rust backends on its libraries 
 
 ## Start a product
 
-You need Git, Bash, and Docker with the Compose plugin.
+You need Git, Bash, and Docker with the Compose plugin, on Linux or macOS (on Windows, WSL), and network access to GitHub. Nothing is published to crates.io or npm yet: applications pin the libraries by commit.
 
 ```sh
 ./new-app inventory
@@ -29,7 +41,7 @@ Then give the agent the product goal, for example “Build an inventory app. Eac
 ./dev reference down
 ```
 
-Open the loopback URL printed by `up`, then use **Create one** with a test address such as `developer@example.test`. `./dev template <command>` runs the same commands on the template.
+Open the loopback URL printed by `up`, then use **Create one** with a test address such as `developer@example.test`. `./dev template doctor|schema|generate` run on the template; `up` and `verify` need a frontend entry point, which each application adds.
 
 ## Commands
 

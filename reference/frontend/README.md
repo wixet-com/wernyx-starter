@@ -1,13 +1,13 @@
 # Reference frontend
 
-The frontend of wernyx-starter's reference application: the reference app for [wx-angular](../.wixet/wx-angular) against the [reference backend](../backend) (package `wixet-reference`). It is to wx-angular what the reference backend is to wx-api. It uses every operation of the API's contract (products and their variants, users, the account and its profile), signs in with Better Auth and reports errors to Sentry, all through the `@wernyx/*` libraries.
+The frontend of wernyx-starter's reference application: the reference app for the `@wernyx/*` libraries of [wernyx-angular](https://github.com/wixet-com/wernyx-angular) against the [reference backend](../backend) (package `wixet-reference`), as the reference backend is for wx-api and wx-resource. It uses every operation of the API's contract (products and their variants, users, the account and its profile), signs in with Better Auth and reports errors to Sentry, all through the `@wernyx/*` libraries.
 
-To start an application of your own, run `./new-app <name>` from the wernyx-starter root ([guide](../../docs/new-application.md)) and copy patterns from here; wx-angular's [`docs/new-app.md`](../.wixet/wx-angular/docs/new-app.md) covers its libraries.
+To start an application of your own, run `./new-app <name>` from the wernyx-starter root ([guide](../../docs/new-application.md)) and copy patterns from here; wx-angular's [`docs/new-app.md`](https://github.com/wixet-com/wernyx-angular/blob/main/docs/new-app.md) covers its libraries.
 
 ## Requirements
 
 - Node.js `^22.22.3 || ^24.15.0` and pnpm 11.
-- [wx-angular](../.wixet/wx-angular), fetched into `.wixet/wx-angular` by `./dev prepare` (from the wernyx-starter root) at the commit pinned in `tooling/dependencies.lock`: the libraries are installed from its `dist/`.
+- [wx-angular](https://github.com/wixet-com/wernyx-angular), fetched into `.wixet/wx-angular` by `./dev prepare` (from the wernyx-starter root) at the commit pinned in `tooling/dependencies.lock`: the libraries are installed from its `dist/`.
 - To run it: the reference backend and Better Auth ([docs/development.md](docs/development.md)), or `./dev reference up` from the wernyx-starter root, which starts all of them.
 
 ## Scripts
@@ -34,4 +34,4 @@ pnpm check          # format, types, generated client, API coverage, tests, buil
 
 ## License
 
-MIT, like wx-angular ([LICENSE](../../LICENSE), at the wernyx-starter root, with [CONTRIBUTING.md](../../CONTRIBUTING.md)).
+MIT ([LICENSE](../../LICENSE), at the wernyx-starter root, with [CONTRIBUTING.md](../../CONTRIBUTING.md)).

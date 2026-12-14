@@ -4,7 +4,7 @@
 
 ## AWS HTTP API Gateway and Lambda
 
-The application does not open an HTTP port on Lambda: it handles invocations when `AWS_LAMBDA_RUNTIME_API` is detected. The API verifies JWTs just as it does locally; API Gateway only forwards requests, **without a JWT authorizer**. See [Runtime](../../.wixet/wx-api/crates/wx-api/docs/configuration.md#runtime).
+The application does not open an HTTP port on Lambda: it handles invocations when `AWS_LAMBDA_RUNTIME_API` is detected. The API verifies JWTs just as it does locally; API Gateway only forwards requests, **without a JWT authorizer**. See [Runtime](https://github.com/wixet-com/wernyx/blob/main/crates/wx-api/docs/configuration.md#runtime).
 
 ### Build and package
 
@@ -17,7 +17,7 @@ cargo lambda build --release --arm64 --output-format zip \
 
 For Cognito, replace `auth-better-auth-jwt` with `auth-cognito`. Build for the function's operating system and architecture, not the development machine. Use a compatible custom runtime such as `provided.al2023`; the package must contain `bootstrap`.
 
-**This repository does not create the function, API Gateway, IAM, or PostgreSQL connectivity.** A real AWS deployment of this application has not been validated.
+**This application does not create the function, API Gateway, IAM, or PostgreSQL connectivity.** A real AWS deployment of this application has not been validated.
 
 ### AWS configuration
 
@@ -27,7 +27,7 @@ For Cognito, replace `auth-better-auth-jwt` with `auth-cognito`. Build for the f
 - Limit requests at the gateway. If it handles CORS, do not set `CORS_ALLOWED_ORIGINS` in the API.
 - Protect routes with `CurrentUser`; the gateway does not replace this authorization.
 
-Full requirements are in [Authentication on Lambda](../../.wixet/wx-api/crates/wx-api/docs/authentication.md#aws-http-api-v2-and-lambda).
+Full requirements are in [Authentication on Lambda](https://github.com/wixet-com/wernyx/blob/main/crates/wx-api/docs/authentication.md#aws-http-api-v2-and-lambda).
 
 ## Logs and metrics
 
@@ -43,9 +43,9 @@ export OTEL_EXPORTER_OTLP_ENDPOINT='http://localhost:4318'
 cargo run --no-default-features --features auth-better-auth-jwt,otel
 ```
 
-Exports include per-route duration and, outside Lambda, in-flight requests and pool state. `users.provisioned` counts accounts created on first access (`src/modules/users/infrastructure/metrics.rs`), a fact HTTP metrics cannot distinguish. See the [metrics guide](../../.wixet/wx-api/crates/wx-api/docs/metrics.md) for conventions and variables.
+Exports include per-route duration and, outside Lambda, in-flight requests and pool state. `users.provisioned` counts accounts created on first access (`src/modules/users/infrastructure/metrics.rs`), a fact HTTP metrics cannot distinguish. See the [metrics guide](https://github.com/wixet-com/wernyx/blob/main/crates/wx-api/docs/metrics.md) for conventions and variables.
 
-`OTEL_METRICS_EXPORTER` selects `otlp` (default) or `emf` for CloudWatch. EMF writes metrics to stdout for CloudWatch Logs to extract. See [Exporter comparison](../../.wixet/wx-api/crates/wx-api/docs/metrics-export.md#choosing-an-exporter).
+`OTEL_METRICS_EXPORTER` selects `otlp` (default) or `emf` for CloudWatch. EMF writes metrics to stdout for CloudWatch Logs to extract. See [Exporter comparison](https://github.com/wixet-com/wernyx/blob/main/crates/wx-api/docs/metrics-export.md#choosing-an-exporter).
 
 ### Errors to Sentry
 
@@ -68,7 +68,7 @@ On Lambda, the process is frozen between invocations: an event is sent when the 
 
 ### Lambda metrics and local testing
 
-With `runtime-lambda,auth-better-auth-jwt,otel`, metrics are exported at the end of each invocation, after sending the response. For CloudWatch, `OTEL_METRICS_EXPORTER=emf` needs neither a layer nor network access. For another backend, use a collector layer and `OTEL_METRICS_EXPORTER=otlp`; `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta` may be appropriate. See [Lambda export](../../.wixet/wx-api/crates/wx-api/docs/metrics-export.md#in-lambda).
+With `runtime-lambda,auth-better-auth-jwt,otel`, metrics are exported at the end of each invocation, after sending the response. For CloudWatch, `OTEL_METRICS_EXPORTER=emf` needs neither a layer nor network access. For another backend, use a collector layer and `OTEL_METRICS_EXPORTER=otlp`; `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta` may be appropriate. See [Lambda export](https://github.com/wixet-com/wernyx/blob/main/crates/wx-api/docs/metrics-export.md#in-lambda).
 
 To test with Cargo Lambda and a collector already configured on `localhost:4318` (for example OpenTelemetry Collector with an OTLP/HTTP receiver and `debug` exporter), run from the backend directory with the quick start variables exported:
 

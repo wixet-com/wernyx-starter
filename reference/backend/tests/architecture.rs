@@ -62,7 +62,7 @@ const FORBIDDEN_PROCESS_FILES: &[&str] = &["domain/repository.rs", "domain/repos
 const ALLOWED_MODULE_ENTRIES: &[&str] = &[
     "mod.rs",
     "router.rs",
-    // Optional: public interface for other modules («Between modules»).
+    // Optional: public interface for other modules ("Between modules").
     "api.rs",
     "tests.rs",
     "domain",
@@ -189,7 +189,7 @@ fn removed_layouts_do_not_come_back() {
 // Public API dependencies of wx-api
 // ---------------------------------------------------------------------------------------------
 
-const DEPENDENCIES_GUIDE: &str = "wx_api::guides::application_structure (../.wixet/wx-api/crates/wx-api/docs/application-structure.md), «Public API dependencies»";
+const DEPENDENCIES_GUIDE: &str = "wx_api::guides::application_structure (../.wixet/wx-api/crates/wx-api/docs/application-structure.md), 'Public API dependencies'";
 
 /// wx-api directory, from the `path` dependency in `Cargo.toml` (`../.wixet/wx-api/crates/wx-api`).
 fn wx_api_dir() -> PathBuf {
@@ -394,7 +394,7 @@ const LAYER_RULES: &[LayerRule] = &[
 // Between modules
 // ---------------------------------------------------------------------------------------------
 
-const CROSS_MODULE_GUIDE: &str = "wx_api::guides::application_structure (../.wixet/wx-api/crates/wx-api/docs/application-structure.md), «Between modules»";
+const CROSS_MODULE_GUIDE: &str = "wx_api::guides::application_structure (../.wixet/wx-api/crates/wx-api/docs/application-structure.md), 'Between modules'";
 
 /// Module path of a file in `src/` (`src/modules/users/mod.rs` → `modules::users`).
 fn module_path_of(file: &Path) -> Vec<String> {
@@ -566,7 +566,7 @@ fn cross_module_paths_are_resolved() {
     );
 }
 
-const COMPONENTS_GUIDE: &str = "wx_api::guides::components (../.wixet/wx-api/crates/wx-api/docs/components.md), «Configuration from code»";
+const COMPONENTS_GUIDE: &str = "wx_api::guides::components (../.wixet/wx-api/crates/wx-api/docs/components.md), 'Configuration from code'";
 
 /// Functions that would change configuration or the subscriber behind `wx_api::run`'s back.
 const FORBIDDEN_CONFIGURATION_CALLS: &[(&str, &str)] = &[
@@ -664,7 +664,7 @@ fn layers_only_depend_on_what_they_may() {
 // Routes
 // ---------------------------------------------------------------------------------------------
 
-const ROUTES_GUIDE: &str = "wx_api::guides::components (../.wixet/wx-api/crates/wx-api/docs/components.md), «Routes and OpenAPI, declared once»";
+const ROUTES_GUIDE: &str = "wx_api::guides::components (../.wixet/wx-api/crates/wx-api/docs/components.md), 'Routes and OpenAPI, declared once'";
 
 /// In `router.rs`, the method and path of each handler come only from its `#[utoipa::path]`:
 /// registering a route or listing OpenAPI paths by hand lets the router and `/openapi.json`
@@ -725,7 +725,7 @@ fn handlers_extract_input_with_the_common_error_envelope() {
     violations.assert_none("input extractors");
 }
 
-const DTO_GUIDE: &str = "wx_api::guides::components (../.wixet/wx-api/crates/wx-api/docs/components.md), «Input declared once»";
+const DTO_GUIDE: &str = "wx_api::guides::components (../.wixet/wx-api/crates/wx-api/docs/components.md), 'Input declared once'";
 
 #[test]
 fn validated_inputs_document_their_rules_with_dto() {
@@ -770,7 +770,7 @@ fn listing_dtos_take_page_parameters_from_list_query() {
     violations.assert_none("listing DTOs");
 }
 
-const ENDPOINT_GUIDE: &str = "wx_api::guides::components (../.wixet/wx-api/crates/wx-api/docs/components.md), «Operation derived from the signature»";
+const ENDPOINT_GUIDE: &str = "wx_api::guides::components (../.wixet/wx-api/crates/wx-api/docs/components.md), 'Operation derived from the signature'";
 
 #[test]
 fn handler_security_is_derived_from_the_signature() {

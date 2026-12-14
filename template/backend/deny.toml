@@ -1,4 +1,4 @@
-# cargo-deny configuration: `just deny` locally and the `deny` job in CI.
+# cargo-deny configuration for `just deny`.
 # Advisories use the defaults: RustSec vulnerabilities, unmaintained and yanked crates.
 
 [licenses]

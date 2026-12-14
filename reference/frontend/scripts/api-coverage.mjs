@@ -1,5 +1,5 @@
 /*
- * Keeps the example app in step with the API: every operation of `openapi.json` must be
+ * Keeps the reference app in step with the API: every operation of `openapi.json` must be
  * used by the app through its generated function (`list_products` → `injectListProducts`).
  *
  *   pnpm api:coverage
@@ -14,7 +14,7 @@ import { join } from 'node:path';
 const contractPath = 'openapi.json';
 const appDir = 'src/app';
 
-/** operationId → reason it is not in the example. Empty: the example covers the whole API. */
+/** operationId → reason it is not in the reference app. Empty: it covers the whole API. */
 const SKIPPED = {};
 
 const METHODS = ['get', 'put', 'post', 'delete', 'patch', 'head', 'options'];
@@ -54,11 +54,11 @@ const missing = operations.filter(
 if (unknownSkips.length)
   console.error(`SKIPPED lists operations that no longer exist: ${unknownSkips.join(', ')}`);
 if (missing.length) {
-  console.error('Operations of the contract that the example app does not use:');
+  console.error('Operations of the contract that the reference app does not use:');
   for (const operation of missing)
     console.error(`  ${operation.route} (${operation.id} → ${functionName(operation.id)})`);
 }
 if (unknownSkips.length || missing.length) process.exit(1);
 console.log(
-  `The example app uses all ${operations.length - Object.keys(SKIPPED).length} operations of the contract.`,
+  `The reference app uses all ${operations.length - Object.keys(SKIPPED).length} operations of the contract.`,
 );

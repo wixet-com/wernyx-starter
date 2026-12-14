@@ -1,11 +1,11 @@
 # The harness's checks: the template and the reference backend (`just check`, `just features`,
 # `just msrv`, `just test-postgres`, `just deny`), the reference frontend (`pnpm check`), the
 # reference application end to end (`./dev reference verify`), an application created with
-# `new-app`, and the authorship policy over the whole history.
+# `new-app`, and the authorship policy over the whole history (inside the reference frontend's
+# `pnpm check`).
 #
 # Every job that builds code fetches the libraries pinned in tooling/dependencies.lock into
-# .wixet/ (.github/actions/libraries). If the library repositories are private, create the
-# `WX_LIBRARIES_TOKEN` secret with read access to them.
+# .wixet/ (.github/actions/libraries).
 name: CI
 
 on:

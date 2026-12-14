@@ -149,7 +149,7 @@ EOF
 npm run db:setup && npm run dev
 ```
 
-The example keeps `/api/auth/token` for REST testing. **Do not use this recipe as a production OAuth server**: anonymous client registration is open and the pages are minimal. For a real deployment, review pre-registered clients or CIMD, the pages, and session JWT handling as described in the [core guide](../../.wixet/wx-api/crates/wx-api/docs/mcp.md#authorization-server-with-better-auth).
+The example keeps `/api/auth/token` for REST testing. **Do not use this recipe as a production OAuth server**: anonymous client registration is open and the pages are minimal. For a real deployment, review pre-registered clients or CIMD, the pages, and session JWT handling as described in the [core guide](https://github.com/wixet-com/wernyx/blob/main/crates/wx-api/docs/mcp.md#authorization-server-with-better-auth).
 
 ## 3. Check discovery
 

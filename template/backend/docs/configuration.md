@@ -26,7 +26,7 @@ The runtime is selected with `WX_RUNTIME=http|lambda` or, if unset, by detecting
 | `.auth()` | `AUTH_PROVIDER` and the selected provider's variables |
 | `.mcp()` | `MCP_RESOURCE_URL`, the exact public `/mcp` URL, different from `AUTH_AUDIENCE` |
 | Always | `LOG_FORMAT`, `RUST_LOG`, `WX_RUNTIME`, `PORT`, `REQUEST_TIMEOUT_SECONDS`, `CORS_ALLOWED_ORIGINS`, `OTEL_*` |
-| Application (`bootstrap::sentry`) | Optional `SENTRY_DSN` (without it, nothing is sent to Sentry), `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE` (default `wixet-app-template@<version>`); see «Errors to Sentry» in [operations](operations.md) |
+| Application (`bootstrap::sentry`) | Optional `SENTRY_DSN` (without it, nothing is sent to Sentry), `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE` (default `wixet-app-template@<version>`); see "Errors to Sentry" in [operations](operations.md) |
 
 **`.env` is not loaded automatically.** Export variables or inject them through your execution tool. All options and limits are in the [core configuration guide](../../.wixet/wx-api/crates/wx-api/docs/configuration.md).
 

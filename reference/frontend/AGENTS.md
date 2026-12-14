@@ -1,6 +1,6 @@
 # Reference frontend guidelines
 
-The reference frontend (`reference/frontend` in wernyx-starter) is the reference app for [wx-angular](../.wixet/wx-angular): an Angular frontend built on its libraries (`@wernyx/ui`, `@wernyx/api`, `@wernyx/auth`, `@wernyx/monitoring`) that covers every operation of the reference backend (`../backend`, package `wixet-reference`). Both are part of the wernyx-starter repository; `./dev prepare` fetches wx-angular into `../.wixet/wx-angular` and the Wernyx workspace (`wx-api`, `wx-resource`) into `../.wixet/wx-api`, at the commits pinned in `tooling/dependencies.lock`. It installs the libraries from `../.wixet/wx-angular/dist` (`pnpm libs`) and does not import their sources.
+The reference frontend (`reference/frontend` in wernyx-starter) is the reference app for [wx-angular](https://github.com/wixet-com/wernyx-angular): an Angular frontend built on its libraries (`@wernyx/ui`, `@wernyx/api`, `@wernyx/auth`, `@wernyx/monitoring`) that covers every operation of the reference backend (`../backend`, package `wixet-reference`). Both are part of the wernyx-starter repository; `./dev prepare` fetches wx-angular into `../.wixet/wx-angular` and the Wernyx workspace (`wx-api`, `wx-resource`) into `../.wixet/wx-api`, at the commits pinned in `tooling/dependencies.lock`. It installs the libraries from `../.wixet/wx-angular/dist` (`pnpm libs`) and does not import their sources.
 
 Read `README.md` (scripts) and `docs/development.md` (services, end-to-end tests), and wx-angular's guide for the library you are using: `../.wixet/wx-angular/docs/api.md`, `auth.md`, `monitoring.md`, `new-app.md`, `docs/ai/modern-stack.md`, `projects/ui/docs/` and its records in `docs/decisions/`.
 
@@ -13,7 +13,7 @@ Read `README.md` (scripts) and `docs/development.md` (services, end-to-end tests
 
 ## Libraries
 
-- Use the `@wernyx/*` libraries through their public API; never copy their code into the app. What every application would need goes into a library in wx-angular, not into the example. The exception is the choice of provider: the Sentry adapter (`src/app/sentry-reporter.ts`) belongs to the app ([wx-angular decision 0007](../.wixet/wx-angular/docs/decisions/0007-error-monitoring.md)).
+- Use the `@wernyx/*` libraries through their public API; never copy their code into the app. What every application would need goes into a library in wernyx-angular, not into the reference app. The exception is the choice of provider: the Sentry adapter (`src/app/sentry-reporter.ts`) belongs to the app ([wx-angular decision 0007](https://github.com/wixet-com/wernyx-angular/blob/main/docs/decisions/0007-error-monitoring.md)).
 - A change that needs the libraries and the app to change together is two changes: first wx-angular, then this app against its new build (`pnpm libs`).
 - The client in `src/api/` is generated: never edit it. If another shape is needed, change `orval.config.ts`, or `wx-api-lists`, `wx-api-forms` or the library in wx-angular. No runtime schemas (zod); forms check the generated body rules with `bodyRules`.
 

@@ -16,7 +16,7 @@ just test-postgres  # ignored tests with disposable PostgreSQL 18 in Docker
 just deny           # dependency advisories and licenses (requires cargo-deny)
 ```
 
-Install cargo-hack with `cargo install --locked cargo-hack`. If the quick start PostgreSQL is running on 55418, use `just test-postgres port=55419` to avoid a conflict.
+Install cargo-hack with `cargo install --locked cargo-hack`. If the quick start PostgreSQL is running on 55418, use `just test-postgres 55419` to avoid a conflict.
 
 Library checks (feature combinations, MSRV, rustdoc, cargo-semver-checks, CHANGELOG, and `just release-check`) run in the Wernyx repository, not here.
 

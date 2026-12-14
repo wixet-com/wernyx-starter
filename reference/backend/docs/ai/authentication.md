@@ -2,7 +2,7 @@
 
 ## Canonical core references
 
-Identity contracts, extractors, providers, JWKS caching, and AWS security are documented in the [wx-api authentication guide](../../../.wixet/wx-api/crates/wx-api/docs/authentication.md). Variables and features are in its [configuration guide](../../../.wixet/wx-api/crates/wx-api/docs/configuration.md). Both ship with the crate and appear in rustdoc; do not duplicate generic implementations or contracts here.
+Identity contracts, extractors, providers, JWKS caching, and AWS security are documented in the [wx-api authentication guide](https://github.com/wixet-com/wernyx/blob/main/crates/wx-api/docs/authentication.md). Variables and features are in its [configuration guide](https://github.com/wixet-com/wernyx/blob/main/crates/wx-api/docs/configuration.md). Both ship with the crate and appear in rustdoc; do not duplicate generic implementations or contracts here.
 
 This note describes only this backend's resolver and routes.
 
@@ -21,7 +21,7 @@ Handlers convert identity/DTOs into use case inputs; they do not pass `CurrentUs
 
 ## MCP
 
-`main` declares `.mcp()` after `.auth()`, and `build_app` passes the same `PostgresUserRepository` resolver to `resources.mcp(...)`, with the tools of the modules' endpoints (`users::router::endpoints`, `profile_endpoints`, `products::router::endpoints`, `variant_endpoints`), which bootstrap merges with their routes: each module builds its routes and tools from one state. The server is mounted with `Application::with_mcp`. `wx_api` handles all authorization (OAuth challenge, `MCP_RESOURCE_URL` audience, `mcp:read` scope and `mcp:write` for write tools, `Host`/`Origin`, local user); see [`wx_api::guides::mcp`](../../../.wixet/wx-api/crates/wx-api/docs/mcp.md).
+`main` declares `.mcp()` after `.auth()`, and `build_app` passes the same `PostgresUserRepository` resolver to `resources.mcp(...)`, with the tools of the modules' endpoints (`users::router::endpoints`, `profile_endpoints`, `products::router::endpoints`, `variant_endpoints`), which bootstrap merges with their routes: each module builds its routes and tools from one state. The server is mounted with `Application::with_mcp`. `wx_api` handles all authorization (OAuth challenge, `MCP_RESOURCE_URL` audience, `mcp:read` scope and `mcp:write` for write tools, `Host`/`Origin`, local user); see [`wx_api::guides::mcp`](https://github.com/wixet-com/wernyx/blob/main/crates/wx-api/docs/mcp.md).
 
 - `whoami` tool: the same `#[wx_resource::operation]` as `GET /me` (`users/features/me.rs`), with `mcp(name = "whoami")`. No arguments.
 - `get_profile` (read, no arguments) and `update_profile` (idempotent write, input `{"bio"?, "language"?}`): the operations of `GET`/`PATCH /me/profile`, from the `singular` `resource!` in `users/features/profile.rs`.

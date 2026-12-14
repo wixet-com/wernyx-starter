@@ -2,7 +2,7 @@
 
 [← README](../README.md) · [Template backend](../template/backend/README.md) · [Reference backend](../reference/backend/README.md)
 
-The template (`template/`) is the starting point for a new application on `wx-api`, `wx-resource` and `wx-angular`. Its backend already has what every application needs, with its tests: identity (the local user provisioned on first access, `GET /me`, the `whoami` tool), account deletion (`DELETE /me`), the MCP server, the published contract, and one resource owned by the user, `notes`, declared with `wx_resource::resource!`. Its frontend is a blank Angular scaffold with the API client generator, the same-origin proxy and Playwright configured. A new application is a copy of the template: it adds its own resources next to `notes`, then removes `notes`.
+The template (`template/`) is the starting point for a new application on `wx-api`, `wx-resource` and the `@wernyx/*` Angular libraries ([wernyx-angular](https://github.com/wixet-com/wernyx-angular)). Its backend already has what every application needs, with its tests: identity (the local user provisioned on first access, `GET /me`, the `whoami` tool), account deletion (`DELETE /me`), the MCP server, the published contract, and one resource owned by the user, `notes`, declared with `wx_resource::resource!`. Its frontend is a blank Angular scaffold with the API client generator, the same-origin proxy and Playwright configured. A new application is a copy of the template: it adds its own resources next to `notes`, then removes `notes`.
 
 The reference application (`reference/`) shows, with tests, the patterns the template leaves out: custom operations, singular and nested resources, public routes, hybrid search, conflicts between modules, and the Angular screens for all of them. The harness CI builds both against the pinned libraries, so both stay compiling.
 
@@ -153,6 +153,6 @@ Each pattern has a tested reference in the reference backend. Follow it, and rea
 
 ## 4. GitHub and CI
 
-`.github/workflows/verify.yml` runs `./dev verify` on a fresh PostgreSQL, the same command as locally. The libraries and the reference come from the commits in `tooling/dependencies.lock`: updating them is a change you make and verify, not one that arrives. If those repositories are private, the workflow needs read access to them.
+`.github/workflows/verify.yml` runs `./dev verify` on a fresh PostgreSQL, the same command as locally. The libraries and the reference come from the commits in `tooling/dependencies.lock`: updating them is a change you make and verify, not one that arrives.
 
 `just contract-compat <base>` (in `backend/`) fails on a breaking change to `contract/openapi.json` unless `Cargo.toml` has a new major version (minor in `0.x`): see [compatibility](../template/backend/docs/api.md#compatibility). Deployment (Lambda or HTTP), observability and Sentry are in [deployment and observability](../template/backend/docs/operations.md).

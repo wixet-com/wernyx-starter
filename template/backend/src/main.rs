@@ -31,7 +31,7 @@ async fn serve() -> Result<(), wx_api::Error> {
     // If a value does not come from the environment (for example, an AWS Secrets Manager
     // secret), use `.database_with(DatabaseConfig::new(url))` or
     // `.cursors_with(CursorSigner::from_base64(..)?)` instead of `std::env::set_var`. See
-    // «Configuration from code» in `wx_api::guides::components` and the variables in
+    // "Configuration from code" in `wx_api::guides::components` and the variables in
     // `wx_api::guides::configuration`.
     //
     // `RUST_LIB_BACKTRACE=1` adds to each "Internal error" log where the error was created.

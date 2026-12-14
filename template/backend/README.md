@@ -1,6 +1,6 @@
-# wx-api application template
+# Backend
 
-The starting point for a new Rust backend on [`wx-api`](https://github.com/wixet-com/wernyx) and [`wx-resource`](https://github.com/wixet-com/wernyx) (crates of the Wernyx workspace): PostgreSQL 18 with type-safe Cornucopia queries, OpenAPI, signed cursor pagination and an OAuth-protected MCP server. It contains only what every application needs, with its tests:
+The application's Rust backend, started from the wernyx-starter template, on [`wx-api`](https://github.com/wixet-com/wernyx) and [`wx-resource`](https://github.com/wixet-com/wernyx) (crates of the Wernyx workspace): PostgreSQL 18 with type-safe Cornucopia queries, OpenAPI, signed cursor pagination and an OAuth-protected MCP server. It contains only what every application needs, with its tests:
 
 - **Identity**: the local user, provisioned on first access from a verified JWT (`GET /me`, MCP tool `whoami`).
 - **Account**: `DELETE /me`, which deletes the user's data module by module, then the user.

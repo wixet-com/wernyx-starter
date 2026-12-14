@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { E2E_PORTS } from './e2e/stack';
 
 /*
- * End-to-end suite (`pnpm e2e`): the example app against the real reference backend and Better Auth.
+ * End-to-end suite (`pnpm e2e`): the reference app against the real reference backend and Better Auth.
  *
  * By default it starts its own stack on ports that do not clash with `pnpm start`:
  *

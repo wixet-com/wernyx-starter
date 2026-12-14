@@ -97,7 +97,7 @@ A later request with a valid identity and profile can create another empty accou
 
 ## Compatibility
 
-`contract/openapi.json` is what frontends generate their clients from, and its `info.version` is the `version` of `Cargo.toml` (`wx_api::service_info!()`). `just contract-compat [base]` compares it with the contract at a git ref (`main` by default; in CI, the target of the pull request or the previous head of `main`) using [oasdiff](https://github.com/oasdiff/oasdiff) in Docker:
+`contract/openapi.json` is what frontends generate their clients from, and its `info.version` is the `version` of `Cargo.toml` (`wx_api::service_info!()`). `just contract-compat [base]` compares it with the contract at a git ref (`main` by default; in an application's CI, the target of the pull request or the previous head of the branch) using [oasdiff](https://github.com/oasdiff/oasdiff) in Docker:
 
 - Additive changes pass: a new route, an optional request field, a new response field.
 - Breaking changes fail: a removed route or response field, a new required request field, a stricter limit, a removed enum value, a field that stops accepting `null`, a new error `code` in a response (a client may switch over them). They pass only with a new major version in `Cargo.toml`, or minor while it is `0.x` (`0.1.0` → `0.2.0`), and the contract regenerated with it. The output lists them, to tell the frontends what to change.

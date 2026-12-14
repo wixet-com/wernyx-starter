@@ -16,7 +16,7 @@ The API downloads JWT keys at startup: it needs a reachable Better Auth service 
 (cd ../.. && ./dev prepare)
 
 if ! command -v pg-schema-diff >/dev/null 2>&1; then
-  go install github.com/stripe/pg-schema-diff/cmd/pg-schema-diff@latest
+  go install github.com/stripe/pg-schema-diff/cmd/pg-schema-diff@v1.0.9
   export PATH="$(go env GOPATH)/bin:$PATH"
 fi
 ```
@@ -226,4 +226,4 @@ cd "$HOME/.local/share/wixet-reference-auth"
 npm run dev
 ```
 
-Port 55418 is also the default for `just test-postgres`. If you keep this container running, use `just test-postgres port=55419`.
+Port 55418 is also the default for `just test-postgres`. If you keep this container running, use `just test-postgres 55419`.

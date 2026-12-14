@@ -34,7 +34,7 @@ Architecture: handler → use case → repository, with `domain/`, `application/
 
 - [Application architecture](docs/ai/engineering-decisions.md) and [nested resources](docs/ai/nested-resources.md).
 - [Authentication](docs/ai/authentication.md), [pagination](docs/ai/pagination.md), and [declarative schema, without migrations](docs/ai/database-schema.md).
-- [wx-api core guides](../.wixet/wx-api/crates/wx-api/README.md) (also available in `wx_api::guides` in rustdoc) and [wx-resource guides](../.wixet/wx-api/crates/wx-resource/README.md) (`wx_resource::guides`).
+- [wx-api core guides](https://github.com/wixet-com/wernyx/blob/main/crates/wx-api/README.md) (also available in `wx_api::guides` in rustdoc) and [wx-resource guides](https://github.com/wixet-com/wernyx/blob/main/crates/wx-resource/README.md) (`wx_resource::guides`).
 - [Project rules](AGENTS.md), [contributing and authorship](../../CONTRIBUTING.md) (at the wernyx-starter root, with the CI workflow and the authorship hook: `git config core.hooksPath .githooks` once per clone), and [model evaluation](docs/ai/model-evaluation.md).
 
 ## License

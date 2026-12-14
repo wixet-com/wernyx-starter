@@ -1,6 +1,6 @@
 [resolver]
 # Cornucopia fixes the `rust-version` of crates/database at 1.85. With the default (`fallback`),
 # the resolver picks dependency versions for the lowest MSRV in the workspace, so it would stay
-# behind the application's 1.89. `just msrv` (also in CI) checks that the chosen versions still
+# behind the application's 1.89. `just msrv` checks that the chosen versions still
 # build with the application's `rust-version`.
 incompatible-rust-versions = "allow"
