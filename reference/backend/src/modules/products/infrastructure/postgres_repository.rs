@@ -1,6 +1,6 @@
 use deadpool_postgres::Pool;
 use uuid::Uuid;
-use wx_resource::{
+use wernyx_resource::{
     Owner,
     crud::{Create, Delete, Get, InUse, List, Resource, Update},
 };
@@ -10,7 +10,7 @@ use super::super::domain::repository::{
     ProductFilters, ProductListQuery, ProductPagination, ProductPosition, ProductRepository,
     ProductSort,
 };
-use wx_api::{database::is_referenced, pagination::SortDirection};
+use wernyx::{database::is_referenced, pagination::SortDirection};
 
 #[derive(Clone)]
 pub struct PostgresProductRepository {

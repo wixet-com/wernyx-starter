@@ -23,7 +23,7 @@ According to the [nested resource policy](nested-resources.md):
 - Handler → use case method → repository for every operation, with authorization in the use case and restricted SQL access. Methods implemented in `locations/application/use_cases.rs`, without another delegation to `execute` next to the handler; models and contracts in `domain/`, adapter in `infrastructure/postgres_repository.rs`. Use cases must not depend on Axum or `ApiError`, and must be tested directly with fake repositories in addition to HTTP and PostgreSQL tests.
 - Reuse authentication, validation, errors, and pagination; PostgreSQL-generated UUIDv7, parameterized SQL, and regenerated Cornucopia, not manual edits.
 - Schema changes only in `sql/schema/schema.sql`, without migration files or standalone `ALTER` scripts, following [Database schema](database-schema.md). Present the pg-schema-diff plan for review; do not `apply` outside the test database.
-- Reuse `wx-api` without modifying the generic runtime to register an entity. Add application-specific composition to `bootstrap::build_app`; the library must not depend on the application, its local user, or its queries.
+- Reuse `wernyx` without modifying the generic runtime to register an entity. Add application-specific composition to `bootstrap::build_app`; the library must not depend on the application, its local user, or its queries.
 - Apply the [standard module structure](engineering-decisions.md#standard-module-structure) without inventing another layout or delegation facades. Review the file tree and dependencies, not just HTTP behavior. Separately record any necessary business-rule clarifications or structural deviations.
 
 Check using HTTP and isolated PostgreSQL:

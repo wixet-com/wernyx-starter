@@ -10,11 +10,11 @@ use super::super::domain::{
     model::{NewNote, NoteChanges},
     repository::NoteFilters,
 };
-use wx_api::input::{
+use wernyx::input::{
     multiline_text, trim, trim_multiline, trim_multiline_some, trim_optional, trim_some,
 };
 
-#[wx_api::dto]
+#[wernyx::dto]
 #[derive(Debug, Deserialize, ToSchema, JsonSchema, Validate)]
 #[serde(deny_unknown_fields)]
 pub struct NoteCreateRequest {
@@ -40,7 +40,7 @@ impl From<NoteCreateRequest> for NewNote {
 }
 
 /// Fields to change; a field left out keeps its value.
-#[wx_api::dto]
+#[wernyx::dto]
 #[derive(Debug, Deserialize, ToSchema, JsonSchema, Validate)]
 #[serde(deny_unknown_fields)]
 pub struct NoteUpdateRequest {
@@ -66,8 +66,8 @@ impl From<NoteUpdateRequest> for NoteChanges {
 }
 
 /// Note listing filters; `limit`, `after`, `sort` and `direction` come from
-/// `wx_api::pagination::ListQuery`.
-#[wx_api::dto]
+/// `wernyx::pagination::ListQuery`.
+#[wernyx::dto]
 #[derive(Debug, Deserialize, IntoParams, JsonSchema, Validate)]
 #[into_params(parameter_in = Query)]
 #[serde(deny_unknown_fields)]

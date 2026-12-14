@@ -14,7 +14,7 @@ pub async fn create_schema(admin: &Client, schema: &str) -> anyhow::Result<()> {
     admin
         .batch_execute(&format!(
             "BEGIN;
-             SELECT pg_advisory_xact_lock(hashtext('wixet-app-template test extensions'));
+             SELECT pg_advisory_xact_lock(hashtext('wernyx-app-template test extensions'));
              COMMIT;
              CREATE SCHEMA {schema};"
         ))

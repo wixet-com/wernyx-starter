@@ -12,7 +12,7 @@ use serde_json::Value;
 use tokio_postgres::NoTls;
 use tower::ServiceExt;
 use uuid::Uuid;
-use wx_api::{
+use wernyx::{
     Application,
     axum::{
         body::{Body, to_bytes},
@@ -39,12 +39,12 @@ fn endpoints() -> Endpoints<AppUser> {
         .max_size(1)
         .build()
         .unwrap();
-    let metrics = UserMetrics::new(&wx_api::metrics::meter("users"));
+    let metrics = UserMetrics::new(&wernyx::metrics::meter("users"));
     compose(
         PostgresUserRepository::new(pool.clone(), metrics),
         PostgresNoteRepository::new(pool),
         CursorSigner::from_key([0; 32]),
-        wx_api::auth::testing::anonymous(),
+        wernyx::auth::testing::anonymous(),
     )
 }
 
@@ -68,7 +68,7 @@ fn assert_matches_contract(file: &str, actual: &Value) {
 #[tokio::test]
 async fn openapi_matches_the_published_contract() {
     let router =
-        Application::from_router(wx_api::service_info!(), endpoints().into_router()).into_router();
+        Application::from_router(wernyx::service_info!(), endpoints().into_router()).into_router();
     let response = router
         .oneshot(
             Request::builder()
@@ -89,7 +89,7 @@ async fn openapi_matches_the_published_contract() {
 fn only_the_listed_operations_answer_without_credentials() {
     let public: [&str; 0] = [];
     assert_eq!(
-        wx_api::auth::testing::anonymous_operations(endpoints().into_router().get_openapi()),
+        wernyx::auth::testing::anonymous_operations(endpoints().into_router().get_openapi()),
         public
     );
 }

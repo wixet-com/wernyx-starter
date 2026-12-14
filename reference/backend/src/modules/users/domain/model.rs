@@ -28,7 +28,7 @@ pub struct AppUser {
     pub last_name: String,
 }
 
-impl wx_api::auth::AuthenticatedUser for AppUser {
+impl wernyx::auth::AuthenticatedUser for AppUser {
     fn id(&self) -> Uuid {
         self.id
     }

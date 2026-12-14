@@ -10,10 +10,10 @@ use super::super::domain::{
     model::{AppUser, Language, Profile, ProfileChanges},
     repository::ProfileRepository,
 };
-use wx_api::input::{multiline_text, non_null, trim_multiline_some};
+use wernyx::input::{multiline_text, non_null, trim_multiline_some};
 
 /// Fields to change; a field left out keeps its value.
-#[wx_api::dto]
+#[wernyx::dto]
 #[derive(Debug, Deserialize, ToSchema, JsonSchema, Validate)]
 #[serde(deny_unknown_fields)]
 pub struct ProfileUpdateRequest {
@@ -36,7 +36,7 @@ impl From<ProfileUpdateRequest> for ProfileChanges {
     }
 }
 
-wx_resource::resource! {
+wernyx_resource::resource! {
     /// The authenticated user's profile, through REST and MCP.
     pub singular ProfileResource<R: ProfileRepository>: Profile {
         path: "/me/profile",

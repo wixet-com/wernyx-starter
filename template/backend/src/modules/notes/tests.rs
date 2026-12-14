@@ -6,7 +6,7 @@ use std::sync::{
 use serde_json::{Value, json};
 use tower::ServiceExt;
 use uuid::Uuid;
-use wx_api::axum::{
+use wernyx::axum::{
     body::{Body, to_bytes},
     http::{Request, StatusCode, request::Parts},
 };
@@ -19,12 +19,12 @@ use super::{
     router,
 };
 use crate::modules::users::api::AppUser;
-use wx_api::{
+use wernyx::{
     auth::{AuthIdentity, AuthService, AuthenticationProvider, UserResolver},
     http::ApiError,
     pagination::{CursorSigner, PageRequest, SortDirection},
 };
-use wx_resource::{
+use wernyx_resource::{
     Owner,
     crud::{Create, Crud, Delete, Get, List, Resource, Update},
     testing::OwnedResource,
@@ -228,7 +228,7 @@ impl UserResolver for TestResolver {
     }
 }
 
-fn app() -> (wx_api::axum::Router, FakeRepository) {
+fn app() -> (wernyx::axum::Router, FakeRepository) {
     let repository = FakeRepository::default();
     let (router, _) = router::endpoints(
         repository.clone(),
@@ -241,7 +241,7 @@ fn app() -> (wx_api::axum::Router, FakeRepository) {
 }
 
 async fn send(
-    app: wx_api::axum::Router,
+    app: wernyx::axum::Router,
     method: &str,
     uri: &str,
     subject: Option<&str>,
@@ -441,7 +441,7 @@ async fn update_changes_only_the_fields_sent() {
 #[tokio::test]
 async fn use_cases_are_transport_independent() {
     use super::domain::repository::NoteSort;
-    use wx_api::application::ApplicationError;
+    use wernyx::application::ApplicationError;
 
     let crud = Crud::new(FakeRepository::default(), CursorSigner::from_key([4; 32]));
     let note = crud
@@ -489,7 +489,7 @@ fn openapi_declares_bearer_auth_and_expected_contracts() {
     let openapi = router::endpoints(
         FakeRepository::default(),
         CursorSigner::from_key([7; 32]),
-        wx_api::auth::testing::anonymous(),
+        wernyx::auth::testing::anonymous(),
     )
     .into_router()
     .into_openapi();
@@ -519,8 +519,8 @@ fn openapi_declares_bearer_auth_and_expected_contracts() {
     );
 }
 
-fn mcp_client(user: Uuid, repository: FakeRepository) -> wx_api::mcp::testing::McpTestClient {
-    wx_api::mcp::testing::McpTestClient::authenticated(
+fn mcp_client(user: Uuid, repository: FakeRepository) -> wernyx::mcp::testing::McpTestClient {
+    wernyx::mcp::testing::McpTestClient::authenticated(
         AppUser {
             id: user,
             email: "a@example.test".into(),
@@ -530,7 +530,7 @@ fn mcp_client(user: Uuid, repository: FakeRepository) -> wx_api::mcp::testing::M
         router::endpoints(
             repository,
             CursorSigner::from_key([7; 32]),
-            wx_api::auth::testing::anonymous(),
+            wernyx::auth::testing::anonymous(),
         )
         .into_tools(),
     )

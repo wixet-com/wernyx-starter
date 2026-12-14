@@ -83,7 +83,7 @@ curl -H "Authorization: Bearer $ACCESS_TOKEN" \
 
 The nested listing requires the parent to be the authenticated user; another UUID returns `404`, and unauthenticated access returns `401`. It reuses the DTO, use case, and pagination of the own-products listing; both URLs can share cursors for the same user, filters, and order. There are no nested POST/DELETE routes.
 
-The code belongs to `src/modules/products/`, not users: the `Products` declaration lists it in `custom`, so `router::endpoints` serves the handler that `#[wx_resource::operation]` generates in `features/list_user_products.rs` (REST only, with the full path; `{id}` is its `id` argument), which calls the use case, and the use case checks the parent. See [Nested resources](ai/nested-resources.md).
+The code belongs to `src/modules/products/`, not users: the `Products` declaration lists it in `custom`, so `router::endpoints` serves the handler that `#[wernyx_resource::operation]` generates in `features/list_user_products.rs` (REST only, with the full path; `{id}` is its `id` argument), which calls the use case, and the use case checks the parent. See [Nested resources](ai/nested-resources.md).
 
 ## Delete the account
 
@@ -97,7 +97,7 @@ A later request with a valid identity and profile can create another empty accou
 
 ## Compatibility
 
-`contract/openapi.json` is what frontends generate their clients from, and its `info.version` is the `version` of `Cargo.toml` (`wx_api::service_info!()`). `just contract-compat [base]` compares it with the contract at a git ref (`main` by default; in an application's CI, the target of the pull request or the previous head of the branch) using [oasdiff](https://github.com/oasdiff/oasdiff) in Docker:
+`contract/openapi.json` is what frontends generate their clients from, and its `info.version` is the `version` of `Cargo.toml` (`wernyx::service_info!()`). `just contract-compat [base]` compares it with the contract at a git ref (`main` by default; in an application's CI, the target of the pull request or the previous head of the branch) using [oasdiff](https://github.com/oasdiff/oasdiff) in Docker:
 
 - Additive changes pass: a new route, an optional request field, a new response field.
 - Breaking changes fail: a removed route or response field, a new required request field, a stricter limit, a removed enum value, a field that stops accepting `null`, a new error `code` in a response (a client may switch over them). They pass only with a new major version in `Cargo.toml`, or minor while it is `0.x` (`0.1.0` → `0.2.0`), and the contract regenerated with it. The output lists them, to tell the frontends what to change.

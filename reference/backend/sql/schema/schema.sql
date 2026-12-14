@@ -6,7 +6,7 @@
 -- (inter-module rules in AGENTS.md); a view marked the same way is the module's public
 -- interface.
 
--- Trigrams for "contains" filters on global tables (wx_api::guides::pagination).
+-- Trigrams for "contains" filters on global tables (wernyx::guides::pagination).
 -- In `public` and with the qualified operator, so it does not depend on search_path.
 CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;
 

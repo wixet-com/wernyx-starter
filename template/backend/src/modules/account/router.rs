@@ -1,11 +1,11 @@
-use wx_api::utoipa_axum::router::OpenApiRouter;
+use wernyx::utoipa_axum::router::OpenApiRouter;
 
 use super::{application::UseCases, features};
 use crate::modules::users::api::{AppUser, OwnedData, Users};
-use wx_api::{auth::AuthService, mcp::Endpoints};
+use wernyx::{auth::AuthService, mcp::Endpoints};
 
 /// Route state: use cases and authentication (for `CurrentUser<AppUser>`).
-#[derive(Clone, wx_api::FromRef)]
+#[derive(Clone, wernyx::FromRef)]
 pub struct AccountState<U, D> {
     use_cases: UseCases<U, D>,
     auth: AuthService<AppUser>,
@@ -19,7 +19,7 @@ pub fn endpoints<U: Users, D: OwnedData>(
     auth: AuthService<AppUser>,
 ) -> Endpoints<AppUser> {
     let router = OpenApiRouter::new()
-        .routes(wx_api::routes!(features::delete_me::handler::<U, D>))
+        .routes(wernyx::routes!(features::delete_me::handler::<U, D>))
         .with_state(AccountState {
             use_cases: UseCases::new(users, owned),
             auth,

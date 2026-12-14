@@ -2,7 +2,7 @@
 //! three modules composed as in bootstrap.
 //! TEST_DATABASE_URL=postgres://... cargo test postgres_products -- --ignored
 //!
-//! It also runs `wx_resource::testing::OwnedResource` over the PostgreSQL repositories.
+//! It also runs `wernyx_resource::testing::OwnedResource` over the PostgreSQL repositories.
 
 use anyhow::{Context, ensure};
 use deadpool_postgres::{Manager, Pool};
@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use tokio_postgres::NoTls;
 use tower::ServiceExt;
 use uuid::Uuid;
-use wx_api::axum::{
+use wernyx::axum::{
     Router,
     body::{Body, to_bytes},
     http::{Method, Request, StatusCode},
@@ -24,12 +24,12 @@ use super::{
     },
     users::{self, api::AppUser},
 };
-use wx_api::{
+use wernyx::{
     auth::{AuthIdentity, AuthService, AuthenticationProvider},
     http::ApiError,
     pagination::CursorSigner,
 };
-use wx_resource::testing::OwnedResource;
+use wernyx_resource::testing::OwnedResource;
 
 const ALICE: Uuid = Uuid::from_u128(1);
 const BOB: Uuid = Uuid::from_u128(2);
@@ -38,14 +38,14 @@ struct Identity(Option<AuthIdentity>);
 impl AuthenticationProvider for Identity {
     async fn authenticate(
         &self,
-        _: &wx_api::axum::http::request::Parts,
+        _: &wernyx::axum::http::request::Parts,
     ) -> Result<Option<AuthIdentity>, ApiError> {
         Ok(self.0.clone())
     }
 }
 
 fn app(pool: &Pool, subject: Option<&str>) -> Router {
-    let metrics = users::infrastructure::UserMetrics::new(&wx_api::metrics::meter("users"));
+    let metrics = users::infrastructure::UserMetrics::new(&wernyx::metrics::meter("users"));
     let user_repository = users::infrastructure::PostgresUserRepository::new(pool.clone(), metrics);
     let signer = CursorSigner::from_key([21; 32]);
     let auth =
@@ -689,7 +689,7 @@ async fn variants(pool: &Pool) -> anyhow::Result<()> {
         )
         .await;
     ensure!(
-        foreign.is_err_and(|error| wx_api::database::is_referenced(&error)),
+        foreign.is_err_and(|error| wernyx::database::is_referenced(&error)),
         "A variant whose owner is not its product's must be rejected"
     );
     let negative = client

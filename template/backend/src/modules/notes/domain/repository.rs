@@ -1,6 +1,6 @@
 use std::future::Future;
 
-use wx_resource::{
+use wernyx_resource::{
     Owner,
     crud::{Create, Delete, Get, List, Resource, Update},
 };
@@ -10,7 +10,7 @@ use super::model::{NewNote, Note, NoteChanges};
 mod pagination;
 pub use pagination::{NoteFilters, NoteListQuery, NotePagination, NotePosition, NoteSort};
 
-/// The notes port: the owned-resource operations of `wx_resource::crud`, scoped by the owner
+/// The notes port: the owned-resource operations of `wernyx_resource::crud`, scoped by the owner
 /// in SQL, and what other modules need for the account.
 pub trait NoteRepository:
     Resource<Item = Note>

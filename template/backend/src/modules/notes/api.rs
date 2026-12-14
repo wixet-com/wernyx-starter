@@ -4,8 +4,8 @@
 //! The owner is an `Owner`, which only the authenticated user produces: a value sent by the
 //! client cannot become one.
 
-use wx_api::{application::ApplicationError, pagination::CursorSigner};
-use wx_resource::{Owner, crud::Crud};
+use wernyx::{application::ApplicationError, pagination::CursorSigner};
+use wernyx_resource::{Owner, crud::Crud};
 
 use super::{application::UseCases, domain::repository::NoteRepository};
 use crate::modules::users::api::OwnedData;

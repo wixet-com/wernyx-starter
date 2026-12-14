@@ -5,7 +5,7 @@ import type { ErrorMonitoringConfig, ErrorReporter } from '@wernyx/monitoring';
 import type { SentryReporterOptions } from './sentry-reporter';
 
 /*
- * Build-time settings (wx-angular docs/monitoring.md):
+ * Build-time settings (wernyx-angular docs/monitoring.md):
  *
  *   ng build example --define WX_SENTRY_DSN="'https://key@o0.ingest.sentry.io/0'" --define WX_RELEASE="'1.4.0'"
  *

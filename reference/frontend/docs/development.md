@@ -2,15 +2,15 @@
 
 `./dev reference up` from the wernyx-starter root starts all of this (PostgreSQL, Better Auth, the reference backend and this app) in Docker Compose and prints the app's URL. The steps below run each service natively.
 
-## 0. The wx-angular libraries
+## 0. The wernyx-angular libraries
 
-The app installs `@wernyx/ui`, `@wernyx/api`, `@wernyx/auth` and `@wernyx/monitoring` from `../.wixet/wx-angular/dist`, built from the [wx-angular](https://github.com/wixet-com/wernyx-angular) checkout that `./dev prepare` fetches from the wernyx-starter root, at the commit pinned in `tooling/dependencies.lock`. They are copied into `node_modules` (`dependenciesMeta.*.injected`), so they use this app's Angular and not a second copy:
+The app installs `@wernyx/ui`, `@wernyx/api`, `@wernyx/auth` and `@wernyx/monitoring` from `../.wernyx/wernyx-angular/dist`, built from the [wernyx-angular](https://github.com/wixet-com/wernyx-angular) checkout that `./dev prepare` fetches from the wernyx-starter root, at the commit pinned in `tooling/dependencies.lock`. They are copied into `node_modules` (`dependenciesMeta.*.injected`), so they use this app's Angular and not a second copy:
 
 ```sh
-pnpm libs            # builds the libraries in ../.wixet/wx-angular and installs them here again
+pnpm libs            # builds the libraries in ../.wernyx/wernyx-angular and installs them here again
 ```
 
-Run it after `./dev prepare` and whenever wx-angular changes: the copy in `node_modules` does not follow the sources. While working on both at once, `ng build ui --watch` in wx-angular plus `pnpm install` here picks up each rebuild.
+Run it after `./dev prepare` and whenever wernyx-angular changes: the copy in `node_modules` does not follow the sources. While working on both at once, `ng build ui --watch` in wernyx-angular plus `pnpm install` here picks up each rebuild.
 
 ## The services
 
@@ -105,7 +105,7 @@ The user directory is public in the reference backend ("demonstration only"); th
 It needs `DATABASE_URL`: the API's PostgreSQL with its schema applied (steps 2 and 3 of the reference backend quickstart). The local development database is fine: each test signs up a new account and deletes its app user at the end.
 
 ```sh
-export DATABASE_URL='postgres://postgres:postgres@127.0.0.1:55418/wixet_reference?sslmode=disable'
+export DATABASE_URL='postgres://postgres:postgres@127.0.0.1:55418/wernyx_reference?sslmode=disable'
 pnpm e2e
 pnpm e2e --ui                         # Playwright's UI mode
 E2E_BASE_URL=http://localhost:4200 pnpm e2e   # an app that is already running, with its own services; starts nothing

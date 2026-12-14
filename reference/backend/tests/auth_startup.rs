@@ -2,7 +2,7 @@
 use std::process::Command;
 
 fn command() -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_wixet-reference"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_wernyx-reference"));
     command
         .env_clear()
         .env(
@@ -48,7 +48,7 @@ fn missing_and_unknown_providers_fail_closed() {
     );
 }
 
-/// Without `AWS_LAMBDA_RUNTIME_API` or `WX_RUNTIME`, the runtime is HTTP in any build.
+/// Without `AWS_LAMBDA_RUNTIME_API` or `WERNYX_RUNTIME`, the runtime is HTTP in any build.
 #[test]
 fn invalid_port_fails_before_authentication_and_database_access() {
     for value in ["", "0", "65536", "-1", "not-a-port"] {
@@ -71,7 +71,7 @@ fn lambda_is_detected_by_its_runtime_api_and_ignores_the_listener_port() {
     } else {
         // Without the runtime compiled in, HTTP is not served instead.
         assert!(message.contains("--features runtime-lambda"));
-        assert!(message.contains("WX_RUNTIME=http"));
+        assert!(message.contains("WERNYX_RUNTIME=http"));
     }
 }
 
@@ -81,13 +81,13 @@ fn explicit_runtime_overrides_detection() {
     let mut http_in_lambda = command();
     http_in_lambda
         .env("AWS_LAMBDA_RUNTIME_API", "127.0.0.1:9001")
-        .env("WX_RUNTIME", "http")
+        .env("WERNYX_RUNTIME", "http")
         .env("PORT", "not-a-port");
     assert!(rejected(http_in_lambda).contains("PORT must be"));
 
     let mut forced_lambda = command();
     forced_lambda
-        .env("WX_RUNTIME", "lambda")
+        .env("WERNYX_RUNTIME", "lambda")
         .env("PORT", "not-a-port");
     let message = rejected(forced_lambda);
     if cfg!(feature = "runtime-lambda") {
@@ -97,9 +97,9 @@ fn explicit_runtime_overrides_detection() {
     }
 
     let mut unknown = command();
-    unknown.env("WX_RUNTIME", "container");
+    unknown.env("WERNYX_RUNTIME", "container");
     let message = rejected(unknown);
-    assert!(message.contains("WX_RUNTIME must be http or lambda"));
+    assert!(message.contains("WERNYX_RUNTIME must be http or lambda"));
     assert!(!message.contains("container"));
 }
 

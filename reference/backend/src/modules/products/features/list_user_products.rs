@@ -8,14 +8,14 @@ use super::super::{
 };
 use super::ListProductsRequest;
 use crate::modules::users::api::AppUser;
-use wx_api::{application::ApplicationError, pagination::CursorPage};
-use wx_resource::Owner;
+use wernyx::{application::ApplicationError, pagination::CursorPage};
+use wernyx_resource::Owner;
 
 /// Lists the products of the user in the path, who must be the authenticated user.
 ///
 /// The nested form of `GET /products`, with the same filters, order and cursor. Only through
 /// REST: `list_products` is the tool.
-#[wx_resource::operation(http(
+#[wernyx_resource::operation(http(
     get = "/users/{id}/products",
     tag = "Products",
     response = "Page of products of the authenticated user given in the path",

@@ -12,7 +12,7 @@ use serde_json::Value;
 use tokio_postgres::NoTls;
 use tower::ServiceExt;
 use uuid::Uuid;
-use wx_api::axum::{
+use wernyx::axum::{
     body::{Body, to_bytes},
     http::Request,
 };
@@ -26,11 +26,11 @@ use crate::modules::users::{
     },
     router,
 };
-use wx_api::auth::{AuthIdentity, AuthProfile, AuthService, AuthenticationProvider, UserResolver};
-use wx_api::http::ApiError;
-use wx_api::metrics::testing::TestMetrics;
-use wx_api::tracing_subscriber::{Layer, layer::Context, layer::SubscriberExt as _};
-use wx_resource::{
+use wernyx::auth::{AuthIdentity, AuthProfile, AuthService, AuthenticationProvider, UserResolver};
+use wernyx::http::ApiError;
+use wernyx::metrics::testing::TestMetrics;
+use wernyx::tracing_subscriber::{Layer, layer::Context, layer::SubscriberExt as _};
+use wernyx_resource::{
     Owner,
     singular::{Get as _, Update as _},
 };
@@ -113,7 +113,7 @@ struct FixedIdentity(AuthIdentity);
 impl AuthenticationProvider for FixedIdentity {
     async fn authenticate(
         &self,
-        _: &wx_api::axum::http::request::Parts,
+        _: &wernyx::axum::http::request::Parts,
     ) -> Result<Option<AuthIdentity>, ApiError> {
         Ok(Some(self.0.clone()))
     }
@@ -173,7 +173,7 @@ async fn exercise_identity(repository: &PostgresUserRepository, pool: &Pool) -> 
 
     let (app, _) = router::endpoints(
         repository.clone(),
-        wx_api::pagination::CursorSigner::from_key([9; 32]),
+        wernyx::pagination::CursorSigner::from_key([9; 32]),
         AuthService::new(FixedIdentity(identity), repository.clone()),
     )
     .into_router()
@@ -209,7 +209,7 @@ async fn exercise_provisioning(
     .unwrap();
     let (app, _) = router::endpoints(
         repository.clone(),
-        wx_api::pagination::CursorSigner::from_key([9; 32]),
+        wernyx::pagination::CursorSigner::from_key([9; 32]),
         AuthService::new(FixedIdentity(identity.clone()), repository.clone()),
     )
     .into_router()
@@ -217,7 +217,7 @@ async fn exercise_provisioning(
     let spans = RecordedSpans::default();
     let response = {
         let _guard = tracing::subscriber::set_default(
-            wx_api::tracing_subscriber::registry().with(spans.clone()),
+            wernyx::tracing_subscriber::registry().with(spans.clone()),
         );
         app.oneshot(Request::builder().uri("/me").body(Body::empty())?)
             .await?
@@ -397,8 +397,8 @@ async fn exercise_provisioning(
 async fn page(repository: &PostgresUserRepository, query: &str) -> anyhow::Result<Value> {
     let (app, _) = router::endpoints(
         repository.clone(),
-        wx_api::pagination::CursorSigner::from_key([9; 32]),
-        wx_api::auth::testing::anonymous(),
+        wernyx::pagination::CursorSigner::from_key([9; 32]),
+        wernyx::auth::testing::anonymous(),
     )
     .into_router()
     .split_for_parts();
@@ -715,7 +715,7 @@ async fn exercise_search_fallback(
     pool: &Pool,
 ) -> anyhow::Result<()> {
     let client = pool.get().await?;
-    let filler = i32::try_from(wx_api::pagination::SEARCH_SCAN_BUDGET)? + 500;
+    let filler = i32::try_from(wernyx::pagination::SEARCH_SCAN_BUDGET)? + 500;
     client
         .execute(
             "INSERT INTO users (first_name, last_name)

@@ -1,5 +1,5 @@
 {
-  "name": "wixet-app-template-frontend",
+  "name": "wernyx-app-template-frontend",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -8,8 +8,8 @@
     "start": "ng serve",
     "build": "ng build",
     "check": "prettier --check src e2e *.ts && tsc --noEmit -p e2e/tsconfig.json && pnpm build",
-    "api:generate": "orval --config orval.config.ts && pnpm api:metadata && prettier --write \"${WX_CLIENT_DIR:-src/api}\"",
-    "api:metadata": "wx-api-lists ../backend/contract/openapi.json \"${WX_CLIENT_DIR:-src/api}/list-queries.ts\" --models ./client && wx-api-forms ../backend/contract/openapi.json \"${WX_CLIENT_DIR:-src/api}/body-rules.ts\" --models ./client",
+    "api:generate": "orval --config orval.config.ts && pnpm api:metadata && prettier --write \"${WERNYX_CLIENT_DIR:-src/api}\"",
+    "api:metadata": "wx-api-lists ../backend/contract/openapi.json \"${WERNYX_CLIENT_DIR:-src/api}/list-queries.ts\" --models ./client && wx-api-forms ../backend/contract/openapi.json \"${WERNYX_CLIENT_DIR:-src/api}/body-rules.ts\" --models ./client",
     "e2e": "playwright test"
   },
   "dependencies": {
@@ -20,9 +20,9 @@
     "@angular/platform-browser": "22.2.2",
     "@angular/router": "22.2.2",
     "@tanstack/angular-query-experimental": "5.104.1",
-    "@wernyx/api": "file:../.wixet/wx-angular/dist/api",
-    "@wernyx/auth": "file:../.wixet/wx-angular/dist/auth",
-    "@wernyx/ui": "file:../.wixet/wx-angular/dist/ui",
+    "@wernyx/api": "file:../.wernyx/wernyx-angular/dist/api",
+    "@wernyx/auth": "file:../.wernyx/wernyx-angular/dist/auth",
+    "@wernyx/ui": "file:../.wernyx/wernyx-angular/dist/ui",
     "better-auth": "1.7.29",
     "rxjs": "7.8.2",
     "tslib": "2.8.1"

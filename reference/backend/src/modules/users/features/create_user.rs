@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use utoipa::ToSchema;
 use validator::Validate;
-use wx_api::axum::{Json, extract::State, http::StatusCode};
+use wernyx::axum::{Json, extract::State, http::StatusCode};
 
 use super::super::{
     application::UseCases,
@@ -10,10 +10,10 @@ use super::super::{
         repository::UserRepository,
     },
 };
-use wx_api::http::{ApiError, ValidatedJson};
-use wx_api::input::trim;
+use wernyx::http::{ApiError, ValidatedJson};
+use wernyx::input::trim;
 
-#[wx_api::dto]
+#[wernyx::dto]
 #[derive(Debug, Deserialize, ToSchema, Validate)]
 pub struct UserCreateRequest {
     /// Between 1 and 100 characters after trimming surrounding whitespace.
@@ -37,7 +37,7 @@ impl From<UserCreateRequest> for NewUser {
     }
 }
 
-#[wx_api::endpoint]
+#[wernyx::endpoint]
 #[utoipa::path(
     post,
     path = "/users",

@@ -1,5 +1,5 @@
-use wx_api::application::ApplicationError;
-use wx_resource::Owner;
+use wernyx::application::ApplicationError;
+use wernyx_resource::Owner;
 
 use super::super::domain::model::AccountSummary;
 use crate::modules::{

@@ -1,11 +1,11 @@
 use super::{application::UseCases, domain::repository::NoteRepository, features};
 use crate::modules::users::api::AppUser;
-use wx_api::{auth::AuthService, mcp::Endpoints, pagination::CursorSigner};
-use wx_resource::crud::Crud;
+use wernyx::{auth::AuthService, mcp::Endpoints, pagination::CursorSigner};
+use wernyx_resource::crud::Crud;
 
 /// The state of the notes operations, REST and MCP: `Crud` for the generated CRUD, the use
 /// cases for the operations with other rules, and authentication (for `CurrentUser<AppUser>`).
-#[derive(Clone, wx_api::FromRef)]
+#[derive(Clone, wernyx::FromRef)]
 pub struct NotesState<R> {
     crud: Crud<R>,
     use_cases: UseCases<R>,

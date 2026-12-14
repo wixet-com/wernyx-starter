@@ -19,13 +19,14 @@ use syn::{
     visit::{self, Visit},
 };
 
-const STRUCTURE_GUIDE: &str = "wx_api::guides::application_structure (../.wixet/wx-api/crates/wx-api/docs/application-structure.md)";
-const ERRORS_GUIDE: &str = "wx_api::guides::errors (../.wixet/wx-api/crates/wx-api/docs/errors.md)";
+const STRUCTURE_GUIDE: &str = "wernyx::guides::application_structure (../.wernyx/wernyx/crates/wernyx/docs/application-structure.md)";
+const ERRORS_GUIDE: &str =
+    "wernyx::guides::errors (../.wernyx/wernyx/crates/wernyx/docs/errors.md)";
 const METRICS_GUIDE: &str =
-    "wx_api::guides::metrics (../.wixet/wx-api/crates/wx-api/docs/metrics.md)";
+    "wernyx::guides::metrics (../.wernyx/wernyx/crates/wernyx/docs/metrics.md)";
 const SCHEMA_GUIDE: &str = "docs/ai/database-schema.md";
 const PAGINATION_GUIDE: &str =
-    "wx_api::guides::pagination (../.wixet/wx-api/crates/wx-api/docs/pagination.md)";
+    "wernyx::guides::pagination (../.wernyx/wernyx/crates/wernyx/docs/pagination.md)";
 
 // ---------------------------------------------------------------------------------------------
 // Module structure
@@ -177,7 +178,7 @@ fn removed_layouts_do_not_come_back() {
             violations.push(
                 dir,
                 "exists".to_owned(),
-                "shared infrastructure lives in wx-api; do not keep shared/api_core aliases",
+                "shared infrastructure lives in wernyx; do not keep shared/api_core aliases",
                 STRUCTURE_GUIDE,
             );
         }
@@ -186,26 +187,26 @@ fn removed_layouts_do_not_come_back() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Public API dependencies of wx-api
+// Public API dependencies of wernyx
 // ---------------------------------------------------------------------------------------------
 
-const DEPENDENCIES_GUIDE: &str = "wx_api::guides::application_structure (../.wixet/wx-api/crates/wx-api/docs/application-structure.md), 'Public API dependencies'";
+const DEPENDENCIES_GUIDE: &str = "wernyx::guides::application_structure (../.wernyx/wernyx/crates/wernyx/docs/application-structure.md), 'Public API dependencies'";
 
-/// wx-api directory, from the `path` dependency in `Cargo.toml` (`../.wixet/wx-api/crates/wx-api`).
-fn wx_api_dir() -> PathBuf {
+/// wernyx directory, from the `path` dependency in `Cargo.toml` (`../.wernyx/wernyx/crates/wernyx`).
+fn wernyx_dir() -> PathBuf {
     let manifest = read(&root().join("Cargo.toml"));
     let path = section(&manifest, "dependencies")
-        .find(|line| line.split(['=', ' ', '.']).next() == Some("wx-api"))
+        .find(|line| line.split(['=', ' ', '.']).next() == Some("wernyx"))
         .and_then(|line| line.split("path = \"").nth(1))
         .and_then(|rest| rest.split('"').next())
-        .expect("Cargo.toml must declare `wx-api = { path = \"…\" }` in [dependencies]");
+        .expect("Cargo.toml must declare `wernyx = { path = \"…\" }` in [dependencies]");
     root().join(path)
 }
 
-/// Crates that `wx_api` reexports (`pub use <crate>;` in wx-api's `src/lib.rs`) because their
+/// Crates that `wernyx` reexports (`pub use <crate>;` in wernyx's `src/lib.rs`) because their
 /// types appear in its public API.
 fn reexported_crates() -> Vec<String> {
-    parse(&wx_api_dir().join("src/lib.rs"))
+    parse(&wernyx_dir().join("src/lib.rs"))
         .items
         .into_iter()
         .filter_map(|item| match item {
@@ -218,11 +219,11 @@ fn reexported_crates() -> Vec<String> {
         .collect()
 }
 
-/// `wx_api::axum::Router` is `axum::Router`: rules that forbid a crate also apply to its
+/// `wernyx::axum::Router` is `axum::Router`: rules that forbid a crate also apply to its
 /// reexport.
 fn canonical(path: &[String], reexported: &[String]) -> String {
     match path {
-        [first, second, ..] if first == "wx_api" && reexported.contains(second) => {
+        [first, second, ..] if first == "wernyx" && reexported.contains(second) => {
             path[1..].join("::")
         }
         _ => path.join("::"),
@@ -230,7 +231,7 @@ fn canonical(path: &[String], reexported: &[String]) -> String {
 }
 
 #[test]
-fn public_api_dependencies_have_the_version_of_wx_api() {
+fn public_api_dependencies_have_the_version_of_wernyx() {
     let mut violations = Violations::default();
     let reexported = reexported_crates();
     for expected in [
@@ -243,7 +244,7 @@ fn public_api_dependencies_have_the_version_of_wx_api() {
     ] {
         assert!(
             reexported.iter().any(|name| name == expected),
-            "wx_api must reexport `{expected}`: the test cannot read wx-api's src/lib.rs (../.wixet/wx-api/crates/wx-api)"
+            "wernyx must reexport `{expected}`: the test cannot read wernyx's src/lib.rs (../.wernyx/wernyx/crates/wernyx)"
         );
     }
 
@@ -261,7 +262,7 @@ fn public_api_dependencies_have_the_version_of_wx_api() {
             violations.push(
                 "Cargo.lock",
                 format!("has {} versions of `{package}`: {}", versions.len(), versions.join(", ")),
-                "types from two versions are not compatible: align the direct dependency with the version in wx-api's Cargo.toml",
+                "types from two versions are not compatible: align the direct dependency with the version in wernyx's Cargo.toml",
                 DEPENDENCIES_GUIDE,
             );
         }
@@ -275,7 +276,7 @@ fn public_api_dependencies_have_the_version_of_wx_api() {
             violations.push(
                 "Cargo.toml",
                 format!("declares axum in [{section_name}]"),
-                "use wx_api::axum: the application does not need Axum derives",
+                "use wernyx::axum: the application does not need Axum derives",
                 DEPENDENCIES_GUIDE,
             );
         }
@@ -308,12 +309,12 @@ const LAYER_RULES: &[LayerRule] = &[
             "tokio_postgres",
             "deadpool_postgres",
             "database",
-            "wx_api::http",
-            "wx_api::database",
-            "wx_api::application",
-            "wx_api::mcp",
-            "wx_resource::operation",
-            "wx_resource::crud::Crud",
+            "wernyx::http",
+            "wernyx::database",
+            "wernyx::application",
+            "wernyx::mcp",
+            "wernyx_resource::operation",
+            "wernyx_resource::crud::Crud",
         ],
         internal: &["application", "infrastructure", "features", "router"],
         idents: &[
@@ -336,10 +337,10 @@ const LAYER_RULES: &[LayerRule] = &[
             "tokio_postgres",
             "deadpool_postgres",
             "database",
-            "wx_api::http",
-            "wx_api::database",
-            "wx_api::mcp",
-            "wx_resource::operation",
+            "wernyx::http",
+            "wernyx::database",
+            "wernyx::mcp",
+            "wernyx_resource::operation",
         ],
         internal: &["infrastructure", "features", "router"],
         idents: &[
@@ -360,11 +361,11 @@ const LAYER_RULES: &[LayerRule] = &[
             "axum",
             "axum_valid",
             "validator",
-            "wx_api::http",
-            "wx_api::application",
-            "wx_api::mcp",
-            "wx_resource::operation",
-            "wx_resource::crud::Crud",
+            "wernyx::http",
+            "wernyx::application",
+            "wernyx::mcp",
+            "wernyx_resource::operation",
+            "wernyx_resource::crud::Crud",
         ],
         internal: &["application", "features", "router"],
         idents: &[
@@ -382,7 +383,7 @@ const LAYER_RULES: &[LayerRule] = &[
             "tokio_postgres",
             "deadpool_postgres",
             "database",
-            "wx_api::database",
+            "wernyx::database",
         ],
         internal: &["infrastructure"],
         idents: &["Pool", "Transaction"],
@@ -394,7 +395,7 @@ const LAYER_RULES: &[LayerRule] = &[
 // Between modules
 // ---------------------------------------------------------------------------------------------
 
-const CROSS_MODULE_GUIDE: &str = "wx_api::guides::application_structure (../.wixet/wx-api/crates/wx-api/docs/application-structure.md), 'Between modules'";
+const CROSS_MODULE_GUIDE: &str = "wernyx::guides::application_structure (../.wernyx/wernyx/crates/wernyx/docs/application-structure.md), 'Between modules'";
 
 /// Module path of a file in `src/` (`src/modules/users/mod.rs` → `modules::users`).
 fn module_path_of(file: &Path) -> Vec<String> {
@@ -561,14 +562,14 @@ fn cross_module_paths_are_resolved() {
         Some(path("modules::users::api::AppUser"))
     );
     assert_eq!(
-        resolve_in_crate(&module, &path("wx_api::http::ApiError")),
+        resolve_in_crate(&module, &path("wernyx::http::ApiError")),
         None
     );
 }
 
-const COMPONENTS_GUIDE: &str = "wx_api::guides::components (../.wixet/wx-api/crates/wx-api/docs/components.md), 'Configuration from code'";
+const COMPONENTS_GUIDE: &str = "wernyx::guides::components (../.wernyx/wernyx/crates/wernyx/docs/components.md), 'Configuration from code'";
 
-/// Functions that would change configuration or the subscriber behind `wx_api::run`'s back.
+/// Functions that would change configuration or the subscriber behind `wernyx::run`'s back.
 const FORBIDDEN_CONFIGURATION_CALLS: &[(&str, &str)] = &[
     (
         "set_var",
@@ -585,7 +586,7 @@ const FORBIDDEN_CONFIGURATION_CALLS: &[(&str, &str)] = &[
 ];
 
 #[test]
-fn configuration_is_passed_to_wx_api_not_patched_around_it() {
+fn configuration_is_passed_to_wernyx_not_patched_around_it() {
     let mut violations = Violations::default();
     for file in production_files(&root().join("src")) {
         let ast = parse(&file);
@@ -664,7 +665,7 @@ fn layers_only_depend_on_what_they_may() {
 // Routes
 // ---------------------------------------------------------------------------------------------
 
-const ROUTES_GUIDE: &str = "wx_api::guides::components (../.wixet/wx-api/crates/wx-api/docs/components.md), 'Routes and OpenAPI, declared once'";
+const ROUTES_GUIDE: &str = "wernyx::guides::components (../.wernyx/wernyx/crates/wernyx/docs/components.md), 'Routes and OpenAPI, declared once'";
 
 /// In `router.rs`, the method and path of each handler come only from its `#[utoipa::path]`:
 /// registering a route or listing OpenAPI paths by hand lets the router and `/openapi.json`
@@ -683,7 +684,7 @@ fn routes_are_declared_once_in_their_openapi_attribute() {
             violations.push(
                 &rel(&file),
                 what,
-                "register handlers with wx_api::routes! on an OpenApiRouter; the path lives only in #[utoipa::path]",
+                "register handlers with wernyx::routes! on an OpenApiRouter; the path lives only in #[utoipa::path]",
                 ROUTES_GUIDE,
             );
         }
@@ -715,7 +716,7 @@ fn handlers_extract_input_with_the_common_error_envelope() {
                     violations.push(
                         &rel(&file),
                         format!("extracts input with axum's `{raw}`"),
-                        &format!("use wx_api::http::{validated}: its errors use ApiErrorResponse, as the OpenAPI document states"),
+                        &format!("use wernyx::http::{validated}: its errors use ApiErrorResponse, as the OpenAPI document states"),
                         ROUTES_GUIDE,
                     );
                 }
@@ -725,7 +726,7 @@ fn handlers_extract_input_with_the_common_error_envelope() {
     violations.assert_none("input extractors");
 }
 
-const DTO_GUIDE: &str = "wx_api::guides::components (../.wixet/wx-api/crates/wx-api/docs/components.md), 'Input declared once'";
+const DTO_GUIDE: &str = "wernyx::guides::components (../.wernyx/wernyx/crates/wernyx/docs/components.md), 'Input declared once'";
 
 #[test]
 fn validated_inputs_document_their_rules_with_dto() {
@@ -737,8 +738,8 @@ fn validated_inputs_document_their_rules_with_dto() {
             for name in finder.found {
                 violations.push(
                     &rel(&file),
-                    format!("`{name}` derives `Validate` and a utoipa schema without `#[wx_api::dto]`"),
-                    "put #[wx_api::dto] above its #[derive(...)]: the OpenAPI constraints and defaults then come from #[validate] and #[serde(default)], and writing them by hand does not compile",
+                    format!("`{name}` derives `Validate` and a utoipa schema without `#[wernyx::dto]`"),
+                    "put #[wernyx::dto] above its #[derive(...)]: the OpenAPI constraints and defaults then come from #[validate] and #[serde(default)], and writing them by hand does not compile",
                     DTO_GUIDE,
                 );
             }
@@ -747,7 +748,7 @@ fn validated_inputs_document_their_rules_with_dto() {
     violations.assert_none("validated input DTOs");
 }
 
-/// Parameters that `wx_api::pagination::PageRequest` declares for every listing.
+/// Parameters that `wernyx::pagination::PageRequest` declares for every listing.
 const PAGE_PARAMETERS: &[&str] = &["limit", "after", "sort", "direction"];
 
 #[test]
@@ -770,7 +771,7 @@ fn listing_dtos_take_page_parameters_from_list_query() {
     violations.assert_none("listing DTOs");
 }
 
-const ENDPOINT_GUIDE: &str = "wx_api::guides::components (../.wixet/wx-api/crates/wx-api/docs/components.md), 'Operation derived from the signature'";
+const ENDPOINT_GUIDE: &str = "wernyx::guides::components (../.wernyx/wernyx/crates/wernyx/docs/components.md), 'Operation derived from the signature'";
 
 #[test]
 fn handler_security_is_derived_from_the_signature() {
@@ -800,12 +801,12 @@ fn undeclared_security_is_detected() {
         #[utoipa::path(get, path = "/a")]
         async fn missing() {}
         #[utoipa::path(get, path = "/b")]
-        #[wx_api::endpoint]
+        #[wernyx::endpoint]
         async fn below() {}
-        #[wx_api::endpoint]
+        #[wernyx::endpoint]
         #[utoipa::path(get, path = "/c")]
         async fn declared(CurrentUser(user): CurrentUser<User>) {}
-        type Me = wx_api::auth::CurrentUser<User>;
+        type Me = wernyx::auth::CurrentUser<User>;
         type Maybe = Option<OptionalUser<User>>;
         #[cfg(test)]
         mod tests {
@@ -816,8 +817,8 @@ fn undeclared_security_is_detected() {
     assert_eq!(
         found(code),
         [
-            "`missing` has `#[utoipa::path]` without `#[wx_api::endpoint]` right above it",
-            "`below` has `#[utoipa::path]` without `#[wx_api::endpoint]` right above it",
+            "`missing` has `#[utoipa::path]` without `#[wernyx::endpoint]` right above it",
+            "`below` has `#[utoipa::path]` without `#[wernyx::endpoint]` right above it",
             "type alias `Me` hides `CurrentUser`",
             "type alias `Maybe` hides `OptionalUser`",
         ]
@@ -825,7 +826,7 @@ fn undeclared_security_is_detected() {
 }
 
 /// Handlers outside `#[cfg(test)]` whose `#[utoipa::path]` is not preceded by
-/// `#[wx_api::endpoint]`, and type aliases that hide the user extractors from it.
+/// `#[wernyx::endpoint]`, and type aliases that hide the user extractors from it.
 #[derive(Default)]
 struct UndeclaredSecurity {
     found: Vec<(String, &'static str)>,
@@ -861,10 +862,10 @@ impl<'ast> Visit<'ast> for UndeclaredSecurity {
             if !declared {
                 self.found.push((
                     format!(
-                        "`{}` has `#[utoipa::path]` without `#[wx_api::endpoint]` right above it",
+                        "`{}` has `#[utoipa::path]` without `#[wernyx::endpoint]` right above it",
                         function.sig.ident
                     ),
-                    "put #[wx_api::endpoint] right above #[utoipa::path]: it documents the security that CurrentUser/OptionalUser apply, and writing security(...) by hand does not compile",
+                    "put #[wernyx::endpoint] right above #[utoipa::path]: it documents the security that CurrentUser/OptionalUser apply, and writing security(...) by hand does not compile",
                 ));
             }
         }
@@ -878,7 +879,7 @@ impl<'ast> Visit<'ast> for UndeclaredSecurity {
             if idents.iter().any(|ident| ident == extractor) {
                 self.found.push((
                     format!("type alias `{}` hides `{extractor}`", alias.ident),
-                    "write CurrentUser<User>/OptionalUser<User> in the handler signature: #[wx_api::endpoint] recognises them by name to document the security",
+                    "write CurrentUser<User>/OptionalUser<User> in the handler signature: #[wernyx::endpoint] recognises them by name to document the security",
                 ));
             }
         }
@@ -897,7 +898,7 @@ fn undeclared_dtos_are_detected() {
         struct Body { #[validate(length(max = 3))] #[schema(max_length = 3)] name: String }
         #[derive(Deserialize, utoipa::IntoParams, validator::Validate)]
         struct Query { limit: u16 }
-        #[wx_api::dto]
+        #[wernyx::dto]
         #[derive(Deserialize, ToSchema, Validate)]
         struct Declared { name: String }
         #[derive(Serialize, ToSchema)]
@@ -919,7 +920,7 @@ fn undeclared_dtos_are_detected() {
 }
 
 /// Structs outside `#[cfg(test)]` that derive `Validate` and `ToSchema`/`IntoParams` without
-/// `#[wx_api::dto]`, and `IntoParams` structs that declare a page parameter.
+/// `#[wernyx::dto]`, and `IntoParams` structs that declare a page parameter.
 #[derive(Default)]
 struct UndeclaredDtos {
     found: Vec<String>,
@@ -985,7 +986,7 @@ fn manual_routes_are_detected() {
     assert_eq!(count(manual), 4);
     let declared_once = r#"
         fn router() -> OpenApiRouter {
-            OpenApiRouter::new().routes(wx_api::routes!(features::me::handler::<R>)).with_state(s)
+            OpenApiRouter::new().routes(wernyx::routes!(features::me::handler::<R>)).with_state(s)
         }
     "#;
     assert_eq!(count(declared_once), 0);
@@ -1081,7 +1082,7 @@ fn metrics_follow_the_fixed_structure() {
             violations.push(
                 "Cargo.toml",
                 format!("declares opentelemetry in [{section_name}]"),
-                "use wx_api::opentelemetry, never another API version: metrics would be lost without an error",
+                "use wernyx::opentelemetry, never another API version: metrics would be lost without an error",
                 METRICS_GUIDE,
             );
         }
@@ -1099,7 +1100,7 @@ fn metrics_follow_the_fixed_structure() {
             violations.push(
                 &relative,
                 "imports `opentelemetry` directly".to_owned(),
-                "use wx_api::opentelemetry",
+                "use wernyx::opentelemetry",
                 METRICS_GUIDE,
             );
         }

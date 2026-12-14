@@ -13,12 +13,12 @@ services:
       retries: 30
 
   workspace:
-    image: wernyx-starter-dev:${WX_STARTER_IMAGE_TAG:-local}
+    image: wernyx-starter-dev:${WERNYX_STARTER_IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: tooling/Dockerfile
     init: true
-    user: "${WX_STARTER_UID:-1000}:${WX_STARTER_GID:-1000}"
+    user: "${WERNYX_STARTER_UID:-1000}:${WERNYX_STARTER_GID:-1000}"
     environment:
       HOME: /workspace/.cache/home
       CARGO_HOME: /workspace/.cache/cargo
@@ -30,7 +30,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    command: ["bash", "tooling/workspace", "serve", "${WX_STARTER_MODE:-app}", "${WX_APP_DIR:-.}"]
+    command: ["bash", "tooling/workspace", "serve", "${WERNYX_STARTER_MODE:-app}", "${WERNYX_APP_DIR:-.}"]
     healthcheck:
       test: ["CMD", "node", "-e", "Promise.all(['http://127.0.0.1:4200/', 'http://127.0.0.1:3000/health/ready'].map(async url => { if (!(await fetch(url)).ok) process.exitCode = 1; })).catch(() => process.exitCode = 1)"]
       start_period: 20m

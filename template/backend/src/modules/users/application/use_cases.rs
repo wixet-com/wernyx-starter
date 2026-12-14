@@ -5,7 +5,7 @@ use super::super::domain::{
     model::AppUser,
     repository::{UserDeletion, UserRepository},
 };
-use wx_api::application::ApplicationError;
+use wernyx::application::ApplicationError;
 
 /// Application entrypoints for user operations; handlers cannot access the repository.
 #[derive(Clone)]

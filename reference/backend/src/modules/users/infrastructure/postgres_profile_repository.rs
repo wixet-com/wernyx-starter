@@ -1,6 +1,6 @@
 use database::queries::users::{get_profile, update_profile};
 use deadpool_postgres::Pool;
-use wx_resource::{
+use wernyx_resource::{
     Owner,
     crud::Resource,
     singular::{Get, Update},

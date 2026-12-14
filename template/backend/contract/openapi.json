@@ -492,7 +492,7 @@
   },
   "info": {
     "description": "Notes of each user over REST and MCP.",
-    "title": "wixet-app-template",
+    "title": "wernyx-app-template",
     "version": "0.1.0"
   },
   "openapi": "3.1.0",

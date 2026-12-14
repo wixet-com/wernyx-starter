@@ -22,7 +22,7 @@ export MCP_RESOURCE_URL='http://localhost:3000/mcp'
 Stop Better Auth with `Ctrl+C`. Run the following in its terminal. This replaces the quick start configuration; back it up first if you have customized it. Keep `.env` and `auth.sqlite` to preserve the account and keys.
 
 ```sh
-cd "$HOME/.local/share/wixet-app-template-auth"
+cd "$HOME/.local/share/wernyx-app-template-auth"
 npm install --save-exact @better-auth/oauth-provider@1.7.29
 
 cat > auth.ts <<'EOF'
@@ -149,7 +149,7 @@ EOF
 npm run db:setup && npm run dev
 ```
 
-The recipe keeps `/api/auth/token` for REST testing. **Do not use this recipe as a production OAuth server**: anonymous client registration is open and the pages are minimal. For a real deployment, review pre-registered clients or CIMD, the pages, and session JWT handling as described in the [core guide](../../.wixet/wx-api/crates/wx-api/docs/mcp.md#authorization-server-with-better-auth).
+The recipe keeps `/api/auth/token` for REST testing. **Do not use this recipe as a production OAuth server**: anonymous client registration is open and the pages are minimal. For a real deployment, review pre-registered clients or CIMD, the pages, and session JWT handling as described in the [core guide](../../.wernyx/wernyx/crates/wernyx/docs/mcp.md#authorization-server-with-better-auth).
 
 ## 3. Check discovery
 

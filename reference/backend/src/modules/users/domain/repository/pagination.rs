@@ -13,7 +13,7 @@ pub struct UserFilters {
     pub last_name: Option<String>,
 }
 
-wx_api::keyset! {
+wernyx::keyset! {
     /// Users by id (the default), first name or last name.
     pub UserPagination {
         row: UserRecord,

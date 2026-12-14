@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 use uuid::Uuid;
-use wx_api::{
+use wernyx::{
     auth::testing,
     axum::{
         Router,
@@ -17,7 +17,7 @@ use wx_api::{
     mcp::testing::McpTestClient,
     pagination::CursorSigner,
 };
-use wx_resource::{
+use wernyx_resource::{
     Owner,
     crud::{CreateIn, Delete, Get, ListIn, Resource, Update},
     testing::OwnedResource,

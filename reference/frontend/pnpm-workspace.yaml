@@ -1,4 +1,4 @@
-# Single app, not a workspace. The @wernyx/* libraries come from ../.wixet/wx-angular/dist (`pnpm libs`) and are
+# Single app, not a workspace. The @wernyx/* libraries come from ../.wernyx/wernyx-angular/dist (`pnpm libs`) and are
 # injected (copied), so their Angular peers resolve to this app's node_modules (one copy of Angular).
 packages: []
 allowBuilds:

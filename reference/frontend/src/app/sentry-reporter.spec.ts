@@ -26,7 +26,7 @@ describe('sentryReporter', () => {
     const error = new Error('boom');
     reporter.capture({ error, source: 'uncaught', tags: { 'api.code': 'internal' } });
     expect(sdk.captureException).toHaveBeenCalledWith(error, {
-      mechanism: { type: 'auto.wixet.monitoring', handled: false },
+      mechanism: { type: 'auto.wernyx.monitoring', handled: false },
       captureContext: { tags: { 'api.code': 'internal', 'error.source': 'uncaught' } },
     });
 
@@ -47,7 +47,7 @@ describe('sentryReporter', () => {
       group: ['api-error', 'internal', '500'],
     });
     expect(sdk.captureException).toHaveBeenLastCalledWith(error, {
-      mechanism: { type: 'auto.wixet.monitoring', handled: true },
+      mechanism: { type: 'auto.wernyx.monitoring', handled: true },
       captureContext: {
         tags: { 'error.source': 'reported' },
         fingerprint: ['api-error', 'internal', '500'],

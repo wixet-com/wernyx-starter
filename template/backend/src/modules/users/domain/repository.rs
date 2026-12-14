@@ -12,7 +12,7 @@ pub enum UserDeletion {
 }
 
 /// The users port. The local user is provisioned and loaded by the resolver
-/// (`infrastructure::PostgresUserRepository`, `wx_api::auth::UserResolver`).
+/// (`infrastructure::PostgresUserRepository`, `wernyx::auth::UserResolver`).
 pub trait UserRepository: Clone + Send + Sync + 'static {
     fn delete(&self, id: Uuid) -> impl Future<Output = anyhow::Result<UserDeletion>> + Send;
 }

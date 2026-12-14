@@ -6,7 +6,7 @@ use super::super::domain::{
     model::{AppUser, NewUser, UserRecord},
     repository::{UserListQuery, UserRepository},
 };
-use wx_api::{
+use wernyx::{
     application::ApplicationError,
     pagination::{CursorPage, CursorSigner, PageRequest},
 };

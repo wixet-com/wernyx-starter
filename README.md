@@ -12,7 +12,7 @@
 
 <h1 align="center">wernyx-starter</h1>
 
-The harness for building applications on Wernyx: Rust backends on its libraries [`wx-api` and `wx-resource`](https://github.com/wixet-com/wernyx) and Angular frontends on [`wernyx-angular`](https://github.com/wixet-com/wernyx-angular). Give it to an agent with the product goal; [AGENTS.md](AGENTS.md) tells it where everything is and how to work.
+The harness for building applications on Wernyx: Rust backends on its libraries [`wernyx` and `wernyx-resource`](https://github.com/wixet-com/wernyx) and Angular frontends on [`wernyx-angular`](https://github.com/wixet-com/wernyx-angular). Give it to an agent with the product goal; [AGENTS.md](AGENTS.md) tells it where everything is and how to work.
 
 | Path | What it is |
 | --- | --- |
@@ -47,7 +47,7 @@ Open the loopback URL printed by `up`, then use **Create one** with a test addre
 
 | Command | Result |
 | --- | --- |
-| `./dev prepare` / `./dev doctor` | Fetches the pinned libraries into `.wixet/` and builds the tool image. `doctor` also validates Compose and reports tool versions. |
+| `./dev prepare` / `./dev doctor` | Fetches the pinned libraries into `.wernyx/` and builds the tool image. `doctor` also validates Compose and reports tool versions. |
 | `./dev schema` | Applies the desired schema to a disposable database and generates the Cornucopia crate. |
 | `./dev generate` | Regenerates the SQL bindings, starts the API to capture its OpenAPI document, and generates the Angular client, list and form metadata. |
 | `./dev up` | Starts the application with PostgreSQL and the local Better Auth, waits for readiness, and prints its URL. |
@@ -58,7 +58,7 @@ Open the loopback URL printed by `up`, then use **Create one** with a test addre
 
 Compose projects derive from the workspace path, with separate projects for verification. Angular gets an automatically assigned loopback port; the database and the identity service stay inside the project. Local Better Auth credentials are in memory, PostgreSQL uses its own volume, and verification logs and reports go to `artifacts/`.
 
-`tooling/dependencies.lock` pins each dependency to an exact Git commit. The runner prefers a local clone with that commit in `WX_LIBRARIES_DIR` (default: the parent directory), then fetches it from its remote. Work in progress in a local clone is never used: only the pinned commit.
+`tooling/dependencies.lock` pins each dependency to an exact Git commit. The runner prefers a local clone with that commit in `WERNYX_LIBRARIES_DIR` (default: the parent directory), then fetches it from its remote. Work in progress in a local clone is never used: only the pinned commit.
 
 The local database, identity provider and development proxy are development fixtures. Configure the product's identity provider, database and secrets for deployment.
 

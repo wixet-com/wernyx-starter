@@ -2,7 +2,7 @@
 
 This application **does not use migrations**. Its schema is declarative: `sql/schema/schema.sql` describes the complete desired state, and [pg-schema-diff](https://github.com/stripe/pg-schema-diff) computes and applies the statements needed to bring each database to that state. Do not create numbered migration files, `migrations/` directories, or `ALTER` scripts to apply changes.
 
-`wx-api` neither applies nor checks the schema at startup; this convention belongs to the application.
+`wernyx` neither applies nor checks the schema at startup; this convention belongs to the application.
 
 ## Single source of truth
 
@@ -22,7 +22,7 @@ Keep one plain-DDL schema file without `psql` meta-commands: tests execute it wi
    cornucopia fresh --url 'postgres://user:password@localhost:5432' sql/schema/schema.sql
    ```
 
-   Do not edit `crates/database` manually. `cornucopia.toml` sets the generated `deadpool-postgres` version to the one `wx_api` re-exports; keep them aligned when wx-api updates it.
+   Do not edit `crates/database` manually. `cornucopia.toml` sets the generated `deadpool-postgres` version to the one `wernyx` re-exports; keep them aligned when wernyx updates it.
 3. Run tests, including PostgreSQL tests that create an isolated schema from `schema.sql`, and schema workflow tests:
 
    ```sh
@@ -48,7 +48,7 @@ If the connection URL contains `sslmode=require`, pg-schema-diff uses it as supp
 
 ## Extensions
 
-The schema declares no extensions yet. An extension is declared in `schema.sql` too, with an explicit schema, as the reference application ([`.wixet/wernyx-starter/reference/backend`](../../../.wixet/wernyx-starter/reference/backend/docs/ai/database-schema.md#extensions)) does for `pg_trgm`: `CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;`. Dependent objects use qualified references (`public.gin_trgm_ops`) rather than relying on `search_path`, so they also work in tests that create tables in isolated schemas. pg-schema-diff schedules `CREATE EXTENSION` before dependent indexes. Also create it in `create_schema` (`src/modules/test_database_tests.rs`): concurrent tests cannot each run `CREATE EXTENSION IF NOT EXISTS` safely.
+The schema declares no extensions yet. An extension is declared in `schema.sql` too, with an explicit schema, as the reference application ([`.wernyx/wernyx-starter/reference/backend`](../../../.wernyx/wernyx-starter/reference/backend/docs/ai/database-schema.md#extensions)) does for `pg_trgm`: `CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;`. Dependent objects use qualified references (`public.gin_trgm_ops`) rather than relying on `search_path`, so they also work in tests that create tables in isolated schemas. pg-schema-diff schedules `CREATE EXTENSION` before dependent indexes. Also create it in `create_schema` (`src/modules/test_database_tests.rs`): concurrent tests cannot each run `CREATE EXTENSION IF NOT EXISTS` safely.
 
 A trusted extension such as `pg_trgm` (PostgreSQL 13+) needs only the database `CREATE` privilege, without superuser access. An untrusted extension requires an administrator to install it before applying the plan; agree on this before adding one.
 

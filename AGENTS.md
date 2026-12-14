@@ -2,17 +2,17 @@
 
 This repository is read by agents, not run as a product. It holds the golden path for a new application, the reference application with every pattern, the instructions, and the runner that both use. The libraries are in other repositories, pinned in `tooling/dependencies.lock`:
 
-- Wernyx (`wixet-com/wernyx`): the Rust workspace with the crates `wx-api` (core: configuration, authentication, validation, pagination, errors, MCP, observability) and `wx-resource` (one definition for a REST operation and its MCP tool, owned CRUD, contract tests). Both crates always come from the same commit.
+- Wernyx (`wixet-com/wernyx`): the Rust workspace with the crates `wernyx` (core: configuration, authentication, validation, pagination, errors, MCP, observability) and `wernyx-resource` (one definition for a REST operation and its MCP tool, owned CRUD, contract tests). Both crates always come from the same commit.
 - `wernyx-angular`: the Angular libraries `@wernyx/ui`, `@wernyx/api`, `@wernyx/auth` and `@wernyx/monitoring`.
 
-`./dev prepare` fetches them into `.wixet/` (ignored), preferring a local clone of the same commit in `WX_LIBRARIES_DIR` (default: the parent directory), named like its line in the lock (`wx-api`, `wx-angular`: clone them with that name, for example `git clone https://github.com/wixet-com/wernyx.git wx-api`; a clone with another name is ignored and the remote is used). In this checkout, `.wixet/wernyx-starter` points to the checkout itself, so the paths the template uses (`.wixet/wernyx-starter/reference/...`) resolve here and in an application.
+`./dev prepare` fetches them into `.wernyx/` (ignored), preferring a local clone of the same commit in `WERNYX_LIBRARIES_DIR` (default: the parent directory), named like its line in the lock (`wernyx`, `wernyx-angular`: clone them with that name, for example `git clone https://github.com/wixet-com/wernyx.git wernyx`; a clone with another name is ignored and the remote is used). In this checkout, `.wernyx/wernyx-starter` points to the checkout itself, so the paths the template uses (`.wernyx/wernyx-starter/reference/...`) resolve here and in an application.
 
 ## Map
 
 | Path | What it is |
 | --- | --- |
 | `template/` | The golden path: what `./new-app` copies. `template/AGENTS.md` becomes the application's `AGENTS.md`; `template/backend` (identity, `DELETE /me`, MCP, the contract and the `notes` resource, with its own `AGENTS.md`) and `template/frontend` (a blank Angular scaffold with the client generator, the proxy and Playwright). |
-| `reference/` | The reference application: `reference/backend` (package `wixet-reference`) and `reference/frontend`, covering every pattern with tests. Read its `docs/capabilities.md` for the map of patterns. Each part has its own `AGENTS.md`. |
+| `reference/` | The reference application: `reference/backend` (package `wernyx-reference`) and `reference/frontend`, covering every pattern with tests. Read its `docs/capabilities.md` for the map of patterns. Each part has its own `AGENTS.md`. |
 | `docs/new-application.md` | The guide for an application: create it, add a resource, compose it, test it, remove `notes`, and the table of patterns beyond an owned CRUD. |
 | `new-app` | Creates an application from `template/` and the runner, pinning this repository's commit. |
 | `dev`, `compose.yaml`, `tooling/` | The runner shared by every application: a Docker image with the toolchain, PostgreSQL, the local Better Auth fixture (`tooling/auth`), and the `prepare`, `schema`, `generate`, `up`, `verify` commands (`tooling/workspace`). `tooling/app-ci.yml` becomes the application's `.github/workflows/verify.yml`. |
@@ -24,10 +24,10 @@ When asked to build an application, do not build it here. Run `./new-app <lowerc
 
 ## Change the harness
 
-- The template stays minimal: what every application needs, with its tests, and one owned resource to copy. A pattern that only some applications need goes in the reference application, with a row in the patterns table of `docs/new-application.md`. Every reference to the template's package name is `wixet-app-template` (`wixet_app_template` in Rust), which `new-app` replaces.
+- The template stays minimal: what every application needs, with its tests, and one owned resource to copy. A pattern that only some applications need goes in the reference application, with a row in the patterns table of `docs/new-application.md`. Every reference to the template's package name is `wernyx-app-template` (`wernyx_app_template` in Rust), which `new-app` replaces.
 - The reference application covers every pattern and every operation of its contract on both sides (`pnpm api:coverage`). Keep reference-only policies (the public user CRUD) out of the template.
 - `tooling/`, `dev` and `compose.yaml` are copied into each application: a change reaches existing applications only when they copy it. Keep their behaviour the same in an application (`./dev <command>`) and here (`./dev template <command>`, `./dev reference <command>`).
-- Library changes go to their repositories (Wernyx and `wernyx-angular`, cloned as `../wx-api` and `../wx-angular`, each with its own `AGENTS.md`), not here. To take a new library commit, change `tooling/dependencies.lock` and verify the template and the reference against it. wx-api and wx-resource are one line, one commit.
+- Library changes go to their repositories (Wernyx and `wernyx-angular`, cloned as `../wernyx` and `../wernyx-angular`, each with its own `AGENTS.md`), not here. To take a new library commit, change `tooling/dependencies.lock` and verify the template and the reference against it. wernyx and wernyx-resource are one line, one commit.
 - The rules for each part are in `template/backend/AGENTS.md`, `reference/backend/AGENTS.md` and `reference/frontend/AGENTS.md`; read the one for the part you change.
 
 ## Verify
@@ -38,9 +38,9 @@ When asked to build an application, do not build it here. Run `./new-app <lowerc
 | Reference backend | `cd reference/backend && just check && just test-postgres 55419` |
 | Reference frontend | `cd reference/frontend && pnpm install --frozen-lockfile && pnpm check` |
 | The reference application end to end | `./dev reference verify` (schema, contract, Playwright suite on a fresh database) |
-| The runner and `new-app` | `./new-app smoke-test "$(mktemp -d)/smoke-test"` on a commit, then `./dev doctor` in the result (it fetches that commit from GitHub: push it first, or set `WX_LIBRARIES_DIR` to the parent of this checkout) |
+| The runner and `new-app` | `./new-app smoke-test "$(mktemp -d)/smoke-test"` on a commit, then `./dev doctor` in the result (it fetches that commit from GitHub: push it first, or set `WERNYX_LIBRARIES_DIR` to the parent of this checkout) |
 
-`.github/workflows/ci.yml` runs the same checks. Run `./dev prepare` first: the `just` and `pnpm` commands read the libraries from `.wixet/`.
+`.github/workflows/ci.yml` runs the same checks. Run `./dev prepare` first: the `just` and `pnpm` commands read the libraries from `.wernyx/`.
 
 ## Language
 

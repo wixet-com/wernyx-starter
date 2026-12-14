@@ -6,8 +6,8 @@ use uuid::Uuid;
 use super::super::domain::model::AppUser;
 use super::super::domain::repository::{UserDeletion, UserRepository};
 use super::UserMetrics;
-use wx_api::auth::{AuthIdentity, UserResolver};
-use wx_api::database::is_referenced;
+use wernyx::auth::{AuthIdentity, UserResolver};
+use wernyx::database::is_referenced;
 
 #[derive(Clone)]
 pub struct PostgresUserRepository {

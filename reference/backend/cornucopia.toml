@@ -7,7 +7,7 @@ name = "database"
 version = "0.1.0"
 publish = false
 
-# Cornucopia 1.0.1 generates deadpool-postgres 0.14; the version re-exported by wx-api is 0.15,
+# Cornucopia 1.0.1 generates deadpool-postgres 0.14; the version re-exported by wernyx is 0.15,
 # and Cargo.lock must contain a single version of it (AGENTS.md).
 [manifest.dependencies.deadpool-postgres]
 version = "0.15.0"

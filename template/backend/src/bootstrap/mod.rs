@@ -7,7 +7,7 @@ use crate::modules::{
         infrastructure::{PostgresUserRepository, UserMetrics},
     },
 };
-use wx_api::{
+use wernyx::{
     Application,
     auth::AuthService,
     components::{Auth, Cursors, Database, Mcp, Resources},
@@ -26,7 +26,7 @@ pub async fn build_app(resources: AppResources) -> anyhow::Result<Application> {
     let pool = resources.pool();
     let signer = resources.cursor_signer();
     // `run` has already installed the metrics provider: instruments are created here, once.
-    let user_metrics = UserMetrics::new(&wx_api::metrics::meter("users"));
+    let user_metrics = UserMetrics::new(&wernyx::metrics::meter("users"));
     let user_repository = PostgresUserRepository::new(pool.clone(), user_metrics);
     let auth = resources.auth_service(user_repository.clone()).await?;
     let note_repository = PostgresNoteRepository::new(pool);
@@ -35,7 +35,7 @@ pub async fn build_app(resources: AppResources) -> anyhow::Result<Application> {
     // MCP uses the same resolver: the token's `sub` is the same local user as in the API.
     let mcp = resources.mcp(user_repository, tools).await?;
     // The `Cargo.toml` name, version and description: OpenAPI `info` and MCP `serverInfo`.
-    Ok(Application::from_router(wx_api::service_info!(), router).with_mcp(mcp))
+    Ok(Application::from_router(wernyx::service_info!(), router).with_mcp(mcp))
 }
 
 /// Composes the modules: each one's routes and tools, built from one state. `build_app` and the

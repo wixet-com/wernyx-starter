@@ -10,12 +10,12 @@ use super::super::domain::{
     model::{NewProduct, ProductChanges},
     repository::{ProductFilters, ProductSort},
 };
-use wx_api::{
+use wernyx::{
     input::{multiline_text, trim, trim_multiline, trim_multiline_some, trim_optional, trim_some},
     pagination::ListQuery,
 };
 
-#[wx_api::dto]
+#[wernyx::dto]
 #[derive(Debug, Deserialize, ToSchema, JsonSchema, Validate)]
 #[serde(deny_unknown_fields)]
 pub struct ProductCreateRequest {
@@ -41,7 +41,7 @@ impl From<ProductCreateRequest> for NewProduct {
 }
 
 /// Fields to change; a field left out keeps its value.
-#[wx_api::dto]
+#[wernyx::dto]
 #[derive(Debug, Deserialize, ToSchema, JsonSchema, Validate)]
 #[serde(deny_unknown_fields)]
 pub struct ProductUpdateRequest {
@@ -67,7 +67,7 @@ impl From<ProductUpdateRequest> for ProductChanges {
 }
 
 /// Product listing filters; `limit`, `after`, `sort` and `direction` come from [`ListQuery`].
-#[wx_api::dto]
+#[wernyx::dto]
 #[derive(Debug, Deserialize, IntoParams, JsonSchema, Validate)]
 #[into_params(parameter_in = Query)]
 #[serde(deny_unknown_fields)]

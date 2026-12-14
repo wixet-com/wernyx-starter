@@ -1,6 +1,6 @@
 # Checks for the application's backend. `just` without arguments lists the recipes.
 #
-# Requires `./dev prepare` once (wx-api and wx-resource in ../.wixet), cargo-hack and cargo-deny
+# Requires `./dev prepare` once (wernyx and wernyx-resource in ../.wernyx), cargo-hack and cargo-deny
 # (`cargo install --locked cargo-hack cargo-deny`), Docker for `test-postgres` and
 # `contract-compat`, and jq. The libraries' checks are in their own repository.
 
@@ -44,7 +44,7 @@ msrv:
 
 # Clippy on each application feature.
 features:
-    cargo hack clippy -p wixet-reference --each-feature --exclude-features default --all-targets -- -D warnings
+    cargo hack clippy -p wernyx-reference --each-feature --exclude-features default --all-targets -- -D warnings
 
 # Dependency advisories (RustSec) and licenses, with deny.toml.
 deny:
@@ -55,7 +55,7 @@ deny:
 test-postgres port="55418":
     #!/usr/bin/env bash
     set -euo pipefail
-    name="wixet-reference-pg18-$$"
+    name="wernyx-reference-pg18-$$"
     docker run -d --rm --name "$name" -e POSTGRES_PASSWORD=postgres -p "127.0.0.1:{{port}}:5432" postgres:18 > /dev/null
     trap 'docker stop "$name" > /dev/null' EXIT
     # The image starts a temporary server for initdb: wait for the second "ready".

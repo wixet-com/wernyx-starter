@@ -1,10 +1,10 @@
-//! Business metrics of the users module (see `wx_api::guides::metrics`).
+//! Business metrics of the users module (see `wernyx::guides::metrics`).
 //!
 //! They live in `infrastructure/` because automatic provisioning happens in the
 //! `UserResolver`, which does not go through a use case. Metrics recorded from a use case go
 //! in `application/metrics.rs`.
 
-use wx_api::opentelemetry::metrics::{Counter, Meter};
+use wernyx::opentelemetry::metrics::{Counter, Meter};
 
 /// Instruments created once in `build_app` and cloned into each adapter.
 #[derive(Clone)]
@@ -13,7 +13,7 @@ pub struct UserMetrics {
 }
 
 impl UserMetrics {
-    /// `meter` is obtained with `wx_api::metrics::meter("users")`.
+    /// `meter` is obtained with `wernyx::metrics::meter("users")`.
     pub fn new(meter: &Meter) -> Self {
         Self {
             provisioned: meter

@@ -2,29 +2,29 @@
 
 ## Canonical core references
 
-Identity contracts, extractors, providers, JWKS caching, and AWS security are documented in the [wx-api authentication guide](../../../.wixet/wx-api/crates/wx-api/docs/authentication.md). Variables and features are in its [configuration guide](../../../.wixet/wx-api/crates/wx-api/docs/configuration.md). Both ship with the crate and appear in rustdoc; do not duplicate generic implementations or contracts here.
+Identity contracts, extractors, providers, JWKS caching, and AWS security are documented in the [wernyx authentication guide](../../../.wernyx/wernyx/crates/wernyx/docs/authentication.md). Variables and features are in its [configuration guide](../../../.wernyx/wernyx/crates/wernyx/docs/configuration.md). Both ship with the crate and appear in rustdoc; do not duplicate generic implementations or contracts here.
 
 This note describes only this backend's resolver and routes.
 
 ## Composition and routes
 
-`main` declares `.auth()` in `Components`. `bootstrap::build_app` constructs `PostgresUserRepository`, supplies it to `resources.auth_service(...)`, and passes the resulting `AuthService<AppUser>` to each module's `router::endpoints`, which stores it in its state (`UsersState`, `NotesState`, `AccountState`, which derive `wx_api::FromRef`). The resolver is in `src/modules/users/infrastructure/postgres_repository.rs`; it implements `wx_api::auth::UserResolver` using the local `AppUser` model from `users/domain/model.rs`.
+`main` declares `.auth()` in `Components`. `bootstrap::build_app` constructs `PostgresUserRepository`, supplies it to `resources.auth_service(...)`, and passes the resulting `AuthService<AppUser>` to each module's `router::endpoints`, which stores it in its state (`UsersState`, `NotesState`, `AccountState`, which derive `wernyx::FromRef`). The resolver is in `src/modules/users/infrastructure/postgres_repository.rs`; it implements `wernyx::auth::UserResolver` using the local `AppUser` model from `users/domain/model.rs`.
 
 - `GET /me`: protected; returns the loaded local user.
 - `DELETE /me` (`account` module): protected; deletes the authenticated account and all its notes, in two steps that can be retried after partial failure. The UUID comes from the loaded user. Returns `404` if concurrent deletion already removed it.
 - `GET /notes`, `POST /notes`, `GET`/`PATCH`/`DELETE /notes/{id}`: protected and restricted to the authenticated owner.
 
-There are no public application operations. Handlers convert identity/DTOs into use case inputs; they do not pass `CurrentUser` or `ApiError` to the application layer. The SQL owner always comes from the loaded local UUID (`wx_resource::Owner`), never the body/query. Missing and other users' notes return the same `404`. The core does not impose this authorization: the notes module implements it through `wx_resource::crud::Crud` and its owner-scoped SQL.
+There are no public application operations. Handlers convert identity/DTOs into use case inputs; they do not pass `CurrentUser` or `ApiError` to the application layer. The SQL owner always comes from the loaded local UUID (`wernyx_resource::Owner`), never the body/query. Missing and other users' notes return the same `404`. The core does not impose this authorization: the notes module implements it through `wernyx_resource::crud::Crud` and its owner-scoped SQL.
 
 ## MCP
 
-`main` declares `.mcp()` after `.auth()`, and `build_app` passes the same `PostgresUserRepository` resolver to `resources.mcp(...)`, with the tools of the modules' endpoints (`users::router::endpoints`, `notes::router::endpoints`; `account` has none), which bootstrap merges with their routes: each module builds its routes and tools from one state. The server is mounted with `Application::with_mcp`. `wx_api` handles all authorization (OAuth challenge, `MCP_RESOURCE_URL` audience, `mcp:read` scope and `mcp:write` for write tools, `Host`/`Origin`, local user); see [`wx_api::guides::mcp`](../../../.wixet/wx-api/crates/wx-api/docs/mcp.md).
+`main` declares `.mcp()` after `.auth()`, and `build_app` passes the same `PostgresUserRepository` resolver to `resources.mcp(...)`, with the tools of the modules' endpoints (`users::router::endpoints`, `notes::router::endpoints`; `account` has none), which bootstrap merges with their routes: each module builds its routes and tools from one state. The server is mounted with `Application::with_mcp`. `wernyx` handles all authorization (OAuth challenge, `MCP_RESOURCE_URL` audience, `mcp:read` scope and `mcp:write` for write tools, `Host`/`Origin`, local user); see [`wernyx::guides::mcp`](../../../.wernyx/wernyx/crates/wernyx/docs/mcp.md).
 
-- `whoami` tool: the same `#[wx_resource::operation]` as `GET /me` (`users/features/me.rs`), with `mcp(name = "whoami")`. No arguments.
+- `whoami` tool: the same `#[wernyx_resource::operation]` as `GET /me` (`users/features/me.rs`), with `mcp(name = "whoami")`. No arguments.
 - `list_notes` and `get_note` (read), `create_note` (additive write), `update_note` (idempotent write, input `{"id": …, "changes": {…}}`), and `delete_note` (destructive, idempotent write): the operations of `GET /notes`, `GET /notes/{id}`, `POST /notes`, `PATCH /notes/{id}`, and `DELETE /notes/{id}`, generated by the `resource!` declaration in `notes/features/mod.rs` and restricted to the token's user by the same use cases and SQL.
 - Account deletion is not a tool.
 - Better Auth must also act as an OAuth server (`oauthProvider`, `jwt` with `issuer` matching `AUTH_ISSUER`, `cimd`, `MCP_RESOURCE_URL` in `resources`, scopes `mcp:read` and `mcp:write`, and `name`/`email` in the access token for provisioning). The recipe is in the core guide. The [local MCP recipe](../local-mcp.md) uses open dynamic registration instead of CIMD, for development only.
-- Tests in `users/features/mod.rs` and `notes/tests.rs` use `wx_api::mcp::testing::McpTestClient` with a mock repository.
+- Tests in `users/features/mod.rs` and `notes/tests.rs` use `wernyx::mcp::testing::McpTestClient` with a mock repository.
 
 ## Resolver, provisioning, and lifecycle
 
@@ -46,4 +46,4 @@ TEST_DATABASE_URL='postgres://...' cargo test postgres_users -- --ignored
 TEST_DATABASE_URL='postgres://...' cargo test postgres_notes -- --ignored
 ```
 
-Module PostgreSQL tests create isolated schemas and require PostgreSQL 18 with `CREATE SCHEMA` permission. Do not use production. Startup tests check configuration and provider selection; JWT tests belong to `wx-api`.
+Module PostgreSQL tests create isolated schemas and require PostgreSQL 18 with `CREATE SCHEMA` permission. Do not use production. Startup tests check configuration and provider selection; JWT tests belong to `wernyx`.

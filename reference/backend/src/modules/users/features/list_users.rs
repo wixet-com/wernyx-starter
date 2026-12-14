@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use utoipa::IntoParams;
 use validator::Validate;
-use wx_api::axum::{Json, extract::State};
+use wernyx::axum::{Json, extract::State};
 
 use super::super::{
     application::UseCases,
@@ -10,14 +10,14 @@ use super::super::{
         repository::{UserFilters, UserRepository, UserSort},
     },
 };
-use wx_api::{
+use wernyx::{
     http::{ApiError, ValidatedQuery},
     input::trim_optional,
     pagination::{CursorPage, ListQuery},
 };
 
 /// User listing filters; `limit`, `after`, `sort` and `direction` come from [`ListQuery`].
-#[wx_api::dto]
+#[wernyx::dto]
 #[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Query)]
 #[serde(deny_unknown_fields)]
@@ -36,7 +36,7 @@ pub struct ListUsersFilters {
 
 pub type ListUsersRequest = ListQuery<UserSort, ListUsersFilters>;
 
-#[wx_api::endpoint]
+#[wernyx::endpoint]
 #[utoipa::path(
     get,
     path = "/users",

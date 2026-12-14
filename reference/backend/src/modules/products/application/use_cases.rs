@@ -1,9 +1,9 @@
 use uuid::Uuid;
-use wx_resource::{Owner, crud::Crud};
+use wernyx_resource::{Owner, crud::Crud};
 
 use super::super::domain::model::{NewProduct, Product};
 use super::super::domain::repository::{ProductFilters, ProductRepository, ProductSort};
-use wx_api::{
+use wernyx::{
     application::ApplicationError,
     pagination::{CursorPage, PageRequest},
 };

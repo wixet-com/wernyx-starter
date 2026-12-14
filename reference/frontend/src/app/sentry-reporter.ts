@@ -19,7 +19,7 @@ export interface SentryReporterOptions {
   readonly sampleRate?: number;
   /**
    * Same-origin path that forwards events to Sentry (for example `/monitoring`), so the CSP does not
-   * need Sentry's host and ad blockers do not drop them. See wx-angular docs/monitoring.md.
+   * need Sentry's host and ad blockers do not drop them. See wernyx-angular docs/monitoring.md.
    */
   readonly tunnel?: string;
 }
@@ -45,7 +45,7 @@ export function sentryReporter(options: SentryReporterOptions): ErrorReporter {
   return {
     capture: (report) => {
       captureException(report.error, {
-        mechanism: { type: 'auto.wixet.monitoring', handled: report.source === 'reported' },
+        mechanism: { type: 'auto.wernyx.monitoring', handled: report.source === 'reported' },
         captureContext: {
           tags: { ...report.tags, 'error.source': report.source },
           ...(report.group ? { fingerprint: [...report.group] } : {}),

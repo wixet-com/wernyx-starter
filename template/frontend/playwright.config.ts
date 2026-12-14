@@ -8,7 +8,7 @@ export default defineConfig({
     ['html', { outputFolder: '../artifacts/playwright/report', open: 'never' }],
   ],
   use: {
-    baseURL: process.env['WX_APP_URL'] ?? 'http://127.0.0.1:4200',
+    baseURL: process.env['WERNYX_APP_URL'] ?? 'http://127.0.0.1:4200',
     locale: 'en-US',
     trace: 'retain-on-failure',
   },

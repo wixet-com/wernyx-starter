@@ -1,6 +1,6 @@
 use std::future::Future;
 
-use wx_resource::{
+use wernyx_resource::{
     Owner,
     crud::{Create, CreateIn, Delete, Get, List, ListIn, Resource, Update},
 };
@@ -13,7 +13,7 @@ pub use pagination::{
     VariantFilters, VariantListQuery, VariantPagination, VariantPosition, VariantSort,
 };
 
-/// The products port: the owned-resource operations of `wx_resource::crud`, scoped by the
+/// The products port: the owned-resource operations of `wernyx_resource::crud`, scoped by the
 /// owner in SQL, and what other modules need for the account.
 pub trait ProductRepository:
     Resource<Item = Product>

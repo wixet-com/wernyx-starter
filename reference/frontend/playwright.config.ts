@@ -41,7 +41,7 @@ function apiEnvironment(): Record<string, string> {
     AUTH_AUDIENCE: authUrl,
     AUTH_JWKS_URL: `${authUrl}/api/auth/jwks`,
     MCP_RESOURCE_URL: `${apiUrl}/mcp`,
-    WX_RUNTIME: 'http',
+    WERNYX_RUNTIME: 'http',
     PORT: String(port.api),
     LOG_FORMAT: 'text',
   };

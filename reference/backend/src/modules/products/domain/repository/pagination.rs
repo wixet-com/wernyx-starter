@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::super::model::{Product, Variant};
-use wx_resource::{Scoped, ScopedIn};
+use wernyx_resource::{Scoped, ScopedIn};
 
 /// The client's filters. The owner is not one: `Crud::list` scopes them with the
 /// authenticated owner, and the cursor is bound to both.
@@ -14,7 +14,7 @@ pub struct ProductFilters {
     pub name: Option<String>,
 }
 
-wx_api::keyset! {
+wernyx::keyset! {
     /// Products by id (the default) or by name.
     pub ProductPagination {
         row: Product,
@@ -31,7 +31,7 @@ wx_api::keyset! {
 #[serde(deny_unknown_fields)]
 pub struct VariantFilters {}
 
-wx_api::keyset! {
+wernyx::keyset! {
     /// A product's variants by id.
     pub VariantPagination {
         row: Variant,

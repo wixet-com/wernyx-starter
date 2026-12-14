@@ -1,13 +1,13 @@
-use wx_api::axum::{Json, extract::State};
+use wernyx::axum::{Json, extract::State};
 
 use super::super::{application::UseCases, domain::model::AccountSummary};
 use crate::modules::{
     products::api::Products,
     users::api::{AppUser, Users},
 };
-use wx_api::{auth::CurrentUser, http::ApiError};
+use wernyx::{auth::CurrentUser, http::ApiError};
 
-#[wx_api::endpoint]
+#[wernyx::endpoint]
 #[utoipa::path(
     get,
     path = "/me/summary",

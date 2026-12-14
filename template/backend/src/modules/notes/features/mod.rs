@@ -1,6 +1,6 @@
 //! The notes operations, declared once with `resource!`, which generates `list_notes`,
 //! `get_note`, `create_note`, `update_note` and `delete_note`, REST and MCP. An operation with
-//! rules of its own is a `#[wx_resource::operation]` module here, listed in `custom` (see
+//! rules of its own is a `#[wernyx_resource::operation]` module here, listed in `custom` (see
 //! `duplicate_product` in the reference application).
 
 mod requests;
@@ -16,7 +16,7 @@ use super::{
 };
 use crate::modules::users::api::AppUser;
 
-wx_resource::resource! {
+wernyx_resource::resource! {
     /// The authenticated user's notes, through REST and MCP.
     pub Notes<R: NoteRepository>: Note {
         path: "/notes",

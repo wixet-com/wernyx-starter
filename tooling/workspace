@@ -22,14 +22,14 @@ export DATABASE_URL="postgres://postgres:local-development@postgres:5432/starter
 export AUTH_URL="$auth_url" API_URL=http://127.0.0.1:3000
 export AUTH_PROVIDER=better-auth-jwt AUTH_ISSUER="$AUTH_URL" AUTH_AUDIENCE="$AUTH_URL"
 export AUTH_JWKS_URL="$AUTH_URL/api/auth/jwks" MCP_RESOURCE_URL="$API_URL/mcp"
-export E2E_AUTH_PORT=3001 WX_RUNTIME=http LOG_FORMAT=text
+export E2E_AUTH_PORT=3001 WERNYX_RUNTIME=http LOG_FORMAT=text
 
 step() {
     printf '\n== %s ==\n' "$*"
 }
 
 prepare_frontend() {
-    local angular=.wixet/wx-angular
+    local angular=.wernyx/wernyx-angular
     step "Frontend dependencies"
     pnpm --dir "$angular" install --frozen-lockfile
     local library
@@ -100,7 +100,7 @@ start_api() {
     fi
     # The provider of the local identity service: the template's `auth-better-auth-jwt` feature.
     cargo_arguments+=(--features auth-better-auth-jwt)
-    PORT=3000 RUST_LOG=info,wx_api::observability=warn,tower_http=warn \
+    PORT=3000 RUST_LOG=info,wernyx::observability=warn,tower_http=warn \
         cargo run "${cargo_arguments[@]}" &
     children+=("$!")
     wait_for "$API_URL/health/ready" 900 "$!"
@@ -153,7 +153,7 @@ check_api() (
         printf 'OpenAPI changed. Run ./dev generate.\n' >&2
         return 1
     }
-    WX_CLIENT_DIR="$output/generated" pnpm --dir "$frontend" api:generate
+    WERNYX_CLIENT_DIR="$output/generated" pnpm --dir "$frontend" api:generate
     diff -ru "$frontend/src/api" "$output/generated" || {
         printf 'The Angular client changed. Run ./dev generate.\n' >&2
         return 1

@@ -29,7 +29,7 @@ import { ProfileDrawer, type ProfileDrawerResult } from './profile-drawer';
 const LATEST = 5;
 
 /**
- * The app's user (not Better Auth's): wx-api creates it on first access with the token.
+ * The app's user (not Better Auth's): wernyx creates it on first access with the token.
  *
  * - Summary: `GET /me/summary`.
  * - Profile: `GET /me/profile` (bio and language), edited with `PATCH /me/profile`. It is created with

@@ -10,7 +10,7 @@ The API downloads JWT keys at startup: it needs a reachable Better Auth service 
 
 ## 1. Prepare dependencies (once)
 
-`./dev prepare`, run from the application root (the wernyx-starter root in the harness), fetches `wx-api` and `wx-resource`, crates of the Wernyx workspace, into `.wixet/wx-api` at the commit pinned in `tooling/dependencies.lock`. The backend uses them as `path` dependencies (`../.wixet/wx-api/crates/wx-api` and `../.wixet/wx-api/crates/wx-resource`).
+`./dev prepare`, run from the application root (the wernyx-starter root in the harness), fetches `wernyx` and `wernyx-resource`, crates of the Wernyx workspace, into `.wernyx/wernyx` at the commit pinned in `tooling/dependencies.lock`. The backend uses them as `path` dependencies (`../.wernyx/wernyx/crates/wernyx` and `../.wernyx/wernyx/crates/wernyx-resource`).
 
 ```sh
 (cd .. && ./dev prepare)   # wernyx-starter: (cd ../.. && ./dev prepare)
@@ -26,37 +26,37 @@ fi
 Host port **55418** → container port **5432**, bound to loopback only, to avoid conflicts with an existing PostgreSQL server. These credentials are for local development only.
 
 ```sh
-docker run -d --name wixet-app-template-pg18 \
+docker run -d --name wernyx-app-template-pg18 \
   -e POSTGRES_USER=postgres \
   -e POSTGRES_PASSWORD=postgres \
-  -e POSTGRES_DB=wixet_app_template \
+  -e POSTGRES_DB=wernyx_app_template \
   -p 127.0.0.1:55418:5432 \
-  -v wixet-app-template-pg18-data:/var/lib/postgresql \
-  --health-cmd='pg_isready -h 127.0.0.1 -U postgres -d wixet_app_template' \
+  -v wernyx-app-template-pg18-data:/var/lib/postgresql \
+  --health-cmd='pg_isready -h 127.0.0.1 -U postgres -d wernyx_app_template' \
   --health-interval=2s --health-timeout=3s --health-retries=30 \
   postgres:18
 
 # Wait for the final server (not the temporary initdb server).
 for attempt in $(seq 1 60); do
-  [ "$(docker inspect -f '{{.State.Health.Status}}' wixet-app-template-pg18)" = healthy ] && break
+  [ "$(docker inspect -f '{{.State.Health.Status}}' wernyx-app-template-pg18)" = healthy ] && break
   sleep 1
 done
-test "$(docker inspect -f '{{.State.Health.Status}}' wixet-app-template-pg18)" = healthy
+test "$(docker inspect -f '{{.State.Health.Status}}' wernyx-app-template-pg18)" = healthy
 ```
 
-If the last check fails, inspect `docker logs wixet-app-template-pg18` before continuing. If port 55418 is taken, change it in both `-p` and `DATABASE_URL`.
+If the last check fails, inspect `docker logs wernyx-app-template-pg18` before continuing. If port 55418 is taken, change it in both `-p` and `DATABASE_URL`.
 
 ## 3. Configure and apply the schema
 
 Use the **same terminal**. The cursor key is stored outside the repository so it can be reused after restarts; it is not an access token.
 
 ```sh
-export DATABASE_URL='postgres://postgres:postgres@127.0.0.1:55418/wixet_app_template?sslmode=disable'
-mkdir -p "$HOME/.config/wixet-app-template"
-if [ ! -f "$HOME/.config/wixet-app-template/cursor-hmac-key" ]; then
-  (umask 077; openssl rand -base64 32 > "$HOME/.config/wixet-app-template/cursor-hmac-key")
+export DATABASE_URL='postgres://postgres:postgres@127.0.0.1:55418/wernyx_app_template?sslmode=disable'
+mkdir -p "$HOME/.config/wernyx-app-template"
+if [ ! -f "$HOME/.config/wernyx-app-template/cursor-hmac-key" ]; then
+  (umask 077; openssl rand -base64 32 > "$HOME/.config/wernyx-app-template/cursor-hmac-key")
 fi
-export CURSOR_HMAC_KEY="$(cat "$HOME/.config/wixet-app-template/cursor-hmac-key")"
+export CURSOR_HMAC_KEY="$(cat "$HOME/.config/wernyx-app-template/cursor-hmac-key")"
 
 pg-schema-diff plan --from-dsn "$DATABASE_URL" --to-dir sql/schema
 ```
@@ -78,8 +78,8 @@ You need **Node.js 24 LTS and npm**. This recipe runs email/password authenticat
 In **another terminal**, create a project outside the repository (use a new directory; the following `cat` commands write its files):
 
 ```sh
-mkdir -p "$HOME/.local/share/wixet-app-template-auth"
-cd "$HOME/.local/share/wixet-app-template-auth"
+mkdir -p "$HOME/.local/share/wernyx-app-template-auth"
+cd "$HOME/.local/share/wernyx-app-template-auth"
 npm init -y
 npm pkg set type=module
 npm install --save-exact better-auth@1.7.29 better-sqlite3 express@5
@@ -149,7 +149,7 @@ export AUTH_ISSUER='http://localhost:3001'
 export AUTH_AUDIENCE='http://localhost:3001'
 export AUTH_JWKS_URL='http://localhost:3001/api/auth/jwks'
 export MCP_RESOURCE_URL='http://localhost:3000/mcp'
-export WX_RUNTIME=http
+export WERNYX_RUNTIME=http
 export PORT=3000
 export LOG_FORMAT=text
 
@@ -172,8 +172,8 @@ Every other route needs a user (`401` without a token).
 With both services running, use another terminal. Node.js extracts the token without installing `jq`. The cookie is stored in a private file outside the repository:
 
 ```sh
-mkdir -p "$HOME/.local/share/wixet-app-template-auth"
-export AUTH_COOKIE_JAR="$HOME/.local/share/wixet-app-template-auth/session.cookies"
+mkdir -p "$HOME/.local/share/wernyx-app-template-auth"
+export AUTH_COOKIE_JAR="$HOME/.local/share/wernyx-app-template-auth/session.cookies"
 (umask 077; touch "$AUTH_COOKIE_JAR")
 
 # First time only: create the Better Auth account.
@@ -209,21 +209,21 @@ curl --fail-with-body -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:
 Stop the API and Better Auth with `Ctrl+C`, and PostgreSQL with:
 
 ```sh
-docker stop wixet-app-template-pg18
+docker stop wernyx-app-template-pg18
 ```
 
 Next time, **do not repeat `docker run`**:
 
 ```sh
-docker start wixet-app-template-pg18
+docker start wernyx-app-template-pg18
 ```
 
-Data remains in `wixet-app-template-pg18-data`. Wait until the container is `healthy`, repeat the exports in steps 3 and 5, and run `cargo run`. No need to apply the schema again unless it changes. If you installed `pg-schema-diff` with Go, add `$(go env GOPATH)/bin` to `PATH` or configure it in your shell.
+Data remains in `wernyx-app-template-pg18-data`. Wait until the container is `healthy`, repeat the exports in steps 3 and 5, and run `cargo run`. No need to apply the schema again unless it changes. If you installed `pg-schema-diff` with Go, add `$(go env GOPATH)/bin` to `PATH` or configure it in your shell.
 
 Before starting the API, start Better Auth in another terminal, without reinstalling or repeating `db:setup`:
 
 ```sh
-cd "$HOME/.local/share/wixet-app-template-auth"
+cd "$HOME/.local/share/wernyx-app-template-auth"
 npm run dev
 ```
 

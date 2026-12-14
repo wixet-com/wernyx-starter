@@ -1,6 +1,6 @@
 use deadpool_postgres::Pool;
 use uuid::Uuid;
-use wx_resource::{
+use wernyx_resource::{
     Owner,
     crud::{CreateIn, Delete, Get, ListIn, Resource, Update},
 };
@@ -9,7 +9,7 @@ use super::super::domain::model::{NewVariant, Variant, VariantChanges};
 use super::super::domain::repository::{
     VariantFilters, VariantListQuery, VariantPagination, VariantPosition, VariantSort,
 };
-use wx_api::pagination::SortDirection;
+use wernyx::pagination::SortDirection;
 
 /// A product's variants in PostgreSQL. Every statement takes the owner from `Owner`; listing
 /// and creating also take the product, which must be the owner's.

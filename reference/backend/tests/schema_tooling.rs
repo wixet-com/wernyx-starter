@@ -35,7 +35,7 @@ async fn tooling_schema_converges() {
         .expect("could not connect to TEST_DATABASE_URL");
     tokio::spawn(connection);
 
-    let database = format!("wx_schema_check_{}", unique_suffix());
+    let database = format!("wernyx_schema_check_{}", unique_suffix());
     admin
         .batch_execute(&format!("CREATE DATABASE {database}"))
         .await
@@ -222,7 +222,7 @@ fn server_url(url: &str) -> String {
 }
 
 fn tempdir() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("wx-cornucopia-check-{}", unique_suffix()));
+    let dir = std::env::temp_dir().join(format!("wernyx-cornucopia-check-{}", unique_suffix()));
     fs::create_dir_all(&dir).unwrap();
     dir
 }

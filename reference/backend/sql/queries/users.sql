@@ -1,8 +1,8 @@
 -- queries/users.sql
 --
--- Listings with hybrid search (template from wx_api::guides::pagination): they walk the
+-- Listings with hybrid search (template from wernyx::guides::pagination): they walk the
 -- ordered index with a row budget and, if that does not fill the page, use the trigram
--- index. Patterns arrive escaped by wx_api::database::contains_pattern.
+-- index. Patterns arrive escaped by wernyx::database::contains_pattern.
 
 --! insert_user
 -- The user and its profile, in one statement.

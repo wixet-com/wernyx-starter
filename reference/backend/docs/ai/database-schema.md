@@ -2,7 +2,7 @@
 
 This application **does not use migrations**. Its schema is declarative: `sql/schema/schema.sql` describes the complete desired state, and [pg-schema-diff](https://github.com/stripe/pg-schema-diff) computes and applies the statements needed to bring each database to that state. Do not create numbered migration files, `migrations/` directories, or `ALTER` scripts to apply changes.
 
-`wx-api` neither applies nor checks the schema at startup; this convention belongs to the application.
+`wernyx` neither applies nor checks the schema at startup; this convention belongs to the application.
 
 ## Single source of truth
 
@@ -22,7 +22,7 @@ Keep one plain-DDL schema file without `psql` meta-commands: tests execute it wi
    cornucopia fresh --url 'postgres://user:password@localhost:5432' sql/schema/schema.sql
    ```
 
-   Do not edit `crates/database` manually. `cornucopia.toml` sets the generated `deadpool-postgres` version to the one `wx_api` re-exports; keep them aligned when wx-api updates it.
+   Do not edit `crates/database` manually. `cornucopia.toml` sets the generated `deadpool-postgres` version to the one `wernyx` re-exports; keep them aligned when wernyx updates it.
 3. Run tests, including PostgreSQL tests that create an isolated schema from `schema.sql`, and schema workflow tests:
 
    ```sh

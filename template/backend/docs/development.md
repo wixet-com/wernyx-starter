@@ -2,7 +2,7 @@
 
 [← README](../README.md) · [Quick start](quickstart.md) · [Configuration](configuration.md)
 
-Run commands from the backend directory (the one with `Cargo.toml`). Run `./dev prepare` once from the root first: it fetches `wx-api` and `wx-resource` (crates of the Wernyx workspace, at the commit pinned in `tooling/dependencies.lock`) into `.wixet/wx-api`, so they are at `../.wixet/wx-api/crates/wx-api` and `../.wixet/wx-api/crates/wx-resource` from here. Once the application has its frontend, `./dev verify` from the application root runs the full verification in Docker Compose on a fresh PostgreSQL.
+Run commands from the backend directory (the one with `Cargo.toml`). Run `./dev prepare` once from the root first: it fetches `wernyx` and `wernyx-resource` (crates of the Wernyx workspace, at the commit pinned in `tooling/dependencies.lock`) into `.wernyx/wernyx`, so they are at `../.wernyx/wernyx/crates/wernyx` and `../.wernyx/wernyx/crates/wernyx-resource` from here. Once the application has its frontend, `./dev verify` from the application root runs the full verification in Docker Compose on a fresh PostgreSQL.
 
 ## Routine checks
 
@@ -29,7 +29,7 @@ cargo test
 cargo test --all-features
 cargo clippy --all-targets --all-features -- -D warnings
 # Core rustdoc, including its guides:
-cargo doc -p wx-api --all-features --no-deps --open
+cargo doc -p wernyx --all-features --no-deps --open
 ```
 
 ## PostgreSQL and schema tests
@@ -49,7 +49,7 @@ TEST_DATABASE_URL="$DATABASE_URL" cargo test --test schema_tooling -- --ignored
 - PostgreSQL tests use temporary schemas; do not run them against production.
 - `schema_tooling` creates and drops its own database: it needs those permissions and a disposable server. It checks schema convergence (an empty subsequent plan with no hazards) and that Cornucopia matches `crates/database`.
 - `postgres_users` tests identity lookup, first-access provisioning (with its spans and the `users.provisioned` metric), and user deletion.
-- `postgres_notes` tests owner isolation and pagination through HTTP, the owned-resource contract of `wx_resource::testing::OwnedResource` over the PostgreSQL repository, and account deletion with real modules: a note created between steps (`409 user_in_use`), failure to delete the user, and a retry that completes deletion.
+- `postgres_notes` tests owner isolation and pagination through HTTP, the owned-resource contract of `wernyx_resource::testing::OwnedResource` over the PostgreSQL repository, and account deletion with real modules: a note created between steps (`409 user_in_use`), failure to delete the user, and a retry that completes deletion.
 - `postgres_list_query_plans` checks generic listing plans: index-backed cursor continuation, without sorts or full scans.
 - `postgres_column_limits` checks that the length limits of the request bodies in `contract/openapi.json` match the `VARCHAR` columns that store them.
 
@@ -76,6 +76,6 @@ To locate a `500`, start with `RUST_LIB_BACKTRACE=1`; technical error details ar
 - [Application architecture](ai/engineering-decisions.md): module structure and composition.
 - [Authentication](ai/authentication.md) and [pagination](ai/pagination.md).
 - [Declarative schema](ai/database-schema.md): regenerate Cornucopia, review the plan, and authorize only agreed hazards.
-- [Canonical core guides](../../.wixet/wx-api/crates/wx-api/README.md): generic contracts, components, transactions, errors, metrics, and MCP.
+- [Canonical core guides](../../.wernyx/wernyx/crates/wernyx/README.md): generic contracts, components, transactions, errors, metrics, and MCP.
 - [Project rules](../AGENTS.md) and [contributing](../../CONTRIBUTING.md) (at the repository root).
-- The reference application, [`.wixet/wernyx-starter/reference/backend`](../../.wixet/wernyx-starter/reference/backend/docs/capabilities.md): nested resources, custom operations, hybrid search, and a model evaluation task.
+- The reference application, [`.wernyx/wernyx-starter/reference/backend`](../../.wernyx/wernyx-starter/reference/backend/docs/capabilities.md): nested resources, custom operations, hybrid search, and a model evaluation task.

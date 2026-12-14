@@ -5,8 +5,8 @@
 use std::future::Future;
 
 use uuid::Uuid;
-use wx_api::application::{ApplicationError, ConflictCode};
-use wx_resource::Owner;
+use wernyx::application::{ApplicationError, ConflictCode};
+use wernyx_resource::Owner;
 
 use super::{application::UseCases, domain::repository::UserRepository};
 
@@ -99,7 +99,7 @@ mod tests {
         async fn delete_all_owned(&self, _owner: Owner) -> Result<(), ApplicationError> {
             self.log.lock().unwrap().push(self.name);
             if self.fails {
-                return Err(ApplicationError::Internal(wx_api::anyhow::anyhow!(
+                return Err(ApplicationError::Internal(wernyx::anyhow::anyhow!(
                     "unavailable"
                 )));
             }

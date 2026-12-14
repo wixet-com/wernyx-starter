@@ -1,8 +1,8 @@
-# The libraries pinned in tooling/dependencies.lock, fetched into .wixet/ as `./dev prepare` does.
-# For private library repositories, create the `WX_LIBRARIES_TOKEN` secret with read access to
+# The libraries pinned in tooling/dependencies.lock, fetched into .wernyx/ as `./dev prepare` does.
+# For private library repositories, create the `WERNYX_LIBRARIES_TOKEN` secret with read access to
 # them (a fine-grained token with "Contents: read") and pass it as `token`.
 name: Pinned libraries
-description: Fetches the libraries pinned in tooling/dependencies.lock into .wixet/.
+description: Fetches the libraries pinned in tooling/dependencies.lock into .wernyx/.
 inputs:
   token:
     description: A token with read access to the library repositories.

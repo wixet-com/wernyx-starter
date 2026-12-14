@@ -1,10 +1,10 @@
-use wx_api::axum::{extract::State, http::StatusCode};
+use wernyx::axum::{extract::State, http::StatusCode};
 
 use super::super::{api::UserInUse, application::UseCases, domain::repository::UserRepository};
-use wx_api::http::{ApiError, ApiErrorResponse, Conflicts, ValidatedPath};
-use wx_api::input::IdRequest;
+use wernyx::http::{ApiError, ApiErrorResponse, Conflicts, ValidatedPath};
+use wernyx::input::IdRequest;
 
-#[wx_api::endpoint]
+#[wernyx::endpoint]
 #[utoipa::path(
     delete,
     path = "/users/{id}",

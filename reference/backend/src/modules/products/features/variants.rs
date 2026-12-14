@@ -6,7 +6,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
 use validator::Validate;
-use wx_api::input::{trim, trim_some};
+use wernyx::input::{trim, trim_some};
 
 use super::super::domain::{
     model::{NewVariant, Variant, VariantChanges},
@@ -14,7 +14,7 @@ use super::super::domain::{
 };
 use crate::modules::users::api::AppUser;
 
-wx_resource::resource! {
+wernyx_resource::resource! {
     /// The variants of the authenticated user's products, through REST and MCP.
     pub Variants<R: VariantRepository>: Variant {
         parent: "/products/{product_id}",
@@ -31,7 +31,7 @@ wx_resource::resource! {
     }
 }
 
-#[wx_api::dto]
+#[wernyx::dto]
 #[derive(Debug, Deserialize, ToSchema, JsonSchema, Validate)]
 #[serde(deny_unknown_fields)]
 pub struct VariantCreateRequest {
@@ -55,7 +55,7 @@ impl From<VariantCreateRequest> for NewVariant {
 }
 
 /// Fields to change; a field left out keeps its value.
-#[wx_api::dto]
+#[wernyx::dto]
 #[derive(Debug, Deserialize, ToSchema, JsonSchema, Validate)]
 #[serde(deny_unknown_fields)]
 pub struct VariantUpdateRequest {
@@ -79,8 +79,8 @@ impl From<VariantUpdateRequest> for VariantChanges {
 }
 
 /// Variant listing filters: none yet; `limit`, `after` and `direction` come from
-/// `wx_api::pagination::ListQuery`.
-#[wx_api::dto]
+/// `wernyx::pagination::ListQuery`.
+#[wernyx::dto]
 #[derive(Debug, Deserialize, IntoParams, JsonSchema, Validate)]
 #[into_params(parameter_in = Query)]
 #[serde(deny_unknown_fields)]

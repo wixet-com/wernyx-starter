@@ -21,7 +21,7 @@ use super::{
 };
 use crate::modules::users::api::AppUser;
 
-wx_resource::resource! {
+wernyx_resource::resource! {
     /// The authenticated user's products, through REST and MCP.
     pub Products<R: ProductRepository>: Product {
         path: "/products",

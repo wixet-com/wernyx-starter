@@ -8,9 +8,9 @@ use super::super::domain::repository::{
     UserDeletion, UserListQuery, UserPosition, UserRepository, UserSort,
 };
 use super::UserMetrics;
-use wx_api::auth::{AuthIdentity, UserResolver};
-use wx_api::database::{contains_pattern, is_referenced};
-use wx_api::pagination::{SEARCH_SCAN_BUDGET, SortDirection};
+use wernyx::auth::{AuthIdentity, UserResolver};
+use wernyx::database::{contains_pattern, is_referenced};
+use wernyx::pagination::{SEARCH_SCAN_BUDGET, SortDirection};
 
 #[derive(Clone)]
 pub struct PostgresUserRepository {

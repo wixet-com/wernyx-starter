@@ -1,7 +1,7 @@
 use std::future::Future;
 
 use uuid::Uuid;
-use wx_resource::{crud::Resource, singular};
+use wernyx_resource::{crud::Resource, singular};
 
 use super::model::{NewUser, Profile, ProfileChanges, UserRecord};
 
@@ -30,7 +30,7 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
     fn delete(&self, id: Uuid) -> impl Future<Output = anyhow::Result<UserDeletion>> + Send;
 }
 
-/// The profile port: a singular resource of `wx_resource`, read and changed by its owner. It is
+/// The profile port: a singular resource of `wernyx_resource`, read and changed by its owner. It is
 /// created with the user (`UserRepository::create` and the resolver's provisioning).
 pub trait ProfileRepository:
     Resource<Item = Profile> + singular::Get + singular::Update<Changes = ProfileChanges>

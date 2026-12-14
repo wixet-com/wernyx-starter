@@ -4,12 +4,12 @@ use super::{
     features,
 };
 use crate::modules::users::api::AppUser;
-use wx_api::{auth::AuthService, mcp::Endpoints, pagination::CursorSigner};
-use wx_resource::{ResourceState, crud::Crud};
+use wernyx::{auth::AuthService, mcp::Endpoints, pagination::CursorSigner};
+use wernyx_resource::{ResourceState, crud::Crud};
 
 /// The state of the products operations, REST and MCP: `Crud` for the generated CRUD, the use
 /// cases for the operations with other rules, and authentication (for `CurrentUser<AppUser>`).
-#[derive(Clone, wx_api::FromRef)]
+#[derive(Clone, wernyx::FromRef)]
 pub struct ProductsState<R> {
     crud: Crud<R>,
     use_cases: UseCases<R>,

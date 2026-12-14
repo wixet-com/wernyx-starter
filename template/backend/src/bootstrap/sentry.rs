@@ -22,7 +22,7 @@ use sentry::{
     protocol::{Context, Event},
 };
 use std::sync::Arc;
-use wx_api::tracing_subscriber::{
+use wernyx::tracing_subscriber::{
     Layer, Registry,
     filter::{LevelFilter, filter_fn},
 };
@@ -108,7 +108,7 @@ mod tests {
     use super::*;
     use serde_json::json;
     use tower::ServiceExt;
-    use wx_api::{
+    use wernyx::{
         Application,
         axum::{body::Body, http::Request, response::IntoResponse as _, routing::get},
         http::ApiError,
@@ -129,7 +129,7 @@ mod tests {
                 "/busy",
                 get(|| async { ApiError::RequestTimeout.into_response() }),
             );
-        let app = Application::from_router(wx_api::service_info!(), router).into_router();
+        let app = Application::from_router(wernyx::service_info!(), router).into_router();
         let request = Request::get(uri)
             .header("x-request-id", "req-42")
             .body(Body::empty())

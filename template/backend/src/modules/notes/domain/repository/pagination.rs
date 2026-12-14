@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::super::model::Note;
-use wx_resource::Scoped;
+use wernyx_resource::Scoped;
 
 /// The client's filters. The owner is not one: `Crud::list` scopes them with the
 /// authenticated owner, and the cursor is bound to both.
@@ -14,7 +14,7 @@ pub struct NoteFilters {
     pub title: Option<String>,
 }
 
-wx_api::keyset! {
+wernyx::keyset! {
     /// Notes by id (the default) or by title.
     pub NotePagination {
         row: Note,

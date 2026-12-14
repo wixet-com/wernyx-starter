@@ -2,7 +2,7 @@
 //! TEST_DATABASE_URL=postgres://... cargo test postgres_list_query_plans -- --ignored
 //!
 //! Prepared statements may run with a generic plan, without knowing the values. Each listing
-//! must follow one of the templates in `wx_api::guides::pagination`:
+//! must follow one of the templates in `wernyx::guides::pagination`:
 //!
 //! - Stable (filters within an indexed scope): the cursor position reaches the index
 //!   (`Index Cond`), the branch without a cursor is discarded by a `One-Time Filter`, and the

@@ -2,20 +2,20 @@
 set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
-export WX_STARTER_UID="$(id -u)" WX_STARTER_GID="$(id -g)"
-export WX_STARTER_IMAGE_TAG
-WX_STARTER_IMAGE_TAG=$(git hash-object tooling/Dockerfile)
-image="wernyx-starter-dev:$WX_STARTER_IMAGE_TAG"
+export WERNYX_STARTER_UID="$(id -u)" WERNYX_STARTER_GID="$(id -g)"
+export WERNYX_STARTER_IMAGE_TAG
+WERNYX_STARTER_IMAGE_TAG=$(git hash-object tooling/Dockerfile)
+image="wernyx-starter-dev:$WERNYX_STARTER_IMAGE_TAG"
 workspace_hash=$(printf '%s' "$PWD" | git hash-object --stdin)
 project="wx-${workspace_hash:0:12}"
 # The application: this directory in an application; `template` or `reference` in wernyx-starter.
-export WX_STARTER_MODE=app WX_APP_DIR=.
+export WERNYX_STARTER_MODE=app WERNYX_APP_DIR=.
 if [[ "${1:-}" == template || "${1:-}" == reference ]]; then
     [[ -d "$1/backend" ]] || { printf 'Only wernyx-starter has the %s application.\n' "$1" >&2; exit 2; }
-    WX_APP_DIR="$1"
+    WERNYX_APP_DIR="$1"
     project="$project-$1"
     if [[ "$1" == reference ]]; then
-        WX_STARTER_MODE=reference
+        WERNYX_STARTER_MODE=reference
     fi
     shift
 fi
@@ -36,8 +36,8 @@ ensure_image() {
 }
 
 require_app_file() {
-    if [[ ! -f "$WX_APP_DIR/$1" ]]; then
-        printf 'The application needs %s. Follow AGENTS.md to start an application, or run ./dev reference up in wernyx-starter.\n' "$WX_APP_DIR/$1" >&2
+    if [[ ! -f "$WERNYX_APP_DIR/$1" ]]; then
+        printf 'The application needs %s. Follow AGENTS.md to start an application, or run ./dev reference up in wernyx-starter.\n' "$WERNYX_APP_DIR/$1" >&2
         exit 2
     fi
 }
@@ -48,8 +48,8 @@ case "${1:-help}" in
         ensure_image
         if [[ "$1" == doctor ]]; then
             compose config --quiet
-            docker run --rm --network=none --user "$WX_STARTER_UID:$WX_STARTER_GID" \
-                --volume "$PWD:/workspace" "$image" bash tooling/workspace doctor "$WX_STARTER_MODE" "$WX_APP_DIR"
+            docker run --rm --network=none --user "$WERNYX_STARTER_UID:$WERNYX_STARTER_GID" \
+                --volume "$PWD:/workspace" "$image" bash tooling/workspace doctor "$WERNYX_STARTER_MODE" "$WERNYX_APP_DIR"
         fi
         ;;
     up)
@@ -85,10 +85,10 @@ case "${1:-help}" in
         compose up -d --wait postgres
         ensure_image
         log="$action"
-        if [[ "$WX_APP_DIR" != . ]]; then
-            log="$WX_APP_DIR-$log"
+        if [[ "$WERNYX_APP_DIR" != . ]]; then
+            log="$WERNYX_APP_DIR-$log"
         fi
-        compose run --rm --no-deps workspace bash tooling/workspace "$action" "$WX_STARTER_MODE" "$WX_APP_DIR" \
+        compose run --rm --no-deps workspace bash tooling/workspace "$action" "$WERNYX_STARTER_MODE" "$WERNYX_APP_DIR" \
             2>&1 | tee "artifacts/$log.log"
         ;;
     status)

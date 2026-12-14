@@ -7,7 +7,7 @@ mod tests {
     use serde_json::{Value, json};
     use tower::ServiceExt;
     use uuid::Uuid;
-    use wx_api::axum::{
+    use wernyx::axum::{
         body::{Body, to_bytes},
         http::{Method, Request, StatusCode},
         response::Response,
@@ -48,7 +48,7 @@ mod tests {
     /// Router with simulated authentication: `authenticated` decides whether there is an identity.
     async fn send_as(repository: &FakeRepository, authenticated: bool, method: Method) -> Response {
         use crate::modules::users::domain::model::AppUser;
-        use wx_api::auth::testing;
+        use wernyx::auth::testing;
 
         let auth = if authenticated {
             testing::authenticated(AppUser {
@@ -78,7 +78,7 @@ mod tests {
     #[tokio::test]
     async fn every_protected_route_requires_a_linked_user() {
         let repository = FakeRepository::default();
-        let checked = wx_api::auth::testing::assert_user_required(|auth| {
+        let checked = wernyx::auth::testing::assert_user_required(|auth| {
             router::endpoints(repository.clone(), auth).into_router()
         })
         .await;
@@ -103,10 +103,10 @@ mod tests {
         assert!(repository.delete_requests.lock().unwrap().is_empty());
     }
 
-    fn mcp_client() -> wx_api::mcp::testing::McpTestClient {
+    fn mcp_client() -> wernyx::mcp::testing::McpTestClient {
         use crate::modules::users::domain::model::AppUser;
 
-        wx_api::mcp::testing::McpTestClient::authenticated(
+        wernyx::mcp::testing::McpTestClient::authenticated(
             AppUser {
                 id: USER_ID,
                 email: "ana@example.test".into(),
@@ -115,7 +115,7 @@ mod tests {
             },
             router::endpoints(
                 FakeRepository::default(),
-                wx_api::auth::testing::anonymous(),
+                wernyx::auth::testing::anonymous(),
             )
             .into_tools(),
         )
@@ -163,7 +163,7 @@ mod tests {
     #[tokio::test]
     async fn use_cases_map_repository_outcomes_to_application_errors() {
         use crate::modules::users::application::UseCases;
-        use wx_api::application::ApplicationError;
+        use wernyx::application::ApplicationError;
 
         let cases = UseCases::new(FakeRepository::default());
         cases.delete_user(USER_ID).await.unwrap();

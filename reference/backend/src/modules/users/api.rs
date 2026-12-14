@@ -5,7 +5,7 @@
 use std::future::Future;
 
 use uuid::Uuid;
-use wx_api::{
+use wernyx::{
     application::{ApplicationError, ConflictCode},
     pagination::CursorSigner,
 };

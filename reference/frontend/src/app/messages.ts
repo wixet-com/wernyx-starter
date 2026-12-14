@@ -9,7 +9,7 @@ import { WX_EN, WX_ES, type Translation } from '@wernyx/ui';
 export const APP_EN = {
   ...WX_EN,
   ...API_EN,
-  // Codes of this API that are not common to every wx-api API (`apiErrorKey(error, ['user_in_use'])`).
+  // Codes of this API that are not common to every Wernyx API (`apiErrorKey(error, ['user_in_use'])`).
   api: {
     ...API_EN.api,
     errors: {
@@ -36,7 +36,7 @@ export const APP_EN = {
   auth: {
     footer: 'Secure sign-in',
     brand: {
-      headline: 'An Angular base for every wx-api backend.',
+      headline: 'An Angular base for every wernyx backend.',
       contract: 'The client is generated from the OpenAPI contract',
       cache: 'Data and cache with TanStack Query',
       provider: 'Sign-in decoupled from the provider',
@@ -192,7 +192,7 @@ export const APP_ES: Translation<typeof APP_EN> = {
   auth: {
     footer: 'Acceso seguro',
     brand: {
-      headline: 'Una base Angular para cualquier backend de wx-api.',
+      headline: 'Una base Angular para cualquier backend de wernyx.',
       contract: 'El cliente se genera desde el contrato OpenAPI',
       cache: 'Datos y caché con TanStack Query',
       provider: 'Acceso desacoplado del proveedor',

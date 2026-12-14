@@ -7,14 +7,14 @@ use super::super::{
     domain::{model::Product, repository::ProductRepository},
 };
 use crate::modules::users::api::AppUser;
-use wx_api::application::ApplicationError;
-use wx_resource::Owner;
+use wernyx::application::ApplicationError;
+use wernyx_resource::Owner;
 
 /// Creates a copy of one of the authenticated user's products, with the same name and
 /// description, and returns the copy with its own id.
 ///
 /// A missing product and another user's product both answer `not_found`.
-#[wx_resource::operation(
+#[wernyx_resource::operation(
     http(
         post = "/products/{id}/duplicate",
         tag = "Products",

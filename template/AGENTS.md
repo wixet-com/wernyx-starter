@@ -16,9 +16,9 @@ This application was created from the wernyx-starter template. It has the local 
 
 ## Start from a product request
 
-1. Run `./dev doctor`. It fetches the libraries and the wernyx-starter commit pinned in `tooling/dependencies.lock` into `.wixet/` and builds the tool image.
+1. Run `./dev doctor`. It fetches the libraries and the wernyx-starter commit pinned in `tooling/dependencies.lock` into `.wernyx/` and builds the tool image.
 2. Record the product behavior and observable acceptance scenarios in one OpenSpec change under `openspec/`. In that change's `tasks.md`, list the work in integration order and how to verify each scenario.
-3. Read [the new application guide](.wixet/wernyx-starter/docs/new-application.md), the guides it names, and the reference module that matches each need before writing the feature.
+3. Read [the new application guide](.wernyx/wernyx-starter/docs/new-application.md), the guides it names, and the reference module that matches each need before writing the feature.
 4. Implement the smallest complete product flow in the backend: add the product's resources next to `notes` as the guide shows, then remove `notes`. Run `./dev schema` after changing the SQL schema or queries, and `./dev generate` after changing the API, before using its generated Angular client.
 5. Add the Angular entry point (`frontend/src/main.ts`, `index.html`, `styles.css`), the screens, and a Playwright test for each requested flow. Run `./dev up` for interactive work and `./dev verify` on the integrated result. Update `tasks.md` as checks pass and report the results with the command output under `artifacts/`.
 
@@ -28,25 +28,25 @@ All paths exist after `./dev prepare` (or `./dev doctor`).
 
 | Need | Source |
 | --- | --- |
-| Rust composition, settings, authentication, and HTTP | `.wixet/wx-api/crates/wx-api/docs/` (`components.md`, `configuration.md`, `authentication.md`) and `backend/src/bootstrap/`. |
-| Owned CRUD and shared REST/MCP operations | `.wixet/wx-api/crates/wx-resource/docs/` (`resources.md`, `operations.md`), `backend/src/modules/notes/`, and `.wixet/wernyx-starter/reference/backend/src/modules/products/` for custom operations and nested variants. |
-| Patterns beyond an owned CRUD | The table in [the new application guide](.wixet/wernyx-starter/docs/new-application.md#3-beyond-an-owned-crud) and `.wixet/wernyx-starter/reference/backend/docs/capabilities.md`. |
+| Rust composition, settings, authentication, and HTTP | `.wernyx/wernyx/crates/wernyx/docs/` (`components.md`, `configuration.md`, `authentication.md`) and `backend/src/bootstrap/`. |
+| Owned CRUD and shared REST/MCP operations | `.wernyx/wernyx/crates/wernyx-resource/docs/` (`resources.md`, `operations.md`), `backend/src/modules/notes/`, and `.wernyx/wernyx-starter/reference/backend/src/modules/products/` for custom operations and nested variants. |
+| Patterns beyond an owned CRUD | The table in [the new application guide](.wernyx/wernyx-starter/docs/new-application.md#3-beyond-an-owned-crud) and `.wernyx/wernyx-starter/reference/backend/docs/capabilities.md`. |
 | PostgreSQL and typed queries | `backend/docs/ai/database-schema.md`, `backend/sql/schema/` and `backend/sql/queries/`. |
-| Angular providers, sign-in, lists and forms | `.wixet/wx-angular/docs/` and `.wixet/wernyx-starter/reference/frontend/src/app/`. Follow the reference's application configuration and the screens that match the product need. |
-| Browser tests against the real stack | `.wixet/wernyx-starter/reference/frontend/e2e/`. Use its fixtures and error checks as references for the application's own tests. |
+| Angular providers, sign-in, lists and forms | `.wernyx/wernyx-angular/docs/` and `.wernyx/wernyx-starter/reference/frontend/src/app/`. Follow the reference's application configuration and the screens that match the product need. |
+| Browser tests against the real stack | `.wernyx/wernyx-starter/reference/frontend/e2e/`. Use its fixtures and error checks as references for the application's own tests. |
 
 Read the reference as a reference: implement the domains, data and screens requested for this product. Keep reference-only policies, such as the public user CRUD, out of the application.
 
 ## Application contract with the runner
 
-- `backend/src/main.rs` uses typed `wx_api::Components`, chooses its identity provider from the environment (the runner builds it with the `auth-better-auth-jwt` feature and configures the local Better Auth), listens on `PORT` and serves `/health/ready` and `/openapi.json` through the library. Module composition stays in `backend/src/bootstrap`; modules go under `backend/src/modules`, and each module's REST routes and MCP tools are composed once with `Endpoints`.
+- `backend/src/main.rs` uses typed `wernyx::Components`, chooses its identity provider from the environment (the runner builds it with the `auth-better-auth-jwt` feature and configures the local Better Auth), listens on `PORT` and serves `/health/ready` and `/openapi.json` through the library. Module composition stays in `backend/src/bootstrap`; modules go under `backend/src/modules`, and each module's REST routes and MCP tools are composed once with `Endpoints`.
 - `backend/sql/schema/schema.sql` is the desired schema; SQL queries go in `backend/sql/queries`. `./dev schema` generates `backend/crates/database`. `./dev generate` captures the live contract in `backend/contract/openapi.json` and generates the Angular client in `frontend/src/api`. Keep those outputs in version control and never edit them by hand.
 - `frontend/src/main.ts` bootstraps Angular; the Angular config also expects `frontend/src/index.html` and `frontend/src/styles.css`. Use the provided same-origin proxy for `/api` and `/auth` (the development identity service is a fixture of the runner). Feature code goes in `frontend/src/app`; browser tests under `frontend/e2e` run against the application the runner starts.
-- Use `wx_resource::resource!` for standard owned CRUD, `#[wx_resource::operation]` for other use cases shared by REST and MCP, and `#[wx_api::endpoint]` with `wx_api::routes!` for REST-only handlers. Business endpoints require an authenticated user unless the product requires public access; `contract_tests.rs` lists the operations that answer without credentials.
+- Use `wernyx_resource::resource!` for standard owned CRUD, `#[wernyx_resource::operation]` for other use cases shared by REST and MCP, and `#[wernyx::endpoint]` with `wernyx::routes!` for REST-only handlers. Business endpoints require an authenticated user unless the product requires public access; `contract_tests.rs` lists the operations that answer without credentials.
 - Accounts are linked by verified issuer and subject. Each owned query binds the authenticated owner, and isolation between two users is tested against PostgreSQL. Reuse the library's validation, error envelope, session and API providers.
 
 ## Verify and hand off
 
 `./dev verify` is the same check locally and in CI (`.github/workflows/verify.yml`): generated SQL bindings, Rust formatting, lint and tests (also against PostgreSQL), the live API contract, the generated Angular client, the Angular build, OpenSpec and the browser suite, on a fresh database. Give each worker its OpenSpec change, writable scope and acceptance evidence; keep independent changes in separate worktrees, and run verification again on the integrated result.
 
-To update the libraries or the reference, change their commits in `tooling/dependencies.lock` (wx-api and wx-resource are one repository and one commit) and run `./dev verify`. Follow [CONTRIBUTING.md](CONTRIBUTING.md) for commits and publication.
+To update the libraries or the reference, change their commits in `tooling/dependencies.lock` (wernyx and wernyx-resource are one repository and one commit) and run `./dev verify`. Follow [CONTRIBUTING.md](CONTRIBUTING.md) for commits and publication.

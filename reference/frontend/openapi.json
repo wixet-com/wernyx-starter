@@ -795,8 +795,8 @@
     }
   },
   "info": {
-    "description": "Reference application for wx-api: users and their products over REST and MCP.",
-    "title": "wixet-reference",
+    "description": "Wernyx reference application: users and their products over REST and MCP.",
+    "title": "wernyx-reference",
     "version": "0.2.0"
   },
   "openapi": "3.1.0",

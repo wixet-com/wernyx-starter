@@ -5,7 +5,7 @@
 # `pnpm check`).
 #
 # Every job that builds code fetches the libraries pinned in tooling/dependencies.lock into
-# .wixet/ (.github/actions/libraries).
+# .wernyx/ (.github/actions/libraries).
 name: CI
 
 on:
@@ -43,7 +43,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/libraries
         with:
-          token: ${{ secrets.WX_LIBRARIES_TOKEN || github.token }}
+          token: ${{ secrets.WERNYX_LIBRARIES_TOKEN || github.token }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -72,7 +72,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/libraries
         with:
-          token: ${{ secrets.WX_LIBRARIES_TOKEN || github.token }}
+          token: ${{ secrets.WERNYX_LIBRARIES_TOKEN || github.token }}
       # `just msrv` installs the toolchain declared in `rust-version`.
       - uses: Swatinem/rust-cache@v2
         with:
@@ -113,7 +113,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/libraries
         with:
-          token: ${{ secrets.WX_LIBRARIES_TOKEN || github.token }}
+          token: ${{ secrets.WERNYX_LIBRARIES_TOKEN || github.token }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -143,7 +143,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/libraries
         with:
-          token: ${{ secrets.WX_LIBRARIES_TOKEN || github.token }}
+          token: ${{ secrets.WERNYX_LIBRARIES_TOKEN || github.token }}
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           manifest-path: ${{ matrix.app }}/backend/Cargo.toml
@@ -166,7 +166,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: ./.github/actions/libraries
         with:
-          token: ${{ secrets.WX_LIBRARIES_TOKEN || github.token }}
+          token: ${{ secrets.WERNYX_LIBRARIES_TOKEN || github.token }}
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: reference/frontend/package.json
@@ -175,10 +175,10 @@ jobs:
           node-version: 24
           cache: pnpm
           cache-dependency-path: |
-            .wixet/wx-angular/pnpm-lock.yaml
+            .wernyx/wernyx-angular/pnpm-lock.yaml
             reference/frontend/pnpm-lock.yaml
-      - name: Build the wx-angular libraries
-        working-directory: .wixet/wx-angular
+      - name: Build the wernyx-angular libraries
+        working-directory: .wernyx/wernyx-angular
         run: pnpm install --frozen-lockfile && pnpm build:libs
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
@@ -193,7 +193,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/libraries
         with:
-          token: ${{ secrets.WX_LIBRARIES_TOKEN || github.token }}
+          token: ${{ secrets.WERNYX_LIBRARIES_TOKEN || github.token }}
       - run: ./dev reference verify
       - uses: actions/upload-artifact@v4
         if: always()
@@ -211,13 +211,13 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/libraries
         with:
-          token: ${{ secrets.WX_LIBRARIES_TOKEN || github.token }}
+          token: ${{ secrets.WERNYX_LIBRARIES_TOKEN || github.token }}
       - run: ./new-app smoke-test "$RUNNER_TEMP/smoke-test"
       - name: The template's name is gone
-        run: '! grep -rI -e wixet-app-template -e wixet_app_template "$RUNNER_TEMP/smoke-test"'
+        run: '! grep -rI -e wernyx-app-template -e wernyx_app_template "$RUNNER_TEMP/smoke-test"'
       # The application's own `./dev prepare` would fetch this commit of wernyx-starter, which a
       # pull request's merge commit is not; it reads the same libraries from this checkout.
-      - run: ln -s "$GITHUB_WORKSPACE/.wixet" "$RUNNER_TEMP/smoke-test/.wixet"
+      - run: ln -s "$GITHUB_WORKSPACE/.wernyx" "$RUNNER_TEMP/smoke-test/.wernyx"
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy

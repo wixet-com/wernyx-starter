@@ -1,8 +1,8 @@
 # Reference frontend guidelines
 
-The reference frontend (`reference/frontend` in wernyx-starter) is the reference app for [wx-angular](https://github.com/wixet-com/wernyx-angular): an Angular frontend built on its libraries (`@wernyx/ui`, `@wernyx/api`, `@wernyx/auth`, `@wernyx/monitoring`) that covers every operation of the reference backend (`../backend`, package `wixet-reference`). Both are part of the wernyx-starter repository; `./dev prepare` fetches wx-angular into `../.wixet/wx-angular` and the Wernyx workspace (`wx-api`, `wx-resource`) into `../.wixet/wx-api`, at the commits pinned in `tooling/dependencies.lock`. It installs the libraries from `../.wixet/wx-angular/dist` (`pnpm libs`) and does not import their sources.
+The reference frontend (`reference/frontend` in wernyx-starter) is the reference app for [wernyx-angular](https://github.com/wixet-com/wernyx-angular): an Angular frontend built on its libraries (`@wernyx/ui`, `@wernyx/api`, `@wernyx/auth`, `@wernyx/monitoring`) that covers every operation of the reference backend (`../backend`, package `wernyx-reference`). Both are part of the wernyx-starter repository; `./dev prepare` fetches wernyx-angular into `../.wernyx/wernyx-angular` and the Wernyx workspace (`wernyx`, `wernyx-resource`) into `../.wernyx/wernyx`, at the commits pinned in `tooling/dependencies.lock`. It installs the libraries from `../.wernyx/wernyx-angular/dist` (`pnpm libs`) and does not import their sources.
 
-Read `README.md` (scripts) and `docs/development.md` (services, end-to-end tests), and wx-angular's guide for the library you are using: `../.wixet/wx-angular/docs/api.md`, `auth.md`, `monitoring.md`, `new-app.md`, `docs/ai/modern-stack.md`, `projects/ui/docs/` and its records in `docs/decisions/`.
+Read `README.md` (scripts) and `docs/development.md` (services, end-to-end tests), and wernyx-angular's guide for the library you are using: `../.wernyx/wernyx-angular/docs/api.md`, `auth.md`, `monitoring.md`, `new-app.md`, `docs/ai/modern-stack.md`, `projects/ui/docs/` and its records in `docs/decisions/`.
 
 ## Authorship
 
@@ -13,16 +13,16 @@ Read `README.md` (scripts) and `docs/development.md` (services, end-to-end tests
 
 ## Libraries
 
-- Use the `@wernyx/*` libraries through their public API; never copy their code into the app. What every application would need goes into a library in wernyx-angular, not into the reference app. The exception is the choice of provider: the Sentry adapter (`src/app/sentry-reporter.ts`) belongs to the app ([wx-angular decision 0007](https://github.com/wixet-com/wernyx-angular/blob/main/docs/decisions/0007-error-monitoring.md)).
-- A change that needs the libraries and the app to change together is two changes: first wx-angular, then this app against its new build (`pnpm libs`).
-- The client in `src/api/` is generated: never edit it. If another shape is needed, change `orval.config.ts`, or `wx-api-lists`, `wx-api-forms` or the library in wx-angular. No runtime schemas (zod); forms check the generated body rules with `bodyRules`.
+- Use the `@wernyx/*` libraries through their public API; never copy their code into the app. What every application would need goes into a library in wernyx-angular, not into the reference app. The exception is the choice of provider: the Sentry adapter (`src/app/sentry-reporter.ts`) belongs to the app ([wernyx-angular decision 0007](https://github.com/wixet-com/wernyx-angular/blob/main/docs/decisions/0007-error-monitoring.md)).
+- A change that needs the libraries and the app to change together is two changes: first wernyx-angular, then this app against its new build (`pnpm libs`).
+- The client in `src/api/` is generated: never edit it. If another shape is needed, change `orval.config.ts`, or `wx-api-lists`, `wx-api-forms` or the library in wernyx-angular. No runtime schemas (zod); forms check the generated body rules with `bodyRules`.
 
 ## Contract
 
 - Everything in the repository is written in English: code, comments, test names, error texts, guides and markdown files. Commit messages, pull requests, issues and review comments too. The Spanish dictionary (`APP_ES`) is product content and stays in Spanish; test data may be in another language when the text is what is tested.
 - User-visible texts come from the i18n dictionaries by key, in every supported language; never hard-code UI text in a component.
 - The app covers every operation of the reference backend (`pnpm api:coverage`, part of `pnpm check`). When the contract changes, bring it with `pnpm api:pull && pnpm api:generate` and adapt the screens; do not add an operation to `SKIPPED` without a reason.
-- Every error code the contract declares has a text in every language; `messages.spec.ts` fails otherwise. A code common to every wx-api API (`api.errors`, `api.issues`) goes in `API_EN`/`API_ES` of `@wernyx/api`, in wx-angular; a code of the reference backend alone (`user_in_use`, `in_use`) goes in `src/app/messages.ts`. An issue code of an API's own validator gets its text in the app's `api.issues` and is declared with `fieldIssueText(error, { issueCodes })`; otherwise the field shows the generic "Invalid value.".
+- Every error code the contract declares has a text in every language; `messages.spec.ts` fails otherwise. A code common to every Wernyx API (`api.errors`, `api.issues`) goes in `API_EN`/`API_ES` of `@wernyx/api`, in wernyx-angular; a code of the reference backend alone (`user_in_use`, `in_use`) goes in `src/app/messages.ts`. An issue code of an API's own validator gets its text in the app's `api.issues` and is declared with `fieldIssueText(error, { issueCodes })`; otherwise the field shows the generic "Invalid value.".
 - Every error that reaches the application from the API is an `ApiError`; texts are chosen by its stable `code`, never by `message`.
 - Validate with `pnpm check` before considering a change done; for a narrow change, at least `pnpm typecheck` and `pnpm test`. If the contract changed, `pnpm api:check` and `pnpm api:coverage`. When a change touches a flow that `e2e/` covers (sign-in, forms, listings, API errors), also run `pnpm e2e` (docs/development.md), or `./dev reference verify` from the wernyx-starter root; it needs the API's database and is not part of `pnpm check`.
 
@@ -30,7 +30,7 @@ Read `README.md` (scripts) and `docs/development.md` (services, end-to-end tests
 
 - Do not relax types (`any`, `as never`, `@ts-ignore`, non-null `!` to silence the compiler), validation, permissions or accessibility. Form rules come from the generated schema.
 - Files are formatted with Prettier (`.prettierrc`): run `pnpm format` before finishing; `pnpm format:check`, part of `pnpm check`, fails on an unformatted file. `.prettierignore` lists only generated files (the contract, the generated client, the lockfile, build output); do not add hand-written files to it.
-- Standalone components, signals, Signal Forms, zoneless, `inject`, `host` bindings (wx-angular's `docs/ai/modern-stack.md`).
+- Standalone components, signals, Signal Forms, zoneless, `inject`, `host` bindings (wernyx-angular's `docs/ai/modern-stack.md`).
 
 ## End-to-end tests
 

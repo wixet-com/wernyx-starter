@@ -2,13 +2,13 @@
 
 ## Canonical core references
 
-Identity contracts, extractors, providers, JWKS caching, and AWS security are documented in the [wx-api authentication guide](https://github.com/wixet-com/wernyx/blob/main/crates/wx-api/docs/authentication.md). Variables and features are in its [configuration guide](https://github.com/wixet-com/wernyx/blob/main/crates/wx-api/docs/configuration.md). Both ship with the crate and appear in rustdoc; do not duplicate generic implementations or contracts here.
+Identity contracts, extractors, providers, JWKS caching, and AWS security are documented in the [wernyx authentication guide](https://github.com/wixet-com/wernyx/blob/main/crates/wernyx/docs/authentication.md). Variables and features are in its [configuration guide](https://github.com/wixet-com/wernyx/blob/main/crates/wernyx/docs/configuration.md). Both ship with the crate and appear in rustdoc; do not duplicate generic implementations or contracts here.
 
 This note describes only this backend's resolver and routes.
 
 ## Composition and routes
 
-`main` declares `.auth()` in `Components`. `bootstrap::build_app` constructs `PostgresUserRepository`, supplies it to `resources.auth_service(...)`, and passes the resulting `AuthService<AppUser>` to each module's `router::endpoints`, which stores it in its state (`UsersState`, `ProductsState`, which derive `wx_api::FromRef`). The resolver is in `src/modules/users/infrastructure/postgres_repository.rs`; it implements `wx_api::auth::UserResolver` using the local `AppUser` model from `users/domain/model.rs`.
+`main` declares `.auth()` in `Components`. `bootstrap::build_app` constructs `PostgresUserRepository`, supplies it to `resources.auth_service(...)`, and passes the resulting `AuthService<AppUser>` to each module's `router::endpoints`, which stores it in its state (`UsersState`, `ProductsState`, which derive `wernyx::FromRef`). The resolver is in `src/modules/users/infrastructure/postgres_repository.rs`; it implements `wernyx::auth::UserResolver` using the local `AppUser` model from `users/domain/model.rs`.
 
 - `GET /me`: protected; returns the loaded local user.
 - `GET`/`PATCH /me/profile`: protected; the user's profile, keyed by the user alone (no id in the request). It is created in the same statement as the user, also by first-access provisioning; a user without one gets `404`.
@@ -21,14 +21,14 @@ Handlers convert identity/DTOs into use case inputs; they do not pass `CurrentUs
 
 ## MCP
 
-`main` declares `.mcp()` after `.auth()`, and `build_app` passes the same `PostgresUserRepository` resolver to `resources.mcp(...)`, with the tools of the modules' endpoints (`users::router::endpoints`, `profile_endpoints`, `products::router::endpoints`, `variant_endpoints`), which bootstrap merges with their routes: each module builds its routes and tools from one state. The server is mounted with `Application::with_mcp`. `wx_api` handles all authorization (OAuth challenge, `MCP_RESOURCE_URL` audience, `mcp:read` scope and `mcp:write` for write tools, `Host`/`Origin`, local user); see [`wx_api::guides::mcp`](https://github.com/wixet-com/wernyx/blob/main/crates/wx-api/docs/mcp.md).
+`main` declares `.mcp()` after `.auth()`, and `build_app` passes the same `PostgresUserRepository` resolver to `resources.mcp(...)`, with the tools of the modules' endpoints (`users::router::endpoints`, `profile_endpoints`, `products::router::endpoints`, `variant_endpoints`), which bootstrap merges with their routes: each module builds its routes and tools from one state. The server is mounted with `Application::with_mcp`. `wernyx` handles all authorization (OAuth challenge, `MCP_RESOURCE_URL` audience, `mcp:read` scope and `mcp:write` for write tools, `Host`/`Origin`, local user); see [`wernyx::guides::mcp`](https://github.com/wixet-com/wernyx/blob/main/crates/wernyx/docs/mcp.md).
 
-- `whoami` tool: the same `#[wx_resource::operation]` as `GET /me` (`users/features/me.rs`), with `mcp(name = "whoami")`. No arguments.
+- `whoami` tool: the same `#[wernyx_resource::operation]` as `GET /me` (`users/features/me.rs`), with `mcp(name = "whoami")`. No arguments.
 - `get_profile` (read, no arguments) and `update_profile` (idempotent write, input `{"bio"?, "language"?}`): the operations of `GET`/`PATCH /me/profile`, from the `singular` `resource!` in `users/features/profile.rs`.
 - `list_products` and `get_product` (read), `create_product` and `duplicate_product` (additive writes), `update_product` (idempotent write, input `{"id": …, "changes": {…}}`), and `delete_product` (destructive, idempotent write): the operations of `GET /products`, `GET /products/{id}`, `POST /products`, `POST /products/{id}/duplicate`, `PATCH /products/{id}`, and `DELETE /products/{id}`, restricted to the token's user by the same use cases and SQL. `delete_product` answers `in_use` for a product with variants.
 - `list_variants` and `get_variant` (read), `create_variant` (additive write, input `{"product_id": …, "variant": {…}}`), `update_variant` (idempotent write) and `delete_variant` (destructive write): the operations of `GET`/`POST /products/{product_id}/variants` and `GET`/`PATCH`/`DELETE /variants/{id}`; another user's product is `not_found`.
 - Better Auth must also act as an OAuth server (`oauthProvider`, `jwt` with `issuer` matching `AUTH_ISSUER`, `cimd`, `MCP_RESOURCE_URL` in `resources`, scopes `mcp:read` and `mcp:write`, and `name`/`email` in the access token for provisioning). The recipe is in the core guide. The [local MCP recipe](../local-mcp.md) uses open dynamic registration instead of CIMD, for development only.
-- Tests in `users/features/mod.rs` and `products/tests.rs` use `wx_api::mcp::testing::McpTestClient` with a mock repository.
+- Tests in `users/features/mod.rs` and `products/tests.rs` use `wernyx::mcp::testing::McpTestClient` with a mock repository.
 
 ## Resolver, provisioning, and lifecycle
 
@@ -50,4 +50,4 @@ TEST_DATABASE_URL='postgres://...' cargo test postgres_cursor -- --ignored
 TEST_DATABASE_URL='postgres://...' cargo test postgres_products -- --ignored
 ```
 
-Module PostgreSQL tests create isolated schemas and require PostgreSQL 18 with `CREATE SCHEMA` permission. Do not use production. Startup tests check configuration and provider selection; JWT tests belong to `wx-api`.
+Module PostgreSQL tests create isolated schemas and require PostgreSQL 18 with `CREATE SCHEMA` permission. Do not use production. Startup tests check configuration and provider selection; JWT tests belong to `wernyx`.

@@ -6,8 +6,8 @@
 
 use std::future::Future;
 
-use wx_api::{application::ApplicationError, pagination::CursorSigner};
-use wx_resource::{Owner, crud::Crud};
+use wernyx::{application::ApplicationError, pagination::CursorSigner};
+use wernyx_resource::{Owner, crud::Crud};
 
 use super::{application::UseCases, domain::repository::ProductRepository};
 

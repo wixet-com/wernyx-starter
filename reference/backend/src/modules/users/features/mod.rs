@@ -12,7 +12,7 @@ mod tests {
     use serde_json::{Value, json};
     use tower::ServiceExt;
     use uuid::Uuid;
-    use wx_api::axum::{
+    use wernyx::axum::{
         body::{Body, to_bytes},
         http::{Method, Request, StatusCode},
         response::Response,
@@ -104,8 +104,8 @@ mod tests {
     ) -> Response {
         let (app, _) = router::endpoints(
             repository.clone(),
-            wx_api::pagination::CursorSigner::from_key([7; 32]),
-            wx_api::auth::testing::anonymous(),
+            wernyx::pagination::CursorSigner::from_key([7; 32]),
+            wernyx::auth::testing::anonymous(),
         )
         .into_router()
         .split_for_parts();
@@ -123,7 +123,7 @@ mod tests {
     /// Router with simulated authentication: `authenticated` decides whether there is an identity.
     async fn send_as(repository: &FakeRepository, authenticated: bool, method: Method) -> Response {
         use crate::modules::users::domain::model::AppUser;
-        use wx_api::auth::testing;
+        use wernyx::auth::testing;
 
         let auth = if authenticated {
             testing::authenticated(AppUser {
@@ -137,7 +137,7 @@ mod tests {
         };
         let (app, _) = router::endpoints(
             repository.clone(),
-            wx_api::pagination::CursorSigner::from_key([7; 32]),
+            wernyx::pagination::CursorSigner::from_key([7; 32]),
             auth,
         )
         .into_router()
@@ -157,10 +157,10 @@ mod tests {
     #[tokio::test]
     async fn every_protected_route_requires_a_linked_user() {
         let repository = FakeRepository::default();
-        let checked = wx_api::auth::testing::assert_user_required(|auth| {
+        let checked = wernyx::auth::testing::assert_user_required(|auth| {
             router::endpoints(
                 repository.clone(),
-                wx_api::pagination::CursorSigner::from_key([7; 32]),
+                wernyx::pagination::CursorSigner::from_key([7; 32]),
                 auth,
             )
             .into_router()
@@ -188,10 +188,10 @@ mod tests {
         assert!(repository.delete_requests.lock().unwrap().is_empty());
     }
 
-    fn mcp_client() -> wx_api::mcp::testing::McpTestClient {
+    fn mcp_client() -> wernyx::mcp::testing::McpTestClient {
         use crate::modules::users::domain::model::AppUser;
 
-        wx_api::mcp::testing::McpTestClient::authenticated(
+        wernyx::mcp::testing::McpTestClient::authenticated(
             AppUser {
                 id: USER_ID,
                 email: "ana@example.test".into(),
@@ -200,8 +200,8 @@ mod tests {
             },
             router::endpoints(
                 FakeRepository::default(),
-                wx_api::pagination::CursorSigner::from_key([7; 32]),
-                wx_api::auth::testing::anonymous(),
+                wernyx::pagination::CursorSigner::from_key([7; 32]),
+                wernyx::auth::testing::anonymous(),
             )
             .into_tools(),
         )
@@ -353,7 +353,7 @@ mod tests {
     #[tokio::test]
     async fn list_applies_defaults_and_normalizes_optional_filters() {
         use crate::modules::users::domain::repository::UserSort;
-        use wx_api::pagination::SortDirection;
+        use wernyx::pagination::SortDirection;
         let repository = FakeRepository::default();
         let response = send(
             &repository,
@@ -517,8 +517,8 @@ mod tests {
         );
         let (other_app, _) = router::endpoints(
             repository.clone(),
-            wx_api::pagination::CursorSigner::from_key([8; 32]),
-            wx_api::auth::testing::anonymous(),
+            wernyx::pagination::CursorSigner::from_key([8; 32]),
+            wernyx::auth::testing::anonymous(),
         )
         .into_router()
         .split_for_parts();
@@ -646,8 +646,8 @@ mod tests {
         let repository = FakeRepository::default();
         let (app, _) = router::endpoints(
             repository.clone(),
-            wx_api::pagination::CursorSigner::from_key([7; 32]),
-            wx_api::auth::testing::anonymous(),
+            wernyx::pagination::CursorSigner::from_key([7; 32]),
+            wernyx::auth::testing::anonymous(),
         )
         .into_router()
         .split_for_parts();
@@ -701,7 +701,7 @@ mod tests {
             application::UseCases,
             domain::repository::{UserFilters, UserSort},
         };
-        use wx_api::{
+        use wernyx::{
             application::ApplicationError,
             pagination::{CursorSigner, PageRequest},
         };
@@ -775,8 +775,8 @@ mod tests {
     fn openapi_preserves_endpoints_and_response_schemas() {
         let openapi = router::endpoints(
             FakeRepository::default(),
-            wx_api::pagination::CursorSigner::from_key([7; 32]),
-            wx_api::auth::testing::anonymous(),
+            wernyx::pagination::CursorSigner::from_key([7; 32]),
+            wernyx::auth::testing::anonymous(),
         )
         .into_router()
         .into_openapi();

@@ -1,21 +1,21 @@
-use wx_api::axum::{extract::State, http::StatusCode};
+use wernyx::axum::{extract::State, http::StatusCode};
 
 use super::super::application::UseCases;
 use crate::modules::{
     products::api::Products,
     users::api::{AppUser, UserInUse, Users},
 };
-use wx_api::{
+use wernyx::{
     auth::CurrentUser,
     http::{ApiError, ApiErrorResponse, Conflicts},
 };
-use wx_resource::Owner;
+use wernyx_resource::Owner;
 
 /// Deletes the account and its products.
 ///
 /// `409 user_in_use` means data was created during the deletion; repeating it completes the
 /// deletion.
-#[wx_api::endpoint]
+#[wernyx::endpoint]
 #[utoipa::path(
     delete,
     path = "/me",

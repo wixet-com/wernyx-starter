@@ -22,7 +22,7 @@ trap 'rm -rf -- "$staging"' EXIT
 # Everything comes from the commit the application pins, never from the working tree (no build
 # outputs, no local changes). The runner and the rules travel with the application, and the
 # template's AGENTS.md becomes its own; the reference application and the guides stay in
-# wernyx-starter, pinned below and read at .wixet/wernyx-starter.
+# wernyx-starter, pinned below and read at .wernyx/wernyx-starter.
 files=(.dockerignore .gitignore .githooks CONTRIBUTING.md LICENSE compose.yaml dev
     openspec tooling/Dockerfile tooling/dependencies tooling/dependencies.lock tooling/workspace
     tooling/auth/package.json tooling/auth/pnpm-lock.yaml tooling/auth/server.mjs
@@ -35,9 +35,9 @@ rmdir -- "$staging/template"
 cp -a -- "$staging/." "$destination"
 
 # The template's package name, in every file of the application.
-grep -rlI -e wixet-app-template -e wixet_app_template "$destination/backend" "$destination/frontend" \
+grep -rlI -e wernyx-app-template -e wernyx_app_template "$destination/backend" "$destination/frontend" \
     | while read -r file; do
-        sed -e "s/wixet-app-template/$name/g" -e "s/wixet_app_template/${name//-/_}/g" "$file" > "$file.tmp"
+        sed -e "s/wernyx-app-template/$name/g" -e "s/wernyx_app_template/${name//-/_}/g" "$file" > "$file.tmp"
         mv -- "$file.tmp" "$file"
     done
 

@@ -1,13 +1,13 @@
-use wx_api::axum::{Json, extract::State};
+use wernyx::axum::{Json, extract::State};
 
 use super::super::{
     application::UseCases,
     domain::{model::UserRecord, repository::UserRepository},
 };
-use wx_api::http::{ApiError, ApiErrorResponse, ValidatedPath};
-use wx_api::input::IdRequest;
+use wernyx::http::{ApiError, ApiErrorResponse, ValidatedPath};
+use wernyx::input::IdRequest;
 
-#[wx_api::endpoint]
+#[wernyx::endpoint]
 #[utoipa::path(
     get,
     path = "/users/{id}",

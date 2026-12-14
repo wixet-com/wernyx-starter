@@ -8,7 +8,7 @@ mod tests {
     use serde_json::Value;
     use tower::ServiceExt;
     use uuid::Uuid;
-    use wx_api::{
+    use wernyx::{
         application::ApplicationError,
         auth::testing,
         axum::{
@@ -23,7 +23,7 @@ mod tests {
         products::api::Products,
         users::api::{AppUser, Users},
     };
-    use wx_resource::Owner;
+    use wernyx_resource::Owner;
 
     const USER_ID: Uuid = Uuid::from_u128(1);
     const OTHER_ID: Uuid = Uuid::from_u128(2);
@@ -62,7 +62,7 @@ mod tests {
     }
 
     fn internal() -> ApplicationError {
-        ApplicationError::Internal(wx_api::anyhow::anyhow!("Repository unavailable"))
+        ApplicationError::Internal(wernyx::anyhow::anyhow!("Repository unavailable"))
     }
 
     impl Products for FakeModules {

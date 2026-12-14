@@ -4,10 +4,10 @@ use super::super::{
     application::UseCases,
     domain::{model::AppUser, repository::UserRepository},
 };
-use wx_api::application::ApplicationError;
+use wernyx::application::ApplicationError;
 
 /// Returns the authenticated user in this application: id, email, and name.
-#[wx_resource::operation(
+#[wernyx_resource::operation(
     http(get = "/me", tag = "Users", response = "Authenticated local user"),
     mcp(name = "whoami", title = "Who am I")
 )]

@@ -1,6 +1,6 @@
 use deadpool_postgres::Pool;
 use uuid::Uuid;
-use wx_resource::{
+use wernyx_resource::{
     Owner,
     crud::{Create, Delete, Get, List, Resource, Update},
 };
@@ -9,7 +9,7 @@ use super::super::domain::model::{NewNote, Note, NoteChanges};
 use super::super::domain::repository::{
     NoteFilters, NoteListQuery, NotePagination, NotePosition, NoteRepository, NoteSort,
 };
-use wx_api::pagination::SortDirection;
+use wernyx::pagination::SortDirection;
 
 #[derive(Clone)]
 pub struct PostgresNoteRepository {

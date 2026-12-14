@@ -3,19 +3,19 @@ set -euo pipefail
 
 locks=(tooling/dependencies.lock)
 
-mkdir -p .wixet
+mkdir -p .wernyx
 # In wernyx-starter itself, the starter is this checkout: an application reads the reference
-# application and the guides at .wixet/wernyx-starter, pinned in its own lock, and so does the
+# application and the guides at .wernyx/wernyx-starter, pinned in its own lock, and so does the
 # starter's template.
 if [[ -d template && -d reference ]]; then
-    ln -sfn .. .wixet/wernyx-starter
+    ln -sfn .. .wernyx/wernyx-starter
 fi
-temporary=$(mktemp -d .wixet/fetch.XXXXXX)
+temporary=$(mktemp -d .wernyx/fetch.XXXXXX)
 trap 'rm -rf -- "$temporary"' EXIT
 
 while read -r name remote revision; do
     [[ -n "$name" && "$name" != \#* ]] || continue
-    destination=".wixet/$name"
+    destination=".wernyx/$name"
     marker="$destination/.git/starter-revision"
     if [[ -f "$destination/.starter-revision" ]]; then
         marker="$destination/.starter-revision"
@@ -25,14 +25,14 @@ while read -r name remote revision; do
         continue
     fi
 
-    source="${WX_LIBRARIES_DIR:-$(dirname "$PWD")}/$name"
+    source="${WERNYX_LIBRARIES_DIR:-$(dirname "$PWD")}/$name"
     if ! git -C "$source" cat-file -e "$revision^{commit}" 2>/dev/null; then
         source="$remote"
     fi
 
     git init -q "$temporary/$name"
     if ! git -C "$temporary/$name" fetch -q --depth 1 "$source" "$revision"; then
-        printf 'Cannot fetch %s at %s. Provide the exact commit via WX_LIBRARIES_DIR.\n' "$name" "$revision" >&2
+        printf 'Cannot fetch %s at %s. Provide the exact commit via WERNYX_LIBRARIES_DIR.\n' "$name" "$revision" >&2
         exit 1
     fi
     git -C "$temporary/$name" checkout --quiet --detach FETCH_HEAD
