@@ -56,7 +56,7 @@ test-postgres port="55418":
     #!/usr/bin/env bash
     set -euo pipefail
     name="wixet-app-template-pg18-$$"
-    docker run -d --rm --name "$name" -e POSTGRES_PASSWORD=postgres -p "{{port}}:5432" postgres:18 > /dev/null
+    docker run -d --rm --name "$name" -e POSTGRES_PASSWORD=postgres -p "127.0.0.1:{{port}}:5432" postgres:18 > /dev/null
     trap 'docker stop "$name" > /dev/null' EXIT
     # The image starts a temporary server for initdb: wait for the second "ready".
     for _ in $(seq 60); do
@@ -69,7 +69,7 @@ test-postgres port="55418":
         cargo test --workspace --all-features -- --ignored
 
 # Breaking changes pass only with a major version bump in Cargo.toml (minor in 0.x), which the
-# contract carries as `info.version`; see docs/api.md, «Compatibility».
+# contract carries as `info.version`; see docs/api.md, "Compatibility".
 # `--flatten-allof` compares each error body (`ApiErrorResponse` plus its `code` enum) as a whole.
 # Breaking changes in contract/openapi.json since `base` (a git ref), with oasdiff in Docker.
 contract-compat base="main":
@@ -84,7 +84,7 @@ contract-compat base="main":
         || { echo "{{base}} is not a commit of this repository" >&2; exit 1; }
     specs=$(mktemp -d)
     trap 'rm -rf "$specs"' EXIT
-    if ! git show "{{base}}:contract/openapi.json" > "$specs/base.json" 2> /dev/null; then
+    if ! git show "{{base}}:./contract/openapi.json" > "$specs/base.json" 2> /dev/null; then
         echo "{{base}} has no contract/openapi.json: nothing to compare."
         exit 0
     fi
