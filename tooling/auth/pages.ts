@@ -1,6 +1,6 @@
 /**
- * The sign-in and consent pages an MCP client opens in the browser (e2e/auth-server.ts), one
- * document for `/login` and `/consent`. Better Auth opens them with the signed authorization request
+ * The sign-in and consent pages an MCP client opens in the browser, one document for `/login` and
+ * `/consent`, shared by server.mjs and the reference application's e2e/auth-server.ts. Better Auth opens them with the signed authorization request
  * in the query, which goes back as `oauth_query`. Values of the query are only written as text.
  */
 export const AUTHORIZATION_PAGE = `<!doctype html>
@@ -54,7 +54,7 @@ export const AUTHORIZATION_PAGE = `<!doctype html>
 
   el('title').textContent = consent ? 'Authorize this agent?' : 'Sign in to authorize an agent';
   el('details').textContent = consent
-    ? describe(params.get('client_id')) : 'Use the account you created in the application.';
+    ? describe(params.get('client_id')) : 'Use your account in this application.';
   el('credentials').hidden = consent;
   el('email').required = el('password').required = !consent;
   el('deny').hidden = !consent;

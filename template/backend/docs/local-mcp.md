@@ -2,7 +2,9 @@
 
 [← README](../README.md) · Prerequisite: [Quick start](quickstart.md)
 
-This guide extends the quick start's local Better Auth service to authorize MCP clients. You need the API, Better Auth, and the test account already set up. No changes to the Rust application or additional compilation features are needed.
+The quickest way is `./dev up` from the application root, which already includes everything below and prints the address of the MCP server: the README of the application has the commands to connect an agent. This guide is for running the services natively.
+
+It extends the quick start's local Better Auth service to authorize MCP clients. You need the API, Better Auth, and the test account already set up. No changes to the Rust application or additional compilation features are needed.
 
 The REST JWT from `/api/auth/token` **does not work with MCP**. The account is the same, but the client obtains an OAuth access token with audience `http://localhost:3000/mcp` and scopes `mcp:read` (and `mcp:write` for the tools that change data).
 

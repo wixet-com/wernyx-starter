@@ -23,10 +23,16 @@ services:
       HOME: /workspace/.cache/home
       CARGO_HOME: /workspace/.cache/cargo
       XDG_DATA_HOME: /workspace/.cache/data
+      WERNYX_API_PORT: "${WERNYX_API_PORT:-3000}"
+      WERNYX_AUTH_PORT: "${WERNYX_AUTH_PORT:-3001}"
     volumes:
       - .:/workspace
     ports:
-      - "127.0.0.1::${WERNYX_STARTER_PORT:-4200}"
+      - "127.0.0.1::4200"
+      # Fixed, with the identity service on the same port inside and outside: its URL is the issuer
+      # for the API as well as for an agent on the host.
+      - "127.0.0.1:${WERNYX_API_PORT:-3000}:3000"
+      - "127.0.0.1:${WERNYX_AUTH_PORT:-3001}:${WERNYX_AUTH_PORT:-3001}"
     depends_on:
       postgres:
         condition: service_healthy

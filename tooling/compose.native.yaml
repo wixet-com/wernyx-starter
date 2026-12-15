@@ -1,0 +1,29 @@
+# Added to ../compose.yaml with WERNYX_NATIVE=1: the host runs the toolchain, and Docker only
+# PostgreSQL and the local Better Auth, both published on loopback.
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${WERNYX_DB_PORT:-5432}:5432"
+
+  auth:
+    # The Node.js of tooling/Dockerfile. `./dev` installs the dependencies with the host's pnpm.
+    image: node:24.18.0-bookworm-slim
+    init: true
+    user: "${WERNYX_STARTER_UID:-1000}:${WERNYX_STARTER_GID:-1000}"
+    working_dir: /auth
+    environment:
+      AUTH_URL: http://localhost:${WERNYX_AUTH_PORT:-3001}
+      AUTH_HOST: 0.0.0.0
+      MCP_RESOURCE_URL: http://localhost:${WERNYX_API_PORT:-3000}/mcp
+    volumes:
+      - ./tooling/auth:/auth:ro
+    ports:
+      - "127.0.0.1:${WERNYX_AUTH_PORT:-3001}:${WERNYX_AUTH_PORT:-3001}"
+    command: ["node", "server.mjs"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch(process.env.AUTH_URL + '/api/auth/jwks').then(response => { if (!response.ok) process.exitCode = 1; }, () => process.exitCode = 1)"]
+      start_period: 30s
+      start_interval: 1s
+      interval: 15s
+      timeout: 5s
+      retries: 3

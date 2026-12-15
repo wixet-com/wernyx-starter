@@ -2,8 +2,8 @@
 //! `contract/openapi.json` and `contract/mcp-tools.json`.
 //!
 //! A change to either is a change for clients and agents, so it shows up in the review as a diff
-//! of those files. After an intended change, regenerate them with
-//! `UPDATE_CONTRACT=1 cargo test --all-features contract` and review the diff.
+//! of those files. After an intended change, regenerate them with `./dev generate`, or with
+//! `UPDATE_CONTRACT=1 cargo test --all-features contract`, and review the diff.
 
 use std::path::Path;
 
@@ -61,7 +61,7 @@ fn assert_matches_contract(file: &str, actual: &Value) {
     assert!(
         expected == actual,
         "contract/{file} differs from what the application publishes; if the change is \
-         intended, run `UPDATE_CONTRACT=1 cargo test --all-features contract` and review the diff"
+         intended, run `./dev generate` and review the diff"
     );
 }
 

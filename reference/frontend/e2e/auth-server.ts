@@ -1,6 +1,6 @@
 /*
- * Better Auth for the end-to-end suite (started by playwright.config.ts) and for
- * `./dev reference up`: email and password plus the jwt plugin with EdDSA/Ed25519 and `name`/`email`
+ * Better Auth for the end-to-end suite (started by playwright.config.ts), equivalent to the one
+ * `./dev up` starts (tooling/auth/server.mjs): email and password plus the jwt plugin with EdDSA/Ed25519 and `name`/`email`
  * in the token, like the reference backend quickstart, and the OAuth server an MCP client needs
  * (reference/backend/docs/local-mcp.md). The database is in memory and the secret is new on every
  * start, so each run begins with no accounts and nothing is written to disk.
@@ -18,11 +18,9 @@ import { betterAuth } from 'better-auth';
 import { memoryAdapter } from 'better-auth/adapters/memory';
 import { toNodeHandler } from 'better-auth/node';
 import { jwt } from 'better-auth/plugins';
-import { AUTHORIZATION_PAGE } from './auth-pages.ts';
+import { AUTHORIZATION_PAGE } from '../../../tooling/auth/pages.ts';
 
 const port = Number(process.env['E2E_AUTH_PORT'] ?? 3101);
-// Loopback unless the port is published from a container (reference/compose.yaml).
-const host = process.env['E2E_AUTH_HOST'] ?? 'localhost';
 const url = `http://localhost:${port}`;
 /** The API's `MCP_RESOURCE_URL`: the audience of the tokens issued to MCP clients. */
 const mcpResource = process.env['MCP_RESOURCE_URL'] ?? 'http://localhost:3100/mcp';
@@ -94,6 +92,6 @@ const betterAuthHandler = toNodeHandler(auth);
 createServer((request, response) => {
   const { pathname } = new URL(request.url ?? '/', url);
   void (routes[pathname] ?? betterAuthHandler)(request, response);
-}).listen(port, host, () => {
+}).listen(port, 'localhost', () => {
   console.log(`Better Auth (in memory): ${url}`);
 });

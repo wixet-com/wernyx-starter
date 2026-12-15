@@ -20,17 +20,131 @@ if [[ "${1:-}" == template || "${1:-}" == reference ]]; then
     shift
 fi
 
-# An application without frontend/ is API only: the API takes the place of Angular as what `up` serves.
+# An application without frontend/ is API only.
 has_frontend() { [[ -d "$WERNYX_APP_DIR/frontend" ]]; }
-export WERNYX_STARTER_PORT=4200 WERNYX_STARTER_READY=http://127.0.0.1:4200/
-label=App
+export WERNYX_STARTER_READY=http://127.0.0.1:4200/
 if ! has_frontend; then
-    WERNYX_STARTER_PORT=3000 WERNYX_STARTER_READY=http://127.0.0.1:3000/openapi.json
-    label=API
+    WERNYX_STARTER_READY=http://127.0.0.1:3000/openapi.json
+fi
+
+# The loopback ports where `up` publishes the API and the identity service. An agent keeps the
+# address of the MCP server, and tokens and OAuth metadata name both, so they are known before
+# starting and stay the same: derived from the workspace path, to run several applications at once.
+api_port=$((20000 + 16#${workspace_hash:0:4} % 2500 * 4))
+if [[ "$WERNYX_STARTER_MODE" == reference ]]; then
+    api_port=3000
+fi
+export WERNYX_API_PORT="${WERNYX_API_PORT:-$api_port}"
+export WERNYX_AUTH_PORT="${WERNYX_AUTH_PORT:-$((WERNYX_API_PORT + 1))}"
+
+# WERNYX_NATIVE=1 runs the same commands with the host's toolchain: Docker only runs PostgreSQL and
+# the local Better Auth, and the host reaches PostgreSQL and Angular on two more ports.
+native=
+if [[ "${WERNYX_NATIVE:-0}" == 1 ]]; then
+    native=1
+    export COMPOSE_FILE=compose.yaml:tooling/compose.native.yaml COMPOSE_PATH_SEPARATOR=:
+fi
+export WERNYX_DB_PORT="${WERNYX_DB_PORT:-$((WERNYX_API_PORT + 2))}"
+export WERNYX_APP_PORT="${WERNYX_APP_PORT:-$((WERNYX_API_PORT + 3))}"
+native_pid_file=".cache/$project.pid"
+native_log=artifacts/up.log
+if [[ "$WERNYX_APP_DIR" != . ]]; then
+    native_log="artifacts/$WERNYX_APP_DIR-up.log"
 fi
 
 compose() {
     docker compose --project-name "$project" "$@"
+}
+
+# The published addresses of the running application. MCP only answers to this exact URL.
+print_urls() {
+    local endpoint
+    if [[ -n "$native" ]]; then
+        native_running || return 0
+        if has_frontend; then
+            printf 'App: http://localhost:%s\n' "$WERNYX_APP_PORT"
+        fi
+        printf 'API: http://localhost:%s\nMCP: http://localhost:%s/mcp\n' "$WERNYX_API_PORT" "$WERNYX_API_PORT"
+        return
+    fi
+    if has_frontend && endpoint=$(compose port workspace 4200 2>/dev/null); then
+        # `localhost`, like the identity service: the browser shares the session with its pages.
+        printf 'App: http://localhost:%s\n' "${endpoint##*:}"
+    fi
+    if endpoint=$(compose port workspace 3000 2>/dev/null); then
+        printf 'API: http://localhost:%s\nMCP: http://localhost:%s/mcp\n' "${endpoint##*:}" "${endpoint##*:}"
+    fi
+}
+
+workspace() {
+    bash tooling/workspace "$1" "$WERNYX_STARTER_MODE" "$WERNYX_APP_DIR" "${@:2}"
+}
+
+print_token() {
+    if [[ -n "$native" ]]; then
+        workspace token "$@"
+    else
+        compose exec -T workspace bash tooling/workspace token "$WERNYX_STARTER_MODE" "$WERNYX_APP_DIR" "$@"
+    fi
+}
+
+# The API and Angular that `up` leaves running on the host, in a process group of their own.
+native_running() {
+    [[ -f "$native_pid_file" ]] && ps -o args= -p "$(<"$native_pid_file")" 2>/dev/null | grep -q 'tooling/workspace serve'
+}
+
+stop_native() {
+    if native_running; then
+        local pid
+        pid=$(<"$native_pid_file")
+        kill -TERM -- "-$pid" 2>/dev/null || true
+        while kill -0 -- "-$pid" 2>/dev/null; do sleep 0.2; done
+    fi
+    rm -f -- "$native_pid_file"
+}
+
+start_native_services() {
+    CI=true pnpm --dir tooling/auth install --frozen-lockfile
+    compose up -d --wait postgres auth
+}
+
+native_up() {
+    stop_native
+    # The container of a previous `up` without WERNYX_NATIVE.
+    compose rm --stop --force workspace
+    start_native_services
+    trap 'stop_native; exit 130' INT
+    trap 'stop_native; exit 143' TERM
+    set -m
+    nohup bash tooling/workspace serve "$WERNYX_STARTER_MODE" "$WERNYX_APP_DIR" </dev/null >"$native_log" 2>&1 &
+    set +m
+    printf '%s\n' "$!" > "$native_pid_file"
+    printf 'Starting on the host; the log is in %s\n' "$native_log"
+    if ! workspace wait "$!"; then
+        stop_native
+        tail -n 100 "$native_log" >&2
+        return 1
+    fi
+    trap - INT TERM
+}
+
+docker_up() {
+    stop_native
+    ensure_image
+    # --remove-orphans: the identity service of a previous `up` with WERNYX_NATIVE=1.
+    if ! compose up -d --no-build --remove-orphans --wait --wait-timeout 1200; then
+        compose logs --tail 100 workspace >&2
+        return 1
+    fi
+}
+
+free_ports() {
+    node -e 'const net = require("node:net");
+const servers = [1, 2, 3, 4].map(() => net.createServer().listen(0, "127.0.0.1"));
+Promise.all(servers.map((server) => new Promise((resolve) => server.on("listening", resolve)))).then(() => {
+  console.log(servers.map((server) => server.address().port).join(" "));
+  servers.forEach((server) => server.close());
+});'
 }
 
 prepare() {
@@ -54,6 +168,13 @@ require_app_file() {
 case "${1:-help}" in
     prepare|doctor)
         prepare
+        if [[ -n "$native" ]]; then
+            if [[ "$1" == doctor ]]; then
+                compose config --quiet
+                workspace doctor
+            fi
+            exit
+        fi
         ensure_image
         if [[ "$1" == doctor ]]; then
             compose config --quiet
@@ -68,19 +189,21 @@ case "${1:-help}" in
         fi
         require_app_file backend/Cargo.lock
         prepare
-        ensure_image
-        if [[ "$WERNYX_STARTER_MODE" == reference ]]; then
-            # An MCP client outside the project reaches the API and the identity service.
-            export COMPOSE_FILE=compose.yaml:reference/compose.yaml COMPOSE_PATH_SEPARATOR=:
+        start=docker_up ports="$WERNYX_API_PORT or $WERNYX_AUTH_PORT" names='WERNYX_API_PORT and WERNYX_AUTH_PORT'
+        if [[ -n "$native" ]]; then
+            start=native_up ports="$ports, $WERNYX_DB_PORT or $WERNYX_APP_PORT"
+            names='WERNYX_API_PORT (the others follow it)'
         fi
-        if ! compose up -d --no-build --wait --wait-timeout 1200; then
-            compose logs --tail 100 workspace >&2
+        if ! "$start"; then
+            printf 'If port %s is taken, choose others with %s.\n' "$ports" "$names" >&2
+            printf 'If the new schema deletes data (hazard DELETES_DATA), ./dev down --volumes starts again with an empty database.\n' >&2
             exit 1
         fi
-        printf '%s: http://%s\n' "$label" "$(compose port workspace "$WERNYX_STARTER_PORT")"
-        if [[ "$WERNYX_STARTER_MODE" == reference ]]; then
-            printf 'MCP: http://localhost:%s/mcp (how to connect an agent: the MCP page of the app)\n' \
-                "${WERNYX_REFERENCE_API_PORT:-3000}"
+        print_urls
+        if ! has_frontend; then
+            # Without screens to create an account, an agent signs in as the local test user.
+            print_token >/dev/null
+            printf 'Test user: developer@example.test, password local-development\n'
         fi
         ;;
     verify|generate|schema)
@@ -103,38 +226,52 @@ case "${1:-help}" in
         trap 'exit 130' INT
         trap 'exit 143' TERM
         prepare
-        compose up -d --wait postgres
-        ensure_image
         log="$action"
         if [[ "$WERNYX_APP_DIR" != . ]]; then
             log="$WERNYX_APP_DIR-$log"
         fi
+        if [[ -n "$native" ]]; then
+            # Ports of its own, like its database: it can run next to `up`.
+            read -r WERNYX_API_PORT WERNYX_AUTH_PORT WERNYX_DB_PORT WERNYX_APP_PORT < <(free_ports)
+            start_native_services
+            workspace "$action" 2>&1 | tee "artifacts/$log.log"
+            exit
+        fi
+        compose up -d --wait postgres
+        ensure_image
         compose run --rm --no-deps workspace bash tooling/workspace "$action" "$WERNYX_STARTER_MODE" "$WERNYX_APP_DIR" \
             2>&1 | tee "artifacts/$log.log"
         ;;
     status)
         compose ps
-        if endpoint=$(compose port workspace "$WERNYX_STARTER_PORT" 2>/dev/null); then
-            printf '%s: http://%s\n' "$label" "$endpoint"
-        fi
+        print_urls
         ;;
     logs)
         shift
+        if [[ -n "$native" ]]; then
+            if [[ $# -eq 0 ]]; then set -- -n 200; fi
+            exec tail "$@" "$native_log"
+        fi
         compose logs "$@"
         ;;
     exec)
         shift
+        if [[ -n "$native" ]]; then
+            exec "$@"
+        fi
         compose exec -T workspace "$@"
         ;;
     token)
-        compose exec -T workspace bash tooling/workspace token "$WERNYX_STARTER_MODE" "$WERNYX_APP_DIR" "${@:2}"
+        print_token "${@:2}"
         ;;
     down)
-        compose down
+        stop_native
+        compose down --remove-orphans "${@:2}"
         ;;
     help|-h|--help)
         printf '%s\n' 'Usage: ./dev {prepare|doctor|schema|generate|up|verify|status|logs|exec|token|down}' \
-            '       ./dev {template|reference} <command>    (in wernyx-starter)'
+            '       ./dev {template|reference} <command>    (in wernyx-starter)' \
+            'WERNYX_NATIVE=1 uses the toolchain of this machine, and Docker only for PostgreSQL and Better Auth.'
         ;;
     *)
         printf 'Unknown command: %s\n' "$1" >&2

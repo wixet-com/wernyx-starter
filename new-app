@@ -31,8 +31,9 @@ trap 'rm -rf -- "$staging"' EXIT
 # wernyx-starter, pinned below and read at .wernyx/wernyx-starter.
 files=(.dockerignore .gitignore .githooks CONTRIBUTING.md LICENSE compose.yaml dev
     openspec tooling/Dockerfile tooling/dependencies tooling/dependencies.lock tooling/workspace
+    tooling/compose.native.yaml
     tooling/auth/package.json tooling/auth/pnpm-lock.yaml tooling/auth/server.mjs
-    tooling/app-ci.yml template/AGENTS.md template/backend template/frontend)
+    tooling/auth/pages.ts tooling/app-ci.yml template/AGENTS.md template/backend template/frontend)
 git -C "$root" archive --format=tar "$revision" -- "${files[@]}" | tar -xf - -C "$staging"
 mkdir -p "$staging/.github/workflows"
 mv -- "$staging/tooling/app-ci.yml" "$staging/.github/workflows/verify.yml"
@@ -43,6 +44,23 @@ if [[ -n "$api_only" ]]; then
     sed -i.bak '/^wernyx-angular /d' "$staging/tooling/dependencies.lock"
     rm -- "$staging/tooling/dependencies.lock.bak"
 fi
+{
+    printf '# %s\n\nAn application on Wernyx, started from the wernyx-starter template. The rules for working on it are in [AGENTS.md](AGENTS.md).\n\n' "$name"
+    git -C "$root" show "$revision:README.md" | sed -n '/^## Commands$/,/^## /{/^## [^C]/!p}'
+} > "$staging/README.md"
+
+# What AGENTS.md and the README say only for one kind of application: a line ending in
+# `<!-- frontend-only -->` or `<!-- api-only -->`, or the text between `<!-- frontend -->` and
+# `<!-- /frontend -->` in a line.
+keep=frontend-only drop=api-only fragment=
+if [[ -n "$api_only" ]]; then
+    keep=api-only drop=frontend-only fragment='[^<]*<!-- \/frontend -->'
+fi
+for file in AGENTS.md README.md; do
+    sed -e "/<!-- $drop -->\$/d" -e "s/ *<!-- $keep -->\$//" -e "s/<!-- frontend -->$fragment//g" \
+        -e 's/<!-- \/frontend -->//g' "$staging/$file" > "$staging/$file.tmp"
+    mv -- "$staging/$file.tmp" "$staging/$file"
+done
 cp -a -- "$staging/." "$destination"
 
 # The template's package name, in every file of the application.
@@ -54,11 +72,6 @@ grep -rlI -e wernyx-app-template -e wernyx_app_template "$destination" \
 
 printf 'wernyx-starter https://github.com/wixet-com/wernyx-starter.git %s\n' "$revision" \
     >> "$destination/tooling/dependencies.lock"
-
-{
-    printf '# %s\n\nAn application on Wernyx, started from the wernyx-starter template. The rules for working on it are in [AGENTS.md](AGENTS.md).\n\n' "$name"
-    git -C "$root" show "$revision:README.md" | sed -n '/^## Commands$/,/^## /{/^## [^C]/!p}'
-} > "$destination/README.md"
 
 git init -q -b main "$destination"
 git -C "$destination" config core.hooksPath .githooks

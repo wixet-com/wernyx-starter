@@ -241,3 +241,51 @@ jobs:
         working-directory: ${{ runner.temp }}/smoke-test
         env:
           WERNYX_LIBRARIES_DIR: ${{ github.workspace }}/..
+      - name: An agent outside Docker reaches the MCP server and its OAuth server
+        run: |
+          ./dev up
+          api=$(./dev status | sed -n 's/^API: //p')
+          curl -fsS -H "Authorization: Bearer $(./dev token)" "$api/me"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$api/mcp")" = 401
+          issuer=$(curl -fsS "$api/.well-known/oauth-protected-resource/mcp" | jq -er '.authorization_servers[0]')
+          curl -fsS "$issuer/.well-known/oauth-authorization-server" | jq -e '.registration_endpoint'
+        working-directory: ${{ runner.temp }}/smoke-test
+        env:
+          WERNYX_LIBRARIES_DIR: ${{ github.workspace }}/..
+
+  native:
+    name: the runner on the host's toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      WERNYX_NATIVE: 1
+      WERNYX_LIBRARIES_DIR: ${{ github.workspace }}/..
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+      # At the versions of tooling/Dockerfile.
+      - run: go install github.com/stripe/pg-schema-diff/cmd/pg-schema-diff@v1.0.9
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cornucopia@1.0.1
+      - run: npm install --global pnpm@11.10.0 @fission-ai/openspec@1.14.0
+      - run: ./new-app --api-only smoke-test "$RUNNER_TEMP/smoke-test"
+      - run: |
+          ./dev doctor
+          ./dev up
+          api=$(./dev status | sed -n 's/^API: //p')
+          curl -fsS -H "Authorization: Bearer $(./dev token)" "$api/me"
+          ./dev verify
+          ./dev down --volumes
+        working-directory: ${{ runner.temp }}/smoke-test

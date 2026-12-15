@@ -10,22 +10,34 @@ mode="${2:-app}"
 app="${3:-.}"
 backend="$app/backend"
 frontend="$app/frontend"
-auth_script="$root/tooling/auth/server.mjs"
-auth_url=http://127.0.0.1:3001
-if [[ "$mode" == reference ]]; then
-    auth_script="$root/$frontend/e2e/auth-server.ts"
-    auth_url="http://localhost:${E2E_AUTH_PORT:-3001}"
+
+# `up` publishes the API and the identity service (compose.yaml), and their public URLs are what
+# tokens and OAuth metadata name; the other commands keep everything inside the container.
+auth_port=3001 auth_host=localhost mcp_url=http://127.0.0.1:3000/mcp
+if [[ "$1" == serve || "$1" == token ]]; then
+    auth_port="$WERNYX_AUTH_PORT" auth_host=0.0.0.0 mcp_url="http://localhost:$WERNYX_API_PORT/mcp"
+fi
+api_port=3000 app_port=4200 app_host=0.0.0.0 database=postgres:5432
+# On the host (WERNYX_NATIVE=1), PostgreSQL and the identity service are already running in Docker
+# (tooling/compose.native.yaml), and every port is one `./dev` chose.
+native=
+if [[ "${WERNYX_NATIVE:-0}" == 1 ]]; then
+    native=1
+    auth_port="$WERNYX_AUTH_PORT" mcp_url="http://localhost:$WERNYX_API_PORT/mcp"
+    api_port="$WERNYX_API_PORT" app_port="$WERNYX_APP_PORT" app_host=127.0.0.1
+    database="127.0.0.1:$WERNYX_DB_PORT"
 fi
 
 # An application without frontend/ is API only.
 has_frontend() { [[ -d "$frontend" ]]; }
 
 export CI=true OPENSPEC_TELEMETRY=0
-export DATABASE_URL="postgres://postgres:local-development@postgres:5432/starter?sslmode=disable"
-export AUTH_URL="$auth_url" API_URL=http://127.0.0.1:3000
+export DATABASE_URL="postgres://postgres:local-development@$database/starter?sslmode=disable"
+export AUTH_URL="http://localhost:$auth_port" API_URL="http://127.0.0.1:$api_port"
+export WERNYX_APP_URL="http://127.0.0.1:$app_port"
 export AUTH_PROVIDER=better-auth-jwt AUTH_ISSUER="$AUTH_URL" AUTH_AUDIENCE="$AUTH_URL"
-export AUTH_JWKS_URL="$AUTH_URL/api/auth/jwks" MCP_RESOURCE_URL="${MCP_RESOURCE_URL:-$API_URL/mcp}"
-export E2E_AUTH_PORT="${E2E_AUTH_PORT:-3001}" WERNYX_RUNTIME=http LOG_FORMAT=text
+export AUTH_JWKS_URL="$AUTH_URL/api/auth/jwks" MCP_RESOURCE_URL="$mcp_url"
+export AUTH_HOST="$auth_host" WERNYX_RUNTIME=http LOG_FORMAT=text
 
 step() {
     printf '\n== %s ==\n' "$*"
@@ -87,25 +99,20 @@ start_api() {
     trap stop_children EXIT
     trap 'exit 143' TERM
     trap 'exit 130' INT
-    if [[ "$mode" == app ]]; then
-        pnpm --dir tooling/auth install --frozen-lockfile
-    fi
     export CURSOR_HMAC_KEY
     CURSOR_HMAC_KEY=$(node -p "require('node:crypto').randomBytes(32).toString('base64')")
 
     step "Start local authentication and the API"
-    node --dns-result-order=ipv4first "$auth_script" &
-    children+=("$!")
-    wait_for "$AUTH_JWKS_URL" 45 "$!"
-
-    local -a cargo_arguments=(--manifest-path "$backend/Cargo.toml")
-    if [[ "$1" != generate || -f "$backend/Cargo.lock" ]]; then
-        cargo_arguments+=(--locked)
+    if [[ -z "$native" ]]; then
+        pnpm --dir tooling/auth install --frozen-lockfile
+        node --dns-result-order=ipv4first "$root/tooling/auth/server.mjs" &
+        children+=("$!")
+        wait_for "$AUTH_JWKS_URL" 45 "$!"
     fi
+
     # The provider of the local identity service: the template's `auth-better-auth-jwt` feature.
-    cargo_arguments+=(--features auth-better-auth-jwt)
-    PORT=3000 RUST_LOG=info,wernyx::observability=warn,tower_http=warn \
-        cargo run "${cargo_arguments[@]}" &
+    PORT="$api_port" RUST_LOG=info,wernyx::observability=warn,tower_http=warn \
+        cargo run --locked --manifest-path "$backend/Cargo.toml" --features auth-better-auth-jwt &
     children+=("$!")
     wait_for "$API_URL/health/ready" 900 "$!"
 }
@@ -113,9 +120,9 @@ start_api() {
 start_frontend() {
     has_frontend || return 0
     step "Start Angular"
-    (cd "$frontend" && exec ./node_modules/.bin/ng serve --host 0.0.0.0) &
+    (cd "$frontend" && exec ./node_modules/.bin/ng serve --host "$app_host" --port "$app_port") &
     children+=("$!")
-    wait_for "http://127.0.0.1:4200" 120 "$!"
+    wait_for "$WERNYX_APP_URL" 120 "$!"
 }
 
 write_contract() {
@@ -195,21 +202,46 @@ case "$1" in
     token)
         print_token "${4:-developer@example.test}"
         ;;
+    wait)
+        # Until `serve`, with process id $4, is ready.
+        wait_for "$API_URL/health/ready" 1200 "$4"
+        if has_frontend; then
+            wait_for "$WERNYX_APP_URL" 180 "$4"
+        fi
+        ;;
     doctor)
+        if [[ -n "$native" ]]; then
+            missing=()
+            for tool in git rustc cargo cargo-clippy cargo-fmt node pnpm pg-schema-diff cornucopia openspec; do
+                command -v "$tool" >/dev/null || missing+=("$tool")
+            done
+            if [[ ${#missing[@]} -gt 0 ]]; then
+                printf 'Missing on this machine: %s. tooling/Dockerfile has the versions and how to install them.\n' \
+                    "${missing[*]}" >&2
+                exit 1
+            fi
+        fi
         rustc --version
         node --version
         pnpm --version
         pg-schema-diff version
         cornucopia --version
         openspec --version
-        playwright --version
+        # On the host, Playwright is the one of each frontend.
+        [[ -n "$native" ]] || playwright --version
         ;;
     serve)
         apply_schema
         prepare_frontend
-        start_api serve
+        start_api
         start_frontend
-        wait -n "${children[@]}"
+        # Until one of them stops (`wait -n` needs a newer Bash than macOS has).
+        while :; do
+            for child in "${children[@]}"; do
+                kill -0 "$child" 2>/dev/null || exit 1
+            done
+            sleep 1
+        done
         ;;
     schema|generate)
         if [[ "$mode" == reference ]]; then
@@ -219,19 +251,32 @@ case "$1" in
         apply_schema
         step "Generate Cornucopia queries"
         (cd "$backend" && cornucopia live "$DATABASE_URL")
+        if [[ -f "$backend/src/main.rs" ]]; then
+            # A column type can add a dependency to the generated crate, and Cargo.toml may have new
+            # ones: adds what Cargo.lock lacks and keeps the locked versions.
+            step "Update Cargo.lock"
+            cargo metadata --manifest-path "$backend/Cargo.toml" --format-version 1 >/dev/null
+        fi
         if [[ "$1" == generate ]]; then
             prepare_frontend
-            start_api generate
+            start_api
             step "Generate OpenAPI and its clients"
             write_contract "$backend/contract/openapi.json"
             if has_frontend; then
                 pnpm --dir "$frontend" api:generate
             fi
+            step "Generate the MCP contract"
+            UPDATE_CONTRACT=1 cargo test --locked --manifest-path "$backend/Cargo.toml" \
+                contract_tests::mcp_tools_match_the_published_contract
         fi
         ;;
     verify)
         apply_schema
         prepare_frontend
+        if [[ -n "$native" ]] && has_frontend; then
+            step "Playwright's browser"
+            pnpm --dir "$frontend" exec playwright install chromium
+        fi
         if [[ "$mode" == reference ]]; then
             step "Check the reference application's API contract"
             pnpm --dir "$frontend" api:outdated
@@ -256,7 +301,7 @@ case "$1" in
             step "OpenSpec validation"
             openspec validate --all --strict
         fi
-        start_api verify
+        start_api
         check_api
         has_frontend || exit 0
         step "Frontend formatting, types and production build"

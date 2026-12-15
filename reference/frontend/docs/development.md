@@ -97,7 +97,7 @@ The user directory is public in the reference backend ("demonstration only"); th
 The app's MCP page has the commands for Claude Code, Codex, OpenCode and other agents. With `./dev reference up` they work as they are: the API's `/mcp` is published on `http://localhost:3000/mcp` and Better Auth, with the OAuth server agents need, on `http://localhost:3001`, both on loopback only. If a port is taken, choose another one:
 
 ```sh
-WERNYX_REFERENCE_API_PORT=3400 WERNYX_REFERENCE_AUTH_PORT=3401 ./dev reference up
+WERNYX_API_PORT=3400 WERNYX_AUTH_PORT=3401 ./dev reference up
 ```
 
 Accounts, agent registrations and authorizations are in memory: after a restart, create the account again and sign the agent in again (`claude mcp login wernyx-reference`, `codex mcp login wernyx-reference`, `opencode mcp auth wernyx-reference`). Running the services natively, Better Auth needs the OAuth server of [Local OAuth and MCP Inspector](../../backend/docs/local-mcp.md).
