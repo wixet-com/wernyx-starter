@@ -14,15 +14,15 @@ auth_script="$root/tooling/auth/server.mjs"
 auth_url=http://127.0.0.1:3001
 if [[ "$mode" == reference ]]; then
     auth_script="$root/$frontend/e2e/auth-server.ts"
-    auth_url=http://localhost:3001
+    auth_url="http://localhost:${E2E_AUTH_PORT:-3001}"
 fi
 
 export CI=true OPENSPEC_TELEMETRY=0
 export DATABASE_URL="postgres://postgres:local-development@postgres:5432/starter?sslmode=disable"
 export AUTH_URL="$auth_url" API_URL=http://127.0.0.1:3000
 export AUTH_PROVIDER=better-auth-jwt AUTH_ISSUER="$AUTH_URL" AUTH_AUDIENCE="$AUTH_URL"
-export AUTH_JWKS_URL="$AUTH_URL/api/auth/jwks" MCP_RESOURCE_URL="$API_URL/mcp"
-export E2E_AUTH_PORT=3001 WERNYX_RUNTIME=http LOG_FORMAT=text
+export AUTH_JWKS_URL="$AUTH_URL/api/auth/jwks" MCP_RESOURCE_URL="${MCP_RESOURCE_URL:-$API_URL/mcp}"
+export E2E_AUTH_PORT="${E2E_AUTH_PORT:-3001}" WERNYX_RUNTIME=http LOG_FORMAT=text
 
 step() {
     printf '\n== %s ==\n' "$*"

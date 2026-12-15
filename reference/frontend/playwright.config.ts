@@ -70,7 +70,7 @@ export default defineConfig({
         {
           command: 'node e2e/auth-server.ts',
           url: `${authUrl}/api/auth/jwks`,
-          env: { E2E_AUTH_PORT: String(port.auth) },
+          env: { E2E_AUTH_PORT: String(port.auth), MCP_RESOURCE_URL: `${apiUrl}/mcp` },
           reuseExistingServer: false,
           stdout: 'pipe',
         },

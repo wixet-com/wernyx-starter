@@ -2,6 +2,8 @@
 
 [← README](../README.md) · Prerequisite: [Quick start](quickstart.md)
 
+The quickest way is `./dev reference up` from the wernyx-starter root, which already includes everything below: sign in to the application and follow its **MCP** page to connect your agent.
+
 This guide extends the quick start's local Better Auth service to authorize MCP clients. You need the API, Better Auth, and the test account already set up. No changes to the Rust application or additional compilation features are needed.
 
 The REST JWT from `/api/auth/token` **does not work with MCP**. The account is the same, but the client obtains an OAuth access token with audience `http://localhost:3000/mcp` and scopes `mcp:read` (and `mcp:write` for the tools that change data).

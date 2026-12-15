@@ -1,6 +1,6 @@
 # Local development with the reference backend and Better Auth
 
-`./dev reference up` from the wernyx-starter root starts all of this (PostgreSQL, Better Auth, the reference backend and this app) in Docker Compose and prints the app's URL. The steps below run each service natively.
+`./dev reference up` from the wernyx-starter root starts all of this (PostgreSQL, Better Auth, the reference backend and this app) in Docker Compose and prints the app's URL and the MCP server's. The steps below run each service natively.
 
 ## 0. The wernyx-angular libraries
 
@@ -88,19 +88,30 @@ Every operation of the reference backend's contract has a screen; `pnpm api:cove
 | Users        | `GET /users` (search by first and last name, at least 3 characters), `POST /users` (returns the created user, which seeds its page's cache), `DELETE /users/{id}` (`409 user_in_use` if the user has products)                    |
 | User page    | `GET /users/{id}`, delete                                                                                                                                                                                                         |
 | Account      | `GET /me/summary`, the profile with `GET` and `PATCH /me/profile` (bio and language), latest products with `GET /users/{id}/products`, `DELETE /me` and sign out                                                                  |
+| MCP          | No operation of the contract: it reads the address of the MCP server from the API's OAuth metadata (`/.well-known/oauth-protected-resource/mcp`) and shows how to connect an agent to it                                          |
 
 The user directory is public in the reference backend ("demonstration only"); the app shows it signed in, but the API does not ask for the token.
+
+## Connect an agent (MCP)
+
+The app's MCP page has the commands for Claude Code, Codex, OpenCode and other agents. With `./dev reference up` they work as they are: the API's `/mcp` is published on `http://localhost:3000/mcp` and Better Auth, with the OAuth server agents need, on `http://localhost:3001`, both on loopback only. If a port is taken, choose another one:
+
+```sh
+WERNYX_REFERENCE_API_PORT=3400 WERNYX_REFERENCE_AUTH_PORT=3401 ./dev reference up
+```
+
+Accounts, agent registrations and authorizations are in memory: after a restart, create the account again and sign the agent in again (`claude mcp login wernyx-reference`, `codex mcp login wernyx-reference`, `opencode mcp auth wernyx-reference`). Running the services natively, Better Auth needs the OAuth server of [Local OAuth and MCP Inspector](../../backend/docs/local-mcp.md).
 
 ## End-to-end tests
 
 `pnpm e2e` runs the Playwright suite in `e2e/` with Chromium (`pnpm e2e:install` downloads it once). By default it starts its own stack, on ports that do not clash with `pnpm start`:
 
-| Service           | Port | How                                                                                                                                                   |
-| ----------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Better Auth       | 3101 | `e2e/auth-server.ts`: the quickstart's configuration with an in-memory database and a new secret on every start, so each run begins with no accounts. |
-| Reference backend | 3100 | `cargo run` in `E2E_API_DIR` (default `../backend`) with the Better Auth preset. The first build takes minutes.                                       |
-| Sentry stand-in   | 3102 | `e2e/sentry-sink.ts`: keeps the events the app's Sentry SDK sends, so `e2e/monitoring.spec.ts` checks what leaves the browser.                        |
-| The app           | 4300 | `ng serve`, with the proxy pointed at both and a Sentry DSN pointed at the stand-in.                                                                  |
+| Service           | Port | How                                                                                                                                                                                         |
+| ----------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Better Auth       | 3101 | `e2e/auth-server.ts`: the quickstart's configuration and the OAuth server for MCP clients, with an in-memory database and a new secret on every start, so each run begins with no accounts. |
+| Reference backend | 3100 | `cargo run` in `E2E_API_DIR` (default `../backend`) with the Better Auth preset. The first build takes minutes.                                                                             |
+| Sentry stand-in   | 3102 | `e2e/sentry-sink.ts`: keeps the events the app's Sentry SDK sends, so `e2e/monitoring.spec.ts` checks what leaves the browser.                                                              |
+| The app           | 4300 | `ng serve`, with the proxy pointed at both and a Sentry DSN pointed at the stand-in.                                                                                                        |
 
 It needs `DATABASE_URL`: the API's PostgreSQL with its schema applied (steps 2 and 3 of the reference backend quickstart). The local development database is fine: each test signs up a new account and deletes its app user at the end.
 

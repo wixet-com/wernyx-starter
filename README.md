@@ -41,7 +41,7 @@ Then give the agent the product goal, for example “Build an inventory app. Eac
 ./dev reference down
 ```
 
-Open the loopback URL printed by `up`, then use **Create one** with a test address such as `developer@example.test`. `./dev template doctor|schema|generate` run on the template; `up` and `verify` need a frontend entry point, which each application adds.
+Open the loopback URL printed by `up`, then use **Create one** with a test address such as `developer@example.test`. The **MCP** page shows how to connect your agent to the running application; for that, `up` also publishes the API and the identity service on the loopback ports 3000 and 3001 (`WERNYX_REFERENCE_API_PORT` and `WERNYX_REFERENCE_AUTH_PORT` change them). `./dev template doctor|schema|generate` run on the template; `up` and `verify` need a frontend entry point, which each application adds.
 
 ## Commands
 
@@ -56,7 +56,7 @@ Open the loopback URL printed by `up`, then use **Create one** with a test addre
 | `./dev verify` | Checks the SQL bindings, Rust formatting, lint and tests (also against PostgreSQL), the live API contract, the generated Angular client, the Angular build, OpenSpec and the browser suite, on a fresh database. |
 | `./dev down` | Stops the interactive stack and keeps its database volume. |
 
-Compose projects derive from the workspace path, with separate projects for verification. Angular gets an automatically assigned loopback port; the database and the identity service stay inside the project. Local Better Auth credentials are in memory, PostgreSQL uses its own volume, and verification logs and reports go to `artifacts/`.
+Compose projects derive from the workspace path, with separate projects for verification. Angular gets an automatically assigned loopback port; the database and the identity service stay inside the project (except for the reference application, whose API and identity service an agent reaches on loopback). Local Better Auth credentials are in memory, PostgreSQL uses its own volume, and verification logs and reports go to `artifacts/`.
 
 `tooling/dependencies.lock` pins each dependency to an exact Git commit. The runner prefers a local clone with that commit in `WERNYX_LIBRARIES_DIR` (default: the parent directory), then fetches it from its remote. Work in progress in a local clone is never used: only the pinned commit.
 

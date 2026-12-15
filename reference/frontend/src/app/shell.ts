@@ -69,6 +69,17 @@ import { injectMe } from '../api/endpoints/users/users';
           >
             {{ 'app.accountNav' | t }}
           </a>
+          <a
+            wxButton
+            appearance="ghost"
+            size="s"
+            iconStart="bot"
+            routerLink="/mcp"
+            routerLinkActive="bg-surface-muted"
+            ariaCurrentWhenActive="page"
+          >
+            {{ 'app.mcpNav' | t }}
+          </a>
         </nav>
       </div>
       <div class="flex flex-wrap items-center gap-2">

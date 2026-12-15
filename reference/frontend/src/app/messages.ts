@@ -30,6 +30,7 @@ export const APP_EN = {
     productsNav: 'Products',
     usersNav: 'Users',
     accountNav: 'Account',
+    mcpNav: 'MCP',
     notFound: 'This page does not exist.',
     goHome: 'Go to the start',
   },
@@ -161,6 +162,39 @@ export const APP_EN = {
     missing: 'You have no profile yet.',
     loadError: 'Could not load your profile.',
   },
+  mcp: {
+    title: 'Connect your agent',
+    description:
+      'This application is also an MCP server: an agent can work with your products and your profile, signed in as you.',
+    loadError: 'Could not read the address of the MCP server.',
+    server: 'MCP server',
+    serverDescription: 'Streamable HTTP, with OAuth sign-in. No API key is needed.',
+    url: 'Server address',
+    setup: '1. Add the server',
+    setupDescription: 'Run the commands in a terminal on this computer.',
+    clients: 'Agents',
+    other: 'Other agent',
+    claudeHint: 'Inside Claude Code, /mcp shows the connection and its tools.',
+    codexHint:
+      'Adding the server opens the browser. To sign in again later: codex mcp login wernyx-reference',
+    opencodeHint:
+      'The server is added to the project in the current folder. To use it in every project, add --global to the first command.',
+    otherHint:
+      'Most agents read a JSON like this one; the name of the file and of its fields depends on the agent. Sign in when it asks you to.',
+    authorize: '2. Authorize it in the browser',
+    authorizeDescription:
+      'The agent opens a page: sign in with the account you use here, if it asks, and choose “Allow”. The agent receives a token of its own, never your password.',
+    tryIt: '3. Try it',
+    tryItDescription: 'Ask your agent, for example:',
+    promptWhoami: 'Who am I in Wernyx?',
+    promptCreate:
+      'Create a product in Wernyx called “Desk lamp” with two variants, black at 49 € and brass at 65 €.',
+    promptList: 'List my Wernyx products and their variants.',
+    seeProducts: 'See the result in Products',
+    restartHeading: 'After restarting the local environment',
+    restart:
+      'Its accounts and authorizations are kept in memory only. Create your account again, and then sign the agent in again.',
+  },
 };
 
 export const APP_ES: Translation<typeof APP_EN> = {
@@ -186,6 +220,7 @@ export const APP_ES: Translation<typeof APP_EN> = {
     productsNav: 'Productos',
     usersNav: 'Usuarios',
     accountNav: 'Cuenta',
+    mcpNav: 'MCP',
     notFound: 'Esta página no existe.',
     goHome: 'Ir al inicio',
   },
@@ -317,6 +352,39 @@ export const APP_ES: Translation<typeof APP_EN> = {
     updated: 'Perfil actualizado.',
     missing: 'Todavía no tienes perfil.',
     loadError: 'No se pudo cargar tu perfil.',
+  },
+  mcp: {
+    title: 'Conecta tu agente',
+    description:
+      'Esta aplicación también es un servidor MCP: un agente puede trabajar con tus productos y tu perfil, identificado como tú.',
+    loadError: 'No se pudo leer la dirección del servidor MCP.',
+    server: 'Servidor MCP',
+    serverDescription: 'HTTP con streaming y acceso con OAuth. No hace falta ninguna clave de API.',
+    url: 'Dirección del servidor',
+    setup: '1. Añade el servidor',
+    setupDescription: 'Ejecuta los comandos en un terminal de este ordenador.',
+    clients: 'Agentes',
+    other: 'Otro agente',
+    claudeHint: 'Dentro de Claude Code, /mcp muestra la conexión y sus herramientas.',
+    codexHint:
+      'Al añadir el servidor se abre el navegador. Para volver a iniciar sesión más adelante: codex mcp login wernyx-reference',
+    opencodeHint:
+      'El servidor se añade al proyecto de la carpeta actual. Para usarlo en todos los proyectos, añade --global al primer comando.',
+    otherHint:
+      'La mayoría de los agentes leen un JSON como este; el nombre del archivo y de sus campos depende del agente. Inicia sesión cuando te lo pida.',
+    authorize: '2. Autorízalo en el navegador',
+    authorizeDescription:
+      'El agente abre una página: entra con la cuenta que usas aquí, si te lo pide, y elige «Allow». El agente recibe su propio token, nunca tu contraseña.',
+    tryIt: '3. Pruébalo',
+    tryItDescription: 'Pídele a tu agente, por ejemplo:',
+    promptWhoami: '¿Quién soy en Wernyx?',
+    promptCreate:
+      'Crea en Wernyx un producto llamado «Lámpara de mesa» con dos variantes: negra a 49 € y latón a 65 €.',
+    promptList: 'Lista mis productos de Wernyx y sus variantes.',
+    seeProducts: 'Ver el resultado en Productos',
+    restartHeading: 'Si reinicias el entorno local',
+    restart:
+      'Sus cuentas y autorizaciones solo se guardan en memoria. Crea otra vez tu cuenta y después vuelve a iniciar sesión en el agente.',
   },
 };
 

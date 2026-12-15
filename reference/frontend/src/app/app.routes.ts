@@ -38,6 +38,7 @@ export const routes: Routes = [
         path: 'account',
         loadComponent: () => import('./account/account-page').then((m) => m.AccountPage),
       },
+      { path: 'mcp', loadComponent: () => import('./mcp/mcp-page').then((m) => m.McpPage) },
       { path: '**', loadComponent: () => import('./not-found').then((m) => m.NotFoundPage) },
     ],
   },

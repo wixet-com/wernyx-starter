@@ -58,11 +58,19 @@ case "${1:-help}" in
         require_app_file backend/Cargo.lock
         prepare
         ensure_image
+        if [[ "$WERNYX_STARTER_MODE" == reference ]]; then
+            # An MCP client outside the project reaches the API and the identity service.
+            export COMPOSE_FILE=compose.yaml:reference/compose.yaml COMPOSE_PATH_SEPARATOR=:
+        fi
         if ! compose up -d --no-build --wait --wait-timeout 1200; then
             compose logs --tail 100 workspace >&2
             exit 1
         fi
         printf 'App: http://%s\n' "$(compose port workspace 4200)"
+        if [[ "$WERNYX_STARTER_MODE" == reference ]]; then
+            printf 'MCP: http://localhost:%s/mcp (how to connect an agent: the MCP page of the app)\n' \
+                "${WERNYX_REFERENCE_API_PORT:-3000}"
+        fi
         ;;
     verify|generate|schema)
         action="$1"

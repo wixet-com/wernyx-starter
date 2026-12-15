@@ -15,6 +15,7 @@ import { betterAuthAdapter } from '@wernyx/auth/better-auth';
 import { injectErrorReport, provideErrorMonitoring } from '@wernyx/monitoring';
 import { provideI18n, provideWxAuth, provideWxIcons, reloadOnStaleBuild } from '@wernyx/ui';
 import {
+  Bot,
   Copy,
   LogOut,
   Moon,
@@ -54,6 +55,7 @@ export const appConfig: ApplicationConfig = {
     provideI18n({ en: APP_EN, es: APP_ES }),
     // Icons the app uses by name (iconStart="plus"); the components' own icons ship with the library.
     provideWxIcons({
+      bot: Bot,
       copy: Copy,
       'log-out': LogOut,
       moon: Moon,
