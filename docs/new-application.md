@@ -18,6 +18,8 @@ cd ../tasks
 ./dev doctor                 # fetches the pinned libraries into .wernyx/ and builds the tool image
 ```
 
+For an API without a frontend, `./new-app --api-only tasks` leaves out `frontend/` and `wernyx-angular`; the `./dev` commands then skip Angular and the browser suite, `./dev up` publishes the API, and `./dev token` prints a token to call it. Skip the Angular steps of this guide.
+
 `new-app` copies the runner (`dev`, `compose.yaml`, `tooling/`), the rules (`AGENTS.md`, `CONTRIBUTING.md`, `.githooks`), the CI (`.github/workflows/verify.yml`) and the template's `backend/` and `frontend/`, renames the package `wernyx-app-template` to the application's name everywhere, and pins this commit of wernyx-starter in `tooling/dependencies.lock`. It refuses to run while the template or the runner has uncommitted changes, because the application must pin a commit that has them.
 
 Then describe the application in `backend/Cargo.toml`: `description` (it appears in the OpenAPI `info` and the MCP `serverInfo`), `version` and `license`, and regenerate what carries the name:
@@ -30,7 +32,7 @@ just check
 just test-postgres 55419     # needs Docker; a disposable PostgreSQL 18
 ```
 
-The `just` recipes are for focused work on the backend outside the container; they need Rust, `just`, `cargo-hack`, `cargo-deny` and, for `test-postgres`, `pg-schema-diff` and `cornucopia` 1.0.1. `just test-postgres` also checks that `crates/database` matches what Cornucopia generates from `sql/`, and that the schema converges with pg-schema-diff. `./dev verify` runs the same checks in the container, plus the frontend and its browser suite, once the frontend has its entry point (`frontend/src/main.ts`).
+The `just` recipes are for focused work on the backend outside the container; they need Rust, `just`, `cargo-hack`, `cargo-deny` and, for `test-postgres`, `pg-schema-diff` and `cornucopia` 1.0.1. `just test-postgres` also checks that `crates/database` matches what Cornucopia generates from `sql/`, and that the schema converges with pg-schema-diff. `./dev verify` runs the same checks in the container, plus the frontend, if there is one, and its browser suite, once it has its entry point (`frontend/src/main.ts`).
 
 ## 2. Add your first resource
 

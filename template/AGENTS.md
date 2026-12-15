@@ -1,6 +1,6 @@
 # Building a product on Wernyx
 
-This application was created from the wernyx-starter template. It has the local infrastructure (`./dev`), the pinned libraries, a backend with identity, account deletion, MCP and one example resource (`notes`), and a blank Angular frontend. Product requirements define the rest. The backend's own rules are in [backend/AGENTS.md](backend/AGENTS.md).
+This application was created from the wernyx-starter template. It has the local infrastructure (`./dev`), the pinned libraries, a backend with identity, account deletion, MCP and one example resource (`notes`), and a blank Angular frontend. An application created with `./new-app --api-only` has no `frontend/` directory and no `wernyx-angular`: skip what these instructions say about Angular and the browser suite; `./dev up`, `generate` and `verify` work on the API alone. Product requirements define the rest. The backend's own rules are in [backend/AGENTS.md](backend/AGENTS.md).
 
 ## Authorship
 
@@ -20,7 +20,7 @@ This application was created from the wernyx-starter template. It has the local 
 2. Record the product behavior and observable acceptance scenarios in one OpenSpec change under `openspec/`. In that change's `tasks.md`, list the work in integration order and how to verify each scenario.
 3. Read [the new application guide](.wernyx/wernyx-starter/docs/new-application.md), the guides it names, and the reference module that matches each need before writing the feature.
 4. Implement the smallest complete product flow in the backend: add the product's resources next to `notes` as the guide shows, then remove `notes`. Run `./dev schema` after changing the SQL schema or queries, and `./dev generate` after changing the API, before using its generated Angular client.
-5. Add the Angular entry point (`frontend/src/main.ts`, `index.html`, `styles.css`), the screens, and a Playwright test for each requested flow. Run `./dev up` for interactive work and `./dev verify` on the integrated result. Update `tasks.md` as checks pass and report the results with the command output under `artifacts/`.
+5. Add the Angular entry point (`frontend/src/main.ts`, `index.html`, `styles.css`), the screens, and a Playwright test for each requested flow. Run `./dev up` for interactive work and `./dev verify` on the integrated result. In an API-only application, try each flow over HTTP instead, with a token from `./dev token` (`curl -H "Authorization: Bearer $(./dev token)" <API URL>/me`). Update `tasks.md` as checks pass and report the results with the command output under `artifacts/`.
 
 ## Use the stack
 

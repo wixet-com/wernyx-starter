@@ -226,3 +226,18 @@ jobs:
           tool: just
       - run: just check
         working-directory: ${{ runner.temp }}/smoke-test/backend
+
+  new-api:
+    name: an API-only application from new-app
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: ./new-app --api-only smoke-test "$RUNNER_TEMP/smoke-test"
+      # The pinned commit of wernyx-starter comes from this checkout.
+      - run: ./dev verify
+        working-directory: ${{ runner.temp }}/smoke-test
+        env:
+          WERNYX_LIBRARIES_DIR: ${{ github.workspace }}/..

@@ -15,12 +15,12 @@ This repository is read by agents, not run as a product. It holds the golden pat
 | `reference/` | The reference application: `reference/backend` (package `wernyx-reference`) and `reference/frontend`, covering every pattern with tests. Read its `docs/capabilities.md` for the map of patterns. Each part has its own `AGENTS.md`. |
 | `docs/new-application.md` | The guide for an application: create it, add a resource, compose it, test it, remove `notes`, and the table of patterns beyond an owned CRUD. |
 | `new-app` | Creates an application from `template/` and the runner, pinning this repository's commit. |
-| `dev`, `compose.yaml`, `tooling/` | The runner shared by every application: a Docker image with the toolchain, PostgreSQL, the local Better Auth fixture (`tooling/auth`), and the `prepare`, `schema`, `generate`, `up`, `verify` commands (`tooling/workspace`). `tooling/app-ci.yml` becomes the application's `.github/workflows/verify.yml`. |
+| `dev`, `compose.yaml`, `tooling/` | The runner shared by every application: a Docker image with the toolchain, PostgreSQL, the local Better Auth fixture (`tooling/auth`), and the `prepare`, `schema`, `generate`, `up`, `token`, `verify` commands (`tooling/workspace`). `tooling/app-ci.yml` becomes the application's `.github/workflows/verify.yml`. |
 | `openspec/` | The empty OpenSpec layout an application starts with. |
 
 ## Build a product
 
-When asked to build an application, do not build it here. Run `./new-app <lowercase-kebab-case-name>` (it creates `../<name>`) and work in the new repository, following its `AGENTS.md` (this repository's `template/AGENTS.md`). `new-app` refuses to run while the template or the runner has uncommitted changes, because the application pins a commit of this repository.
+When asked to build an application, do not build it here. Run `./new-app <lowercase-kebab-case-name>`, with `--api-only` before the name when the product has no frontend (it creates `../<name>`) and work in the new repository, following its `AGENTS.md` (this repository's `template/AGENTS.md`). `new-app` refuses to run while the template or the runner has uncommitted changes, because the application pins a commit of this repository.
 
 ## Change the harness
 

@@ -26,13 +26,13 @@ services:
     volumes:
       - .:/workspace
     ports:
-      - "127.0.0.1::4200"
+      - "127.0.0.1::${WERNYX_STARTER_PORT:-4200}"
     depends_on:
       postgres:
         condition: service_healthy
     command: ["bash", "tooling/workspace", "serve", "${WERNYX_STARTER_MODE:-app}", "${WERNYX_APP_DIR:-.}"]
     healthcheck:
-      test: ["CMD", "node", "-e", "Promise.all(['http://127.0.0.1:4200/', 'http://127.0.0.1:3000/health/ready'].map(async url => { if (!(await fetch(url)).ok) process.exitCode = 1; })).catch(() => process.exitCode = 1)"]
+      test: ["CMD", "node", "-e", "Promise.all(['${WERNYX_STARTER_READY:-http://127.0.0.1:4200/}', 'http://127.0.0.1:3000/health/ready'].map(async url => { if (!(await fetch(url)).ok) process.exitCode = 1; })).catch(() => process.exitCode = 1)"]
       start_period: 20m
       start_interval: 2s
       interval: 15s

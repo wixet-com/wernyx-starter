@@ -20,6 +20,15 @@ if [[ "${1:-}" == template || "${1:-}" == reference ]]; then
     shift
 fi
 
+# An application without frontend/ is API only: the API takes the place of Angular as what `up` serves.
+has_frontend() { [[ -d "$WERNYX_APP_DIR/frontend" ]]; }
+export WERNYX_STARTER_PORT=4200 WERNYX_STARTER_READY=http://127.0.0.1:4200/
+label=App
+if ! has_frontend; then
+    WERNYX_STARTER_PORT=3000 WERNYX_STARTER_READY=http://127.0.0.1:3000/openapi.json
+    label=API
+fi
+
 compose() {
     docker compose --project-name "$project" "$@"
 }
@@ -54,7 +63,9 @@ case "${1:-help}" in
         ;;
     up)
         require_app_file backend/src/main.rs
-        require_app_file frontend/src/main.ts
+        if has_frontend; then
+            require_app_file frontend/src/main.ts
+        fi
         require_app_file backend/Cargo.lock
         prepare
         ensure_image
@@ -66,7 +77,7 @@ case "${1:-help}" in
             compose logs --tail 100 workspace >&2
             exit 1
         fi
-        printf 'App: http://%s\n' "$(compose port workspace 4200)"
+        printf '%s: http://%s\n' "$label" "$(compose port workspace "$WERNYX_STARTER_PORT")"
         if [[ "$WERNYX_STARTER_MODE" == reference ]]; then
             printf 'MCP: http://localhost:%s/mcp (how to connect an agent: the MCP page of the app)\n' \
                 "${WERNYX_REFERENCE_API_PORT:-3000}"
@@ -79,7 +90,9 @@ case "${1:-help}" in
             require_app_file backend/src/main.rs
         fi
         if [[ "$action" == verify ]]; then
-            require_app_file frontend/src/main.ts
+            if has_frontend; then
+                require_app_file frontend/src/main.ts
+            fi
             require_app_file backend/Cargo.lock
         fi
         project="$project-$action-$$"
@@ -101,8 +114,8 @@ case "${1:-help}" in
         ;;
     status)
         compose ps
-        if endpoint=$(compose port workspace 4200 2>/dev/null); then
-            printf 'App: http://%s\n' "$endpoint"
+        if endpoint=$(compose port workspace "$WERNYX_STARTER_PORT" 2>/dev/null); then
+            printf '%s: http://%s\n' "$label" "$endpoint"
         fi
         ;;
     logs)
@@ -113,11 +126,14 @@ case "${1:-help}" in
         shift
         compose exec -T workspace "$@"
         ;;
+    token)
+        compose exec -T workspace bash tooling/workspace token "$WERNYX_STARTER_MODE" "$WERNYX_APP_DIR" "${@:2}"
+        ;;
     down)
         compose down
         ;;
     help|-h|--help)
-        printf '%s\n' 'Usage: ./dev {prepare|doctor|schema|generate|up|verify|status|logs|exec|down}' \
+        printf '%s\n' 'Usage: ./dev {prepare|doctor|schema|generate|up|verify|status|logs|exec|token|down}' \
             '       ./dev {template|reference} <command>    (in wernyx-starter)'
         ;;
     *)

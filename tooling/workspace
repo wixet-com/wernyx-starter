@@ -17,6 +17,9 @@ if [[ "$mode" == reference ]]; then
     auth_url="http://localhost:${E2E_AUTH_PORT:-3001}"
 fi
 
+# An application without frontend/ is API only.
+has_frontend() { [[ -d "$frontend" ]]; }
+
 export CI=true OPENSPEC_TELEMETRY=0
 export DATABASE_URL="postgres://postgres:local-development@postgres:5432/starter?sslmode=disable"
 export AUTH_URL="$auth_url" API_URL=http://127.0.0.1:3000
@@ -29,6 +32,7 @@ step() {
 }
 
 prepare_frontend() {
+    has_frontend || return 0
     local angular=.wernyx/wernyx-angular
     step "Frontend dependencies"
     pnpm --dir "$angular" install --frozen-lockfile
@@ -107,6 +111,7 @@ start_api() {
 }
 
 start_frontend() {
+    has_frontend || return 0
     step "Start Angular"
     (cd "$frontend" && exec ./node_modules/.bin/ng serve --host 0.0.0.0) &
     children+=("$!")
@@ -145,14 +150,19 @@ check_sql() (
 
 check_api() (
     local output
-    output=$(mktemp -d "$root/$frontend/.api-check.XXXXXX")
+    if has_frontend; then
+        output=$(mktemp -d "$root/$frontend/.api-check.XXXXXX")
+    else
+        output=$(mktemp -d)
+    fi
     trap 'rm -rf -- "$output"' EXIT
-    step "Check published OpenAPI and the Angular client"
+    step "Check the published OpenAPI and its clients"
     write_contract "$output/openapi.json"
     diff -u "$backend/contract/openapi.json" "$output/openapi.json" || {
         printf 'OpenAPI changed. Run ./dev generate.\n' >&2
         return 1
     }
+    has_frontend || return 0
     WERNYX_CLIENT_DIR="$output/generated" pnpm --dir "$frontend" api:generate
     diff -ru "$frontend/src/api" "$output/generated" || {
         printf 'The Angular client changed. Run ./dev generate.\n' >&2
@@ -160,7 +170,31 @@ check_api() (
     }
 )
 
+# Prints an API token of a local account, which it creates the first time: calls the API without a browser.
+print_token() {
+    node --input-type=module - "$AUTH_URL" "$1" <<'JS'
+const [url, email] = process.argv.slice(2);
+const password = 'local-development';
+const post = (path, body) =>
+  fetch(`${url}/api/auth/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: url },
+    body: JSON.stringify(body),
+  });
+let session = await post('sign-in/email', { email, password });
+if (!session.ok) session = await post('sign-up/email', { email, password, name: email.split('@')[0] });
+if (!session.ok) throw new Error(`Cannot sign in as ${email}: ${await session.text()}`);
+const cookie = session.headers.getSetCookie().map((value) => value.split(';')[0]).join('; ');
+const response = await fetch(`${url}/api/auth/token`, { headers: { cookie } });
+if (!response.ok) throw new Error(`Cannot get a token: HTTP ${response.status}`);
+console.log((await response.json()).token);
+JS
+}
+
 case "$1" in
+    token)
+        print_token "${4:-developer@example.test}"
+        ;;
     doctor)
         rustc --version
         node --version
@@ -188,9 +222,11 @@ case "$1" in
         if [[ "$1" == generate ]]; then
             prepare_frontend
             start_api generate
-            step "Generate OpenAPI and the Angular client"
+            step "Generate OpenAPI and its clients"
             write_contract "$backend/contract/openapi.json"
-            pnpm --dir "$frontend" api:generate
+            if has_frontend; then
+                pnpm --dir "$frontend" api:generate
+            fi
         fi
         ;;
     verify)
@@ -222,6 +258,7 @@ case "$1" in
         fi
         start_api verify
         check_api
+        has_frontend || exit 0
         step "Frontend formatting, types and production build"
         pnpm --dir "$frontend" check
         start_frontend

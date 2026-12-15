@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# Creates an application from wernyx-starter's template: ./new-app <name> [destination].
+# Creates an application from wernyx-starter's template: ./new-app [--api-only] <name> [destination].
+# With --api-only it has no frontend/, and the runner serves and checks the API alone.
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+api_only=
+if [[ "${1:-}" == --api-only ]]; then
+    api_only=1
+    shift
+fi
 name="${1:-}"
 if [[ $# -lt 1 || $# -gt 2 || ! "$name" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ || "${#name}" -gt 48 ]]; then
-    printf 'Usage: ./new-app <lowercase-kebab-case-name> [destination]\n' >&2
+    printf 'Usage: ./new-app [--api-only] <lowercase-kebab-case-name> [destination]\n' >&2
     exit 2
 fi
 if [[ -n $(git -C "$root" status --porcelain -- template tooling dev compose.yaml openspec .githooks) ]]; then
@@ -32,10 +38,15 @@ mkdir -p "$staging/.github/workflows"
 mv -- "$staging/tooling/app-ci.yml" "$staging/.github/workflows/verify.yml"
 mv -- "$staging/template/AGENTS.md" "$staging/template/backend" "$staging/template/frontend" "$staging"
 rmdir -- "$staging/template"
+if [[ -n "$api_only" ]]; then
+    rm -r -- "$staging/frontend"
+    sed -i.bak '/^wernyx-angular /d' "$staging/tooling/dependencies.lock"
+    rm -- "$staging/tooling/dependencies.lock.bak"
+fi
 cp -a -- "$staging/." "$destination"
 
 # The template's package name, in every file of the application.
-grep -rlI -e wernyx-app-template -e wernyx_app_template "$destination/backend" "$destination/frontend" \
+grep -rlI -e wernyx-app-template -e wernyx_app_template "$destination" \
     | while read -r file; do
         sed -e "s/wernyx-app-template/$name/g" -e "s/wernyx_app_template/${name//-/_}/g" "$file" > "$file.tmp"
         mv -- "$file.tmp" "$file"
