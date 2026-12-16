@@ -1,6 +1,6 @@
 # Building a product on Wernyx
 
-This application was created from the wernyx-starter template. It has the local infrastructure (`./dev`), the pinned libraries, a backend with identity, account deletion, MCP and one example resource (`notes`)<!-- frontend -->, and a blank Angular frontend<!-- /frontend -->. Product requirements define the rest. The backend's own rules are in [backend/AGENTS.md](backend/AGENTS.md).
+This application was created from the wernyx-starter template. It has the local infrastructure (`./dev`), the pinned libraries, a backend with identity, account deletion, MCP and one example resource (`notes`)<!-- frontend -->, and a minimal Angular frontend<!-- /frontend -->. Product requirements define the rest. The backend's own rules are in [backend/AGENTS.md](backend/AGENTS.md).
 
 ## Authorship
 
@@ -17,11 +17,11 @@ This application was created from the wernyx-starter template. It has the local 
 ## Start from a product request
 
 1. Run `./dev doctor`. It fetches the libraries and the wernyx-starter commit pinned in `tooling/dependencies.lock` into `.wernyx/` and builds the tool image.
-2. Record the product behavior and observable acceptance scenarios in one OpenSpec change under `openspec/`. In that change's `tasks.md`, list the work in integration order and how to verify each scenario.
+2. Record the product behavior and observable acceptance scenarios.<!-- openspec --> Use one OpenSpec change under `openspec/`. In its `tasks.md`, list the work in integration order and how to verify each scenario.<!-- /openspec -->
 3. Read [the new application guide](.wernyx/wernyx-starter/docs/new-application.md), the guides it names, and the reference module that matches each need before writing the feature.
 4. Implement the smallest complete product flow in the backend: add the product's resources next to `notes` as the guide shows, then remove `notes`. Run `./dev schema` after changing the SQL schema or queries, and `./dev generate` after changing the API or `backend/Cargo.toml`<!-- frontend -->, before using its generated Angular client<!-- /frontend -->. They also update `backend/Cargo.lock`. With the application running, `./dev exec cargo <arguments> --manifest-path backend/Cargo.toml` runs Cargo in the container. With `WERNYX_NATIVE=1` in the environment, the developer uses the toolchain of their machine: the same `./dev` commands run there, and you can call `cargo`<!-- frontend --> and `pnpm`<!-- /frontend --> directly.
-5. Add the Angular entry point (`frontend/src/main.ts`, `index.html`, `styles.css`), the screens, and a Playwright test for each requested flow. Run `./dev up` for interactive work and `./dev verify` on the integrated result. Update `tasks.md` as checks pass and report the results with the command output under `artifacts/`. <!-- frontend-only -->
-5. Run `./dev up` and try each requested flow over HTTP, with a token from `./dev token` (`curl -H "Authorization: Bearer $(./dev token)" <API URL>/me`), then `./dev verify` on the integrated result. Update `tasks.md` as checks pass and report the results with the command output under `artifacts/`. <!-- api-only -->
+5. Build on the Angular entry point in `frontend/src/main.ts`. Add the screens and a Playwright test for each requested flow. Run `./dev up` for interactive work and `./dev verify` on the integrated result. Report the results with the command output under `artifacts/`.<!-- openspec --> Update `tasks.md` as checks pass.<!-- /openspec --> <!-- frontend-only -->
+5. Run `./dev up` and try each requested flow over HTTP, with a token from `./dev token` (`curl -H "Authorization: Bearer $(./dev token)" <API URL>/me`), then `./dev verify` on the integrated result. Report the results with the command output under `artifacts/`.<!-- openspec --> Update `tasks.md` as checks pass.<!-- /openspec --> <!-- api-only -->
 6. Tell the developer how to connect an agent to the MCP server: the address `./dev up` prints and the steps in the README.
 
 ## Use the stack
@@ -49,6 +49,6 @@ Read the reference as a reference: implement the domains, data and screens reque
 
 ## Verify and hand off
 
-`./dev verify` is the same check locally and in CI (`.github/workflows/verify.yml`): generated SQL bindings, Rust formatting, lint and tests (also against PostgreSQL), the live API contract, <!-- frontend -->the generated Angular client, the Angular build, the browser suite <!-- /frontend -->and OpenSpec, on a fresh database. Give each worker its OpenSpec change, writable scope and acceptance evidence; keep independent changes in separate worktrees, and run verification again on the integrated result.
+`./dev verify` is the same check locally and in CI (`.github/workflows/verify.yml`): generated SQL bindings, Rust formatting, lint and tests (also against PostgreSQL), and the live API contract on a fresh database.<!-- frontend --> It also checks the generated Angular client, the Angular build and the browser suite.<!-- /frontend --><!-- openspec --> It validates OpenSpec changes and specifications.<!-- /openspec --> Give each worker a writable scope and acceptance evidence; keep independent changes in separate worktrees, and run verification again on the integrated result.
 
 To update the libraries or the reference, change their commits in `tooling/dependencies.lock` (wernyx and wernyx-resource are one repository and one commit) and run `./dev verify`. Follow [CONTRIBUTING.md](CONTRIBUTING.md) for commits and publication.

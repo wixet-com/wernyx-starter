@@ -1,20 +1,43 @@
 #!/usr/bin/env bash
-# Creates an application from wernyx-starter's template: ./new-app [--api-only] <name> [destination].
+# Creates an application from wernyx-starter's template.
 # With --api-only it has no frontend/, and the runner serves and checks the API alone.
+# With --openspec it includes the OpenSpec layout and workflow.
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 api_only=
-if [[ "${1:-}" == --api-only ]]; then
-    api_only=1
+with_openspec=
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --api-only) api_only=1 ;;
+        --openspec) with_openspec=1 ;;
+        *) break ;;
+    esac
     shift
-fi
+done
 name="${1:-}"
 if [[ $# -lt 1 || $# -gt 2 || ! "$name" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ || "${#name}" -gt 48 ]]; then
-    printf 'Usage: ./new-app [--api-only] <lowercase-kebab-case-name> [destination]\n' >&2
+    printf 'Usage: ./new-app [--api-only] [--openspec] <lowercase-kebab-case-name> [destination]\n' >&2
     exit 2
 fi
-if [[ -n $(git -C "$root" status --porcelain -- template tooling dev compose.yaml openspec .githooks) ]]; then
+
+# Everything comes from the commit the application pins, never from the working tree (no build
+# outputs, no local changes). The runner and the rules travel with the application, and the
+# template's AGENTS.md becomes its own; the reference application and the guides stay in
+# wernyx-starter, pinned below and read at .wernyx/wernyx-starter.
+files=(.dockerignore .gitignore .githooks CONTRIBUTING.md LICENSE compose.yaml dev
+    tooling/Dockerfile tooling/dependencies tooling/dependencies.lock tooling/workspace
+    tooling/compose.native.yaml
+    tooling/auth/package.json tooling/auth/pnpm-lock.yaml tooling/auth/server.mjs
+    tooling/auth/pages.ts tooling/app-ci.yml template/AGENTS.md template/backend template/frontend)
+guarded=(template tooling dev compose.yaml .githooks)
+openspec_fragment='[^<]*<!-- \/openspec -->'
+if [[ -n "$with_openspec" ]]; then
+    files+=(openspec)
+    guarded+=(openspec)
+    openspec_fragment=
+fi
+if [[ -n $(git -C "$root" status --porcelain -- "${guarded[@]}") ]]; then
     printf 'The template or the runner has uncommitted changes: the application pins a commit of wernyx-starter.\n' >&2
     exit 1
 fi
@@ -24,16 +47,6 @@ mkdir -- "$destination"
 revision=$(git -C "$root" rev-parse HEAD)
 staging=$(mktemp -d)
 trap 'rm -rf -- "$staging"' EXIT
-
-# Everything comes from the commit the application pins, never from the working tree (no build
-# outputs, no local changes). The runner and the rules travel with the application, and the
-# template's AGENTS.md becomes its own; the reference application and the guides stay in
-# wernyx-starter, pinned below and read at .wernyx/wernyx-starter.
-files=(.dockerignore .gitignore .githooks CONTRIBUTING.md LICENSE compose.yaml dev
-    openspec tooling/Dockerfile tooling/dependencies tooling/dependencies.lock tooling/workspace
-    tooling/compose.native.yaml
-    tooling/auth/package.json tooling/auth/pnpm-lock.yaml tooling/auth/server.mjs
-    tooling/auth/pages.ts tooling/app-ci.yml template/AGENTS.md template/backend template/frontend)
 git -C "$root" archive --format=tar "$revision" -- "${files[@]}" | tar -xf - -C "$staging"
 mkdir -p "$staging/.github/workflows"
 mv -- "$staging/tooling/app-ci.yml" "$staging/.github/workflows/verify.yml"
@@ -51,14 +64,16 @@ fi
 
 # What AGENTS.md and the README say only for one kind of application: a line ending in
 # `<!-- frontend-only -->` or `<!-- api-only -->`, or the text between `<!-- frontend -->` and
-# `<!-- /frontend -->` in a line.
+# `<!-- /frontend -->` in a line. OpenSpec fragments follow its own option.
 keep=frontend-only drop=api-only fragment=
 if [[ -n "$api_only" ]]; then
     keep=api-only drop=frontend-only fragment='[^<]*<!-- \/frontend -->'
 fi
 for file in AGENTS.md README.md; do
     sed -e "/<!-- $drop -->\$/d" -e "s/ *<!-- $keep -->\$//" -e "s/<!-- frontend -->$fragment//g" \
-        -e 's/<!-- \/frontend -->//g' "$staging/$file" > "$staging/$file.tmp"
+        -e "s/<!-- openspec -->$openspec_fragment//g" \
+        -e 's/<!-- \/frontend -->//g' -e 's/<!-- \/openspec -->//g' \
+        "$staging/$file" > "$staging/$file.tmp"
     mv -- "$staging/$file.tmp" "$staging/$file"
 done
 cp -a -- "$staging/." "$destination"

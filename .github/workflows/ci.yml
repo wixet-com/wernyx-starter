@@ -215,6 +215,16 @@ jobs:
       - run: ./new-app smoke-test "$RUNNER_TEMP/smoke-test"
       - name: The template's name is gone
         run: '! grep -rI -e wernyx-app-template -e wernyx_app_template "$RUNNER_TEMP/smoke-test"'
+      - name: OpenSpec is optional
+        run: |
+          test ! -e "$RUNNER_TEMP/smoke-test/openspec"
+          if grep -qi openspec "$RUNNER_TEMP/smoke-test/AGENTS.md" "$RUNNER_TEMP/smoke-test/README.md"; then
+            exit 1
+          fi
+          ./new-app --openspec --api-only smoke-spec "$RUNNER_TEMP/smoke-spec"
+          test -f "$RUNNER_TEMP/smoke-spec/openspec/config.yaml"
+          test ! -e "$RUNNER_TEMP/smoke-spec/frontend"
+          grep -q OpenSpec "$RUNNER_TEMP/smoke-spec/AGENTS.md"
       # The application's own `./dev prepare` would fetch this commit of wernyx-starter, which a
       # pull request's merge commit is not; it reads the same libraries from this checkout.
       - run: ln -s "$GITHUB_WORKSPACE/.wernyx" "$RUNNER_TEMP/smoke-test/.wernyx"
@@ -226,6 +236,18 @@ jobs:
           tool: just
       - run: just check
         working-directory: ${{ runner.temp }}/smoke-test/backend
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: template/frontend/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build the wernyx-angular libraries
+        working-directory: .wernyx/wernyx-angular
+        run: pnpm install --frozen-lockfile && pnpm build:libs
+      - name: Check the generated frontend
+        working-directory: ${{ runner.temp }}/smoke-test/frontend
+        run: pnpm install --frozen-lockfile && pnpm check
 
   new-api:
     name: an API-only application from new-app
@@ -279,7 +301,7 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cornucopia@1.0.1
-      - run: npm install --global pnpm@11.10.0 @fission-ai/openspec@1.14.0
+      - run: npm install --global pnpm@11.10.0
       - run: ./new-app --api-only smoke-test "$RUNNER_TEMP/smoke-test"
       - run: |
           ./dev doctor

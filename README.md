@@ -75,13 +75,24 @@ An API-only project runs as it is, with the example resource. `./dev token` prin
 curl -H "Authorization: Bearer $(./dev token)" <API URL>/notes
 ```
 
-A full application needs its first screens before `./dev up`: ask the agent for the product. Nothing is published to crates.io or npm yet: `tooling/dependencies.lock` pins the libraries and this repository by commit.
+A full application starts with `./dev up` and shows its name on the initial Angular page. Nothing is published to crates.io or npm yet: `tooling/dependencies.lock` pins the libraries and this repository by commit.
+
+### Opt in to OpenSpec
+
+OpenSpec is disabled by default. From the wernyx-starter checkout, pass `--openspec` before the application name to create the `openspec/` directory and include the OpenSpec workflow in the generated instructions.
+
+```sh
+./new-app --openspec inventory-spec
+./new-app --api-only --openspec inventory-api-spec
+```
+
+`./dev verify` validates OpenSpec changes and specifications once you add them. With `WERNYX_NATIVE=1`, OpenSpec projects require the OpenSpec CLI on your machine.
 
 ## What is here
 
 | Path | What it is |
 | --- | --- |
-| [`template/`](template) | The golden path a new application starts from: a backend with identity, account deletion, MCP, the published contract and one owned resource (`notes`), and a blank Angular frontend. |
+| [`template/`](template) | The golden path a new application starts from: a backend with identity, account deletion, MCP, the published contract and one owned resource (`notes`), and a minimal Angular frontend. |
 | [`reference/`](reference) | The reference application: every pattern of the stack, backend and frontend, with tests. Start with [its capabilities](reference/backend/docs/capabilities.md). |
 | [`docs/new-application.md`](docs/new-application.md) | Create an application, add your resources, and find the reference for anything beyond an owned CRUD. |
 | `new-app`, `dev`, `tooling/` | Creates an application, and runs it: the toolchain, PostgreSQL and a local Better Auth in Docker. |
@@ -94,7 +105,7 @@ A full application needs its first screens before `./dev up`: ask the agent for 
 ./dev reference down
 ```
 
-Open the loopback URL printed by `up`, then use **Create one** with a test address such as `developer@example.test`. The **MCP** page shows how to connect your agent to the running application; its API and identity service use the loopback ports 3000 and 3001 (`WERNYX_API_PORT` and `WERNYX_AUTH_PORT` change them). [`WERNYX_NATIVE=1`](#use-your-own-toolchain) works here too. `./dev template doctor|schema|generate` run on the template; `up` and `verify` need a frontend entry point, which each application adds.
+Open the loopback URL printed by `up`, then use **Create one** with a test address such as `developer@example.test`. The **MCP** page shows how to connect your agent to the running application; its API and identity service use the loopback ports 3000 and 3001 (`WERNYX_API_PORT` and `WERNYX_AUTH_PORT` change them). [`WERNYX_NATIVE=1`](#use-your-own-toolchain) works here too. Run `./dev template up` to try the template's initial page.
 
 ## Commands
 
@@ -107,7 +118,7 @@ Open the loopback URL printed by `up`, then use **Create one** with a test addre
 | `./dev status` / `./dev logs` | Shows the interactive stack or reads its logs. |
 | `./dev exec <command>` | Runs a command in the active development container. |
 | `./dev token [email]` | Prints an API token for a local test user of the running application, which it creates the first time. |
-| `./dev verify` | Checks the SQL bindings, Rust formatting, lint and tests (also against PostgreSQL), the live API contract, <!-- frontend -->the generated Angular client, the Angular build, the browser suite <!-- /frontend -->and OpenSpec, on a fresh database. |
+| `./dev verify` | Checks the SQL bindings, Rust formatting, lint and tests (also against PostgreSQL), and the live API contract on a fresh database.<!-- frontend --> It also checks the generated Angular client, the Angular build and the browser suite.<!-- /frontend --><!-- openspec --> It validates OpenSpec changes and specifications.<!-- /openspec --> |
 | `./dev down` | Stops the interactive stack and keeps its database; with `--volumes`, it deletes the database too. |
 
 Without a frontend (`./new-app --api-only`), they skip Angular and the browser suite. <!-- frontend-only -->

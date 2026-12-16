@@ -30,8 +30,9 @@ fi
 
 # An application without frontend/ is API only.
 has_frontend() { [[ -d "$frontend" ]]; }
+has_openspec() { [[ -d openspec ]]; }
 
-export CI=true OPENSPEC_TELEMETRY=0
+export CI=true
 export DATABASE_URL="postgres://postgres:local-development@$database/starter?sslmode=disable"
 export AUTH_URL="http://localhost:$auth_port" API_URL="http://127.0.0.1:$api_port"
 export WERNYX_APP_URL="http://127.0.0.1:$app_port"
@@ -212,7 +213,11 @@ case "$1" in
     doctor)
         if [[ -n "$native" ]]; then
             missing=()
-            for tool in git rustc cargo cargo-clippy cargo-fmt node pnpm pg-schema-diff cornucopia openspec; do
+            tools=(git rustc cargo cargo-clippy cargo-fmt node pnpm pg-schema-diff cornucopia)
+            if has_openspec; then
+                tools+=(openspec)
+            fi
+            for tool in "${tools[@]}"; do
                 command -v "$tool" >/dev/null || missing+=("$tool")
             done
             if [[ ${#missing[@]} -gt 0 ]]; then
@@ -226,7 +231,9 @@ case "$1" in
         pnpm --version
         pg-schema-diff version
         cornucopia --version
-        openspec --version
+        if has_openspec; then
+            OPENSPEC_TELEMETRY=0 openspec --version
+        fi
         # On the host, Playwright is the one of each frontend.
         [[ -n "$native" ]] || playwright --version
         ;;
@@ -296,10 +303,10 @@ case "$1" in
         step "Backend tests against PostgreSQL"
         TEST_DATABASE_URL="$DATABASE_URL" \
             cargo test --locked --manifest-path "$backend/Cargo.toml" --workspace -- --ignored
-        if [[ -n $(find openspec/specs openspec/changes -path openspec/changes/archive \
+        if has_openspec && [[ -n $(find openspec/specs openspec/changes -path openspec/changes/archive \
             -prune -o -name '*.md' -print -quit) ]]; then
             step "OpenSpec validation"
-            openspec validate --all --strict
+            OPENSPEC_TELEMETRY=0 openspec validate --all --strict
         fi
         start_api
         check_api

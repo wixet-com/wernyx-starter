@@ -2,7 +2,7 @@
 
 [← README](../README.md) · [Template backend](../template/backend/README.md) · [Reference backend](../reference/backend/README.md)
 
-The template (`template/`) is the starting point for a new application on `wernyx`, `wernyx-resource` and the `@wernyx/*` Angular libraries ([wernyx-angular](https://github.com/wixet-com/wernyx-angular)). Its backend already has what every application needs, with its tests: identity (the local user provisioned on first access, `GET /me`, the `whoami` tool), account deletion (`DELETE /me`), the MCP server, the published contract, and one resource owned by the user, `notes`, declared with `wernyx_resource::resource!`. Its frontend is a blank Angular scaffold with the API client generator, the same-origin proxy and Playwright configured. A new application is a copy of the template: it adds its own resources next to `notes`, then removes `notes`.
+The template (`template/`) is the starting point for a new application on `wernyx`, `wernyx-resource` and the `@wernyx/*` Angular libraries ([wernyx-angular](https://github.com/wixet-com/wernyx-angular)). Its backend already has what every application needs, with its tests: identity (the local user provisioned on first access, `GET /me`, the `whoami` tool), account deletion (`DELETE /me`), the MCP server, the published contract, and one resource owned by the user, `notes`, declared with `wernyx_resource::resource!`. Its frontend is a minimal Angular app with the API client generator, the same-origin proxy and Playwright configured. A new application is a copy of the template: it adds its own resources next to `notes`, then removes `notes`.
 
 The reference application (`reference/`) shows, with tests, the patterns the template leaves out: custom operations, singular and nested resources, public routes, hybrid search, conflicts between modules, and the Angular screens for all of them. The harness CI builds both against the pinned libraries, so both stay compiling.
 
@@ -16,9 +16,12 @@ From a checkout of wernyx-starter:
 ./new-app tasks              # lowercase kebab-case; creates ../tasks
 cd ../tasks
 ./dev doctor                 # fetches the pinned libraries into .wernyx/ and builds the tool image
+./dev up                     # starts the stack and serves the initial page
 ```
 
 For an API without a frontend, `./new-app --api-only tasks` leaves out `frontend/` and `wernyx-angular`; the `./dev` commands then skip Angular and the browser suite, and `./dev token` prints a token to call the API. Skip the Angular steps of this guide.
+
+Use `./new-app --openspec tasks` to include the OpenSpec layout and workflow. To opt in for an API-only project, use `./new-app --api-only --openspec tasks`.
 
 `new-app` copies the runner (`dev`, `compose.yaml`, `tooling/`), the rules (`AGENTS.md`, `CONTRIBUTING.md`, `.githooks`), the CI (`.github/workflows/verify.yml`) and the template's `backend/` and `frontend/`, renames the package `wernyx-app-template` to the application's name everywhere, and pins this commit of wernyx-starter in `tooling/dependencies.lock`. It refuses to run while the template or the runner has uncommitted changes, because the application must pin a commit that has them.
 
@@ -33,7 +36,7 @@ just test-postgres 55419     # needs Docker; a disposable PostgreSQL 18
 
 If you have the toolchain installed, `export WERNYX_NATIVE=1` makes every `./dev` command use it, with only PostgreSQL and Better Auth in Docker.
 
-The `just` recipes are for focused work on the backend outside the container; they need Rust, `just`, `cargo-hack`, `cargo-deny` and, for `test-postgres`, `pg-schema-diff` and `cornucopia` 1.0.1. `just test-postgres` also checks that `crates/database` matches what Cornucopia generates from `sql/`, and that the schema converges with pg-schema-diff. `./dev verify` runs the same checks in the container, plus the frontend, if there is one, and its browser suite, once it has its entry point (`frontend/src/main.ts`).
+The `just` recipes are for focused work on the backend outside the container; they need Rust, `just`, `cargo-hack`, `cargo-deny` and, for `test-postgres`, `pg-schema-diff` and `cornucopia` 1.0.1. `just test-postgres` also checks that `crates/database` matches what Cornucopia generates from `sql/`, and that the schema converges with pg-schema-diff. `./dev verify` runs the same checks in the container, plus the frontend, if there is one, and its browser suite. Add Playwright tests for the screens you build.
 
 ## 2. Add your first resource
 

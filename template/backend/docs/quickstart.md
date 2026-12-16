@@ -2,7 +2,7 @@
 
 [← README](../README.md) · Next: [OAuth and MCP](local-mcp.md)
 
-Once the application has its frontend entry point (`frontend/src/main.ts`), or if it has no `frontend/`, the quickest way to run it is `./dev up` from the application root: it starts PostgreSQL, a local Better Auth, the API and the frontend in Docker Compose and prints the URL. This guide runs the API natively instead, without a frontend.
+Run `./dev up` from the application root to start PostgreSQL, a local Better Auth, the API and any configured frontend in Docker Compose and print their URLs. This guide runs the API natively instead, without a frontend.
 
 Run commands from the backend directory (the one with `Cargo.toml`) in Bash or Zsh. You need Docker running, Rust/Cargo (edition 2024), Git, OpenSSL, and Go to install `pg-schema-diff` if you do not have it. You do not need PostgreSQL or `psql` installed locally, or to regenerate Cornucopia: generated queries are already in the repository.
 
