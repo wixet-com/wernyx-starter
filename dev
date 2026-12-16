@@ -8,6 +8,12 @@ WERNYX_STARTER_IMAGE_TAG=$(git hash-object tooling/Dockerfile)
 image="wernyx-starter-dev:$WERNYX_STARTER_IMAGE_TAG"
 workspace_hash=$(printf '%s' "$PWD" | git hash-object --stdin)
 project="wx-${workspace_hash:0:12}"
+docker_mode=
+if [[ "${1:-}" == --docker ]]; then
+    docker_mode=1
+    shift
+fi
+
 # The application: this directory in an application; `template` or `reference` in wernyx-starter.
 export WERNYX_STARTER_MODE=app WERNYX_APP_DIR=.
 if [[ "${1:-}" == template || "${1:-}" == reference ]]; then
@@ -18,6 +24,11 @@ if [[ "${1:-}" == template || "${1:-}" == reference ]]; then
         WERNYX_STARTER_MODE=reference
     fi
     shift
+fi
+action="${1:-help}"
+if [[ "${2:-}" == --docker ]]; then
+    docker_mode=1
+    set -- "$action" "${@:3}"
 fi
 
 # An application without frontend/ is API only.
@@ -37,13 +48,7 @@ fi
 export WERNYX_API_PORT="${WERNYX_API_PORT:-$api_port}"
 export WERNYX_AUTH_PORT="${WERNYX_AUTH_PORT:-$((WERNYX_API_PORT + 1))}"
 
-# WERNYX_NATIVE=1 runs the same commands with the host's toolchain: Docker only runs PostgreSQL and
-# the local Better Auth, and the host reaches PostgreSQL and Angular on two more ports.
-native=
-if [[ "${WERNYX_NATIVE:-0}" == 1 ]]; then
-    native=1
-    export COMPOSE_FILE=compose.yaml:tooling/compose.native.yaml COMPOSE_PATH_SEPARATOR=:
-fi
+# Native runs reach PostgreSQL and Angular on two more ports.
 export WERNYX_DB_PORT="${WERNYX_DB_PORT:-$((WERNYX_API_PORT + 2))}"
 export WERNYX_APP_PORT="${WERNYX_APP_PORT:-$((WERNYX_API_PORT + 3))}"
 native_pid_file=".cache/$project.pid"
@@ -52,8 +57,9 @@ if [[ "$WERNYX_APP_DIR" != . ]]; then
     native_log="artifacts/$WERNYX_APP_DIR-up.log"
 fi
 
+compose_files=(-f compose.yaml)
 compose() {
-    docker compose --project-name "$project" "$@"
+    docker compose "${compose_files[@]}" --project-name "$project" "$@"
 }
 
 # The published addresses of the running application. MCP only answers to this exact URL.
@@ -77,7 +83,7 @@ print_urls() {
 }
 
 workspace() {
-    bash tooling/workspace "$1" "$WERNYX_STARTER_MODE" "$WERNYX_APP_DIR" "${@:2}"
+    WERNYX_WORKSPACE_HOST=1 bash tooling/workspace "$1" "$WERNYX_STARTER_MODE" "$WERNYX_APP_DIR" "${@:2}"
 }
 
 print_token() {
@@ -110,13 +116,13 @@ start_native_services() {
 
 native_up() {
     stop_native
-    # The container of a previous `up` without WERNYX_NATIVE.
+    # The workspace container of a previous `up --docker`.
     compose rm --stop --force workspace
     start_native_services
     trap 'stop_native; exit 130' INT
     trap 'stop_native; exit 143' TERM
     set -m
-    nohup bash tooling/workspace serve "$WERNYX_STARTER_MODE" "$WERNYX_APP_DIR" </dev/null >"$native_log" 2>&1 &
+    WERNYX_WORKSPACE_HOST=1 nohup bash tooling/workspace serve "$WERNYX_STARTER_MODE" "$WERNYX_APP_DIR" </dev/null >"$native_log" 2>&1 &
     set +m
     printf '%s\n' "$!" > "$native_pid_file"
     printf 'Starting on the host; the log is in %s\n' "$native_log"
@@ -131,7 +137,7 @@ native_up() {
 docker_up() {
     stop_native
     ensure_image
-    # --remove-orphans: the identity service of a previous `up` with WERNYX_NATIVE=1.
+    # --remove-orphans removes the identity service container left by a native `up`.
     if ! compose up -d --no-build --remove-orphans --wait --wait-timeout 1200; then
         compose logs --tail 100 workspace >&2
         return 1
@@ -165,7 +171,22 @@ require_app_file() {
     fi
 }
 
-case "${1:-help}" in
+# Commands for a running application follow its existing workspace container, if any.
+case "$action" in
+    status|logs|exec|token)
+        if [[ -z "$docker_mode" ]] && ! native_running \
+            && [[ -n $(compose ps --all --quiet workspace 2>/dev/null) ]]; then
+            docker_mode=1
+        fi
+        ;;
+esac
+native=
+if [[ -z "$docker_mode" ]]; then
+    native=1
+    compose_files+=(-f tooling/compose.native.yaml)
+fi
+
+case "$action" in
     prepare|doctor)
         prepare
         if [[ -n "$native" ]]; then
@@ -196,7 +217,7 @@ case "${1:-help}" in
         fi
         if ! "$start"; then
             printf 'If port %s is taken, choose others with %s.\n' "$ports" "$names" >&2
-            printf 'If the new schema deletes data (hazard DELETES_DATA), ./dev down --volumes starts again with an empty database.\n' >&2
+            printf 'If the new schema deletes data (hazard DELETES_DATA), ./dev clean data removes the application database.\n' >&2
             exit 1
         fi
         print_urls
@@ -207,7 +228,6 @@ case "${1:-help}" in
         fi
         ;;
     verify|generate|schema)
-        action="$1"
         require_app_file backend/sql/schema/schema.sql
         if [[ "$action" != schema ]]; then
             require_app_file backend/src/main.rs
@@ -237,7 +257,11 @@ case "${1:-help}" in
             workspace "$action" 2>&1 | tee "artifacts/$log.log"
             exit
         fi
-        compose up -d --wait postgres
+        databases=(postgres)
+        if [[ "$action" != schema ]]; then
+            databases+=(auth-db)
+        fi
+        compose up -d --wait "${databases[@]}"
         ensure_image
         compose run --rm --no-deps workspace bash tooling/workspace "$action" "$WERNYX_STARTER_MODE" "$WERNYX_APP_DIR" \
             2>&1 | tee "artifacts/$log.log"
@@ -268,10 +292,36 @@ case "${1:-help}" in
         stop_native
         compose down --remove-orphans "${@:2}"
         ;;
+    clean)
+        if [[ $# -ne 2 ]]; then
+            printf 'Usage: ./dev clean {data|auth|all}\n' >&2
+            exit 2
+        fi
+        case "$2" in
+            data) volumes=(database) ;;
+            auth) volumes=(auth-database) ;;
+            all) volumes=(database auth-database) ;;
+            *)
+                printf 'Usage: ./dev clean {data|auth|all}\n' >&2
+                exit 2
+                ;;
+        esac
+        stop_native
+        compose down --remove-orphans
+        for volume in "${volumes[@]}"; do
+            names=$(docker volume ls --quiet \
+                --filter "label=com.docker.compose.project=$project" \
+                --filter "label=com.docker.compose.volume=$volume")
+            while IFS= read -r name; do
+                [[ -z "$name" ]] || docker volume rm "$name"
+            done <<< "$names"
+        done
+        ;;
     help|-h|--help)
-        printf '%s\n' 'Usage: ./dev {prepare|doctor|schema|generate|up|verify|status|logs|exec|token|down}' \
+        printf '%s\n' 'Usage: ./dev {prepare|doctor|schema|generate|up|verify|status|logs|exec|token|down} [--docker]' \
+            '       ./dev clean {data|auth|all}' \
             '       ./dev {template|reference} <command>    (in wernyx-starter)' \
-            'WERNYX_NATIVE=1 uses the toolchain of this machine, and Docker only for PostgreSQL and Better Auth.'
+            'The host toolchain is the default. Pass --docker to run the application and toolchain in Docker.'
         ;;
     *)
         printf 'Unknown command: %s\n' "$1" >&2

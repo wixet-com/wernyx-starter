@@ -15,7 +15,7 @@ This repository is read by agents, not run as a product. It holds the golden pat
 | `reference/` | The reference application: `reference/backend` (package `wernyx-reference`) and `reference/frontend`, covering every pattern with tests. Read its `docs/capabilities.md` for the map of patterns. Each part has its own `AGENTS.md`. |
 | `docs/new-application.md` | The guide for an application: create it, add a resource, compose it, test it, remove `notes`, and the table of patterns beyond an owned CRUD. |
 | `new-app` | Creates an application from `template/` and the runner, pinning this repository's commit. |
-| `dev`, `compose.yaml`, `tooling/` | The runner shared by every application: a Docker image with the toolchain, PostgreSQL, the local Better Auth fixture with the OAuth server for MCP clients (`tooling/auth`), and the `prepare`, `schema`, `generate`, `up`, `token`, `verify` commands (`tooling/workspace`). With `WERNYX_NATIVE=1` the same commands use the host's toolchain, and Docker only runs PostgreSQL and Better Auth (`tooling/compose.native.yaml`). `tooling/app-ci.yml` becomes the application's `.github/workflows/verify.yml`. |
+| `dev`, `compose.yaml`, `tooling/` | The runner shared by every application: a Docker image with the toolchain, PostgreSQL, the local Better Auth fixture with the OAuth server for MCP clients (`tooling/auth`), and the `prepare`, `schema`, `generate`, `up`, `token`, `verify` commands (`tooling/workspace`). The host toolchain is the default, with PostgreSQL and Better Auth in Docker (`tooling/compose.native.yaml`). Choose `--docker` to run the application and toolchain in Docker. `tooling/app-ci.yml` becomes the application's `.github/workflows/verify.yml`. |
 | `openspec/` | The OpenSpec layout copied when the application is created with `--openspec`. |
 
 ## Build a product
@@ -27,7 +27,7 @@ When asked to build an application, do not build it here. Run `./new-app <lowerc
 - The template stays minimal: what every application needs, with its tests, and one owned resource to copy. A pattern that only some applications need goes in the reference application, with a row in the patterns table of `docs/new-application.md`. Every reference to the template's package name is `wernyx-app-template` (`wernyx_app_template` in Rust), which `new-app` replaces.
 - `template/AGENTS.md` and the `## Commands` section of `README.md` (the application's README) serve both kinds of application: `new-app` drops the lines ending in `<!-- frontend-only -->` and the text between `<!-- frontend -->` and `<!-- /frontend -->` from an API-only one, and the lines ending in `<!-- api-only -->` from a full one. The text between `<!-- openspec -->` and `<!-- /openspec -->` is included with `--openspec`. GitHub hides the marks, so `README.md` must read well with both texts.
 - The reference application covers every pattern and every operation of its contract on both sides (`pnpm api:coverage`). Keep reference-only policies (the public user CRUD) out of the template.
-- `tooling/`, `dev` and `compose.yaml` are copied into each application: a change reaches existing applications only when they copy it. Keep their behaviour the same in an application (`./dev <command>`) and here (`./dev template <command>`, `./dev reference <command>`), and in Docker and on the host (`WERNYX_NATIVE=1`).
+- `tooling/`, `dev` and `compose.yaml` are copied into each application: a change reaches existing applications only when they copy it. Keep their behaviour the same in an application (`./dev <command>`) and here (`./dev template <command>`, `./dev reference <command>`), and on the host and in Docker (`--docker`).
 - Library changes go to their repositories (Wernyx and `wernyx-angular`, cloned as `../wernyx` and `../wernyx-angular`, each with its own `AGENTS.md`), not here. To take a new library commit, change `tooling/dependencies.lock` and verify the template and the reference against it. wernyx and wernyx-resource are one line, one commit.
 - The rules for each part are in `template/backend/AGENTS.md`, `reference/backend/AGENTS.md` and `reference/frontend/AGENTS.md`; read the one for the part you change.
 
@@ -38,7 +38,7 @@ When asked to build an application, do not build it here. Run `./new-app <lowerc
 | Template backend | `cd template/backend && just check && just test-postgres 55419` |
 | Reference backend | `cd reference/backend && just check && just test-postgres 55419` |
 | Reference frontend | `cd reference/frontend && pnpm install --frozen-lockfile && pnpm check` |
-| The reference application end to end | `./dev reference verify` (schema, contract, Playwright suite on a fresh database) |
+| The reference application end to end | `./dev reference verify --docker` (schema, contract, Playwright suite on a fresh database) |
 | The runner and `new-app` | `./new-app smoke-test "$(mktemp -d)/smoke-test"` on a commit, then `./dev doctor` in the result (it fetches that commit from GitHub: push it first, or set `WERNYX_LIBRARIES_DIR` to the parent of this checkout) |
 
 `.github/workflows/ci.yml` runs the same checks. Run `./dev prepare` first: the `just` and `pnpm` commands read the libraries from `.wernyx/`.

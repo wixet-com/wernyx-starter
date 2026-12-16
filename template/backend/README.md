@@ -12,7 +12,7 @@ The application's Rust backend, started from the wernyx-starter template, on [`w
 
 **[Quick start →](docs/quickstart.md)**: PostgreSQL in Docker, the schema, a local Better Auth, and the API with a user account.
 
-`./dev up` from the application root starts PostgreSQL, a local Better Auth, the API and any configured frontend in Docker Compose. It prints the URLs of the API and of its MCP server, ready for an agent to connect, and `./dev token` prints a token to call the API. To run the API natively you need Rust/Cargo (edition 2024), Docker, Git, OpenSSL and `pg-schema-diff`, and `./dev prepare` once to fetch `wernyx` and `wernyx-resource` into `.wernyx/wernyx` at the commit pinned in `tooling/dependencies.lock`.
+`./dev up` from the application root starts the API and any configured frontend on the host, with PostgreSQL and a local Better Auth in Docker. Use `./dev up --docker` for the full containerized stack. It prints the URLs of the API and of its MCP server, ready for an agent to connect, and `./dev token` prints a token to call the API. To run the API natively you need Rust/Cargo (edition 2024), Docker, Git, OpenSSL and `pg-schema-diff`, and `./dev prepare` once to fetch `wernyx` and `wernyx-resource` into `.wernyx/wernyx` at the commit pinned in `tooling/dependencies.lock`.
 
 > The API needs a reachable JWT/JWKS issuer to start. The quick start includes a local one.
 

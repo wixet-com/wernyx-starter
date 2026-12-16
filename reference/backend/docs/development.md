@@ -2,7 +2,7 @@
 
 [← README](../README.md) · [Quick start](quickstart.md) · [Configuration](configuration.md)
 
-Run commands from `reference/backend`. Run `./dev prepare` once from the wernyx-starter root first: it fetches `wernyx` and `wernyx-resource` (crates of the Wernyx workspace, at the commit pinned in `tooling/dependencies.lock`) into `.wernyx/wernyx`, so they are at `../.wernyx/wernyx/crates/wernyx` and `../.wernyx/wernyx/crates/wernyx-resource` from here. `./dev reference verify` runs the full checks plus the reference frontend's Playwright suite in Docker Compose on a fresh PostgreSQL.
+Run commands from `reference/backend`. Run `./dev prepare` once from the wernyx-starter root first: it fetches `wernyx` and `wernyx-resource` (crates of the Wernyx workspace, at the commit pinned in `tooling/dependencies.lock`) into `.wernyx/wernyx`, so they are at `../.wernyx/wernyx/crates/wernyx` and `../.wernyx/wernyx/crates/wernyx-resource` from here. `./dev reference verify` runs the full checks plus the reference frontend's Playwright suite on a fresh PostgreSQL. Pass `--docker` to use the containerized toolchain.
 
 ## Routine checks
 
@@ -20,7 +20,7 @@ Install cargo-hack with `cargo install --locked cargo-hack`. If the quick start 
 
 Library checks (feature combinations, MSRV, rustdoc, cargo-semver-checks, CHANGELOG, and `just release-check`) run in the Wernyx repository, not here.
 
-CI lives at the wernyx-starter root: its workflow (`.github/workflows/ci.yml`) runs the template checks, `just check`, `just features`, `just msrv`, `just deny` and the PostgreSQL tests on this backend, `pnpm check` on the reference frontend, and `./dev reference verify`.
+CI lives at the wernyx-starter root: its workflow (`.github/workflows/ci.yml`) runs the template checks, `just check`, `just features`, `just msrv`, `just deny` and the PostgreSQL tests on this backend, `pnpm check` on the reference frontend, and `./dev reference verify --docker`.
 
 Individual commands:
 

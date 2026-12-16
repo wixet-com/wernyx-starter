@@ -18,7 +18,7 @@ The harness for building applications on Wernyx: Rust backends on its libraries 
 
 Open your coding agent (Claude Code, Codex, OpenCode…) in an empty folder, paste one of these prompts, and replace the **Product** paragraph with your idea. The agent creates the project, builds it, tests it and leaves it running.
 
-If you already have the toolchain installed, you can [use yours](#use-your-own-toolchain): run `export WERNYX_NATIVE=1` before opening the agent.
+The runner uses [your local toolchain](#use-your-own-toolchain) by default. To run the application and toolchain in containers, add `--docker` to the `./dev` command.
 
 ### Full application: API and Angular
 
@@ -86,7 +86,7 @@ OpenSpec is disabled by default. From the wernyx-starter checkout, pass `--opens
 ./new-app --api-only --openspec inventory-api-spec
 ```
 
-`./dev verify` validates OpenSpec changes and specifications once you add them. With `WERNYX_NATIVE=1`, OpenSpec projects require the OpenSpec CLI on your machine.
+`./dev verify` validates OpenSpec changes and specifications once you add them. In native mode, OpenSpec projects require the OpenSpec CLI on your machine.
 
 ## What is here
 
@@ -105,35 +105,38 @@ OpenSpec is disabled by default. From the wernyx-starter checkout, pass `--opens
 ./dev reference down
 ```
 
-Open the loopback URL printed by `up`, then use **Create one** with a test address such as `developer@example.test`. The **MCP** page shows how to connect your agent to the running application; its API and identity service use the loopback ports 3000 and 3001 (`WERNYX_API_PORT` and `WERNYX_AUTH_PORT` change them). [`WERNYX_NATIVE=1`](#use-your-own-toolchain) works here too. Run `./dev template up` to try the template's initial page.
+Open the loopback URL printed by `up`, then use **Create one** with a test address such as `developer@example.test`. The **MCP** page shows how to connect your agent to the running application; its API and identity service use the loopback ports 3000 and 3001 (`WERNYX_API_PORT` and `WERNYX_AUTH_PORT` change them). Use `./dev reference up --docker` for the containerized application. Run `./dev template up` to try the template's initial page.
 
 ## Commands
 
 | Command | Result |
 | --- | --- |
-| `./dev prepare` / `./dev doctor` | Fetches the pinned libraries into `.wernyx/` and builds the tool image. `doctor` also validates Compose and reports tool versions. |
+| `./dev prepare` / `./dev doctor` | Fetches the pinned libraries into `.wernyx/`. With `--docker`, it also prepares the tool image. `doctor` validates Compose and reports tool versions. |
 | `./dev schema` | Applies the desired schema to a disposable database, generates the Cornucopia crate and adds new dependencies to `backend/Cargo.lock`. |
 | `./dev generate` | Does the same as `schema`, then regenerates the OpenAPI document and the MCP tools in `backend/contract/`<!-- frontend -->, and the Angular client, list and form metadata<!-- /frontend -->. Run it after changing the API or `backend/Cargo.toml`. |
-| `./dev up` | Starts the application with PostgreSQL and the local Better Auth, waits for readiness, and prints its URLs. |
+| `./dev up` | Starts the application on the host with PostgreSQL and Better Auth in Docker. Add `--docker` to run the application in Docker too. Prints the URLs once the services are ready. |
 | `./dev status` / `./dev logs` | Shows the interactive stack or reads its logs. |
-| `./dev exec <command>` | Runs a command in the active development container. |
+| `./dev exec <command>` | Runs a command on the host in native mode or in the active workspace container in Docker mode. |
 | `./dev token [email]` | Prints an API token for a local test user of the running application, which it creates the first time. |
 | `./dev verify` | Checks the SQL bindings, Rust formatting, lint and tests (also against PostgreSQL), and the live API contract on a fresh database.<!-- frontend --> It also checks the generated Angular client, the Angular build and the browser suite.<!-- /frontend --><!-- openspec --> It validates OpenSpec changes and specifications.<!-- /openspec --> |
-| `./dev down` | Stops the interactive stack and keeps its database; with `--volumes`, it deletes the database too. |
+| `./dev down` | Stops the interactive stack and keeps both database volumes. With `--volumes`, it deletes both volumes. |
+| `./dev clean data\|auth\|all` | Stops the interactive stack and deletes the application data volume, the Better Auth volume or both. |
 
 Without a frontend (`./new-app --api-only`), they skip Angular and the browser suite. <!-- frontend-only -->
 
 ### Use your own toolchain
 
-With `WERNYX_NATIVE=1`, the same commands run on your machine, and Docker only runs PostgreSQL and the local Better Auth:
+By default, the API<!-- frontend --> and Angular<!-- /frontend --> run on your machine, while Docker runs PostgreSQL and the local Better Auth.
 
 ```sh
-export WERNYX_NATIVE=1           # in your shell profile, to always work this way
-./dev doctor                     # says which tools are missing
-./dev up
+./dev doctor          # checks the local toolchain
+./dev up              # starts the application on the host
+./dev up --docker     # switches to the workspace container
 ```
 
-`tooling/Dockerfile` has the versions of the tools and how to install them. `up` leaves the API<!-- frontend --> and Angular<!-- /frontend --> running in the background, with the log in `artifacts/` (`./dev logs -f` follows it); run it again to restart with your changes. Both ways use the same database, and changing from one to the other rebuilds the backend.
+Run `./dev up` again to switch back to native mode. If an earlier runner setup added `WERNYX_NATIVE` to your shell profile, you can remove it. Use `--docker` with commands such as `./dev doctor --docker` and `./dev verify --docker`. Commands such as `status`, `logs`, `exec` and `token` follow the active workspace. `./dev down` works in both modes.
+
+`tooling/Dockerfile` lists the tools and versions. In native mode, the API<!-- frontend --> and Angular<!-- /frontend --> run in the background and write their logs to `artifacts/`. Use `./dev logs -f` to follow the log. Both modes use the same database volumes. Switching modes can rebuild the backend.
 
 ### Connect an agent (MCP)
 
@@ -154,11 +157,21 @@ opencode mcp auth my-app
 
 The browser asks you to sign in and to authorize the agent, which then works with the data of that account. Sign in with<!-- frontend --> an account created in the application or, without a frontend, with<!-- /frontend --> the test user that `./dev up` prints, the same one `./dev token` uses.
 
-Use the address exactly as printed: MCP rejects any other host or port. Accounts and authorizations are in memory: after a restart, the accounts are new, without their earlier data, and the agent has to sign in again.
+Use the address exactly as printed. MCP checks the host and port. Accounts and agent authorizations survive restarts of the local Better Auth service.
 
 ### How it runs
 
-Compose projects derive from the workspace path, with separate projects for verification. The API and the identity service are published on two loopback ports that also derive from that path, so they do not change between runs and several applications can run at once; if one is taken, set `WERNYX_API_PORT` and `WERNYX_AUTH_PORT`. With `WERNYX_NATIVE=1`, the next ports are for PostgreSQL<!-- frontend --> and Angular<!-- /frontend --> (`WERNYX_DB_PORT`<!-- frontend -->, `WERNYX_APP_PORT`<!-- /frontend -->). <!-- frontend -->Otherwise, Angular gets an automatically assigned one. <!-- /frontend -->The database is only published with `WERNYX_NATIVE=1`. Local Better Auth credentials are in memory, PostgreSQL uses its own volume, and verification logs and reports go to `artifacts/`.
+Compose projects derive from the workspace path, with separate projects for verification. The API and the identity service are published on two loopback ports that also derive from that path, so they do not change between runs and several applications can run at once; if one is taken, set `WERNYX_API_PORT` and `WERNYX_AUTH_PORT`. In native mode, the next ports are for the application's PostgreSQL<!-- frontend --> and Angular<!-- /frontend --> (`WERNYX_DB_PORT`<!-- frontend -->, `WERNYX_APP_PORT`<!-- /frontend -->). <!-- frontend -->Otherwise, Angular gets an automatically assigned one. <!-- /frontend -->Better Auth's PostgreSQL is internal to Compose. Verification logs and reports go to `artifacts/`.
+
+The application and Better Auth use separate PostgreSQL volumes. Better Auth's volume stores accounts, sessions, OAuth authorizations and signing keys. Accounts from the earlier in-memory fixture need to be registered again. Choose which local data to delete before running `./dev up` again.
+
+```sh
+./dev clean data  # Application data
+./dev clean auth  # Better Auth accounts, sessions and keys
+./dev clean all   # Both volumes
+```
+
+Cleaning only `auth` leaves application records on disk. A newly registered account gets a new identity, even with the same email, so it cannot access records owned by its old identity.
 
 `tooling/dependencies.lock` pins each dependency to an exact Git commit. The runner prefers a local clone with that commit in `WERNYX_LIBRARIES_DIR` (default: the parent directory), then fetches it from its remote. Work in progress in a local clone is never used: only the pinned commit.
 

@@ -18,10 +18,10 @@ if [[ "$1" == serve || "$1" == token ]]; then
     auth_port="$WERNYX_AUTH_PORT" auth_host=0.0.0.0 mcp_url="http://localhost:$WERNYX_API_PORT/mcp"
 fi
 api_port=3000 app_port=4200 app_host=0.0.0.0 database=postgres:5432
-# On the host (WERNYX_NATIVE=1), PostgreSQL and the identity service are already running in Docker
+# On the host, PostgreSQL and the identity service are already running in Docker
 # (tooling/compose.native.yaml), and every port is one `./dev` chose.
 native=
-if [[ "${WERNYX_NATIVE:-0}" == 1 ]]; then
+if [[ "${WERNYX_WORKSPACE_HOST:-0}" == 1 ]]; then
     native=1
     auth_port="$WERNYX_AUTH_PORT" mcp_url="http://localhost:$WERNYX_API_PORT/mcp"
     api_port="$WERNYX_API_PORT" app_port="$WERNYX_APP_PORT" app_host=127.0.0.1
@@ -95,7 +95,7 @@ stop_children() {
     wait 2>/dev/null || true
 }
 
-start_api() {
+launch_api() {
     children=()
     trap stop_children EXIT
     trap 'exit 143' TERM
@@ -103,8 +103,8 @@ start_api() {
     export CURSOR_HMAC_KEY
     CURSOR_HMAC_KEY=$(node -p "require('node:crypto').randomBytes(32).toString('base64')")
 
-    step "Start local authentication and the API"
     if [[ -z "$native" ]]; then
+        step "Start local authentication"
         pnpm --dir tooling/auth install --frozen-lockfile
         node --dns-result-order=ipv4first "$root/tooling/auth/server.mjs" &
         children+=("$!")
@@ -112,10 +112,20 @@ start_api() {
     fi
 
     # The provider of the local identity service: the template's `auth-better-auth-jwt` feature.
+    step "Build and start the API"
     PORT="$api_port" RUST_LOG=info,wernyx::observability=warn,tower_http=warn \
         cargo run --locked --manifest-path "$backend/Cargo.toml" --features auth-better-auth-jwt &
-    children+=("$!")
-    wait_for "$API_URL/health/ready" 900 "$!"
+    api_pid=$!
+    children+=("$api_pid")
+}
+
+wait_for_api() {
+    wait_for "$API_URL/health/ready" 900 "$api_pid"
+}
+
+start_api() {
+    launch_api
+    wait_for_api
 }
 
 start_frontend() {
@@ -239,9 +249,10 @@ case "$1" in
         ;;
     serve)
         apply_schema
+        launch_api
         prepare_frontend
-        start_api
         start_frontend
+        wait_for_api
         # Until one of them stops (`wait -n` needs a newer Bash than macOS has).
         while :; do
             for child in "${children[@]}"; do

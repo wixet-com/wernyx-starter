@@ -1,6 +1,6 @@
 # Local development with the reference backend and Better Auth
 
-`./dev reference up` from the wernyx-starter root starts all of this (PostgreSQL, Better Auth, the reference backend and this app) in Docker Compose and prints the app's URL and the MCP server's. The steps below run each service natively.
+`./dev reference up` from the wernyx-starter root starts the frontend and backend on the host, with PostgreSQL and Better Auth in Docker. It prints the app and MCP server URLs. Use `./dev reference up --docker` to run the full stack in containers. The steps below start each service separately.
 
 ## 0. The wernyx-angular libraries
 
@@ -100,7 +100,7 @@ The app's MCP page has the commands for Claude Code, Codex, OpenCode and other a
 WERNYX_API_PORT=3400 WERNYX_AUTH_PORT=3401 ./dev reference up
 ```
 
-Accounts, agent registrations and authorizations are in memory: after a restart, create the account again and sign the agent in again (`claude mcp login wernyx-reference`, `codex mcp login wernyx-reference`, `opencode mcp auth wernyx-reference`). Running the services natively, Better Auth needs the OAuth server of [Local OAuth and MCP Inspector](../../backend/docs/local-mcp.md).
+With `./dev reference up`, accounts, agent registrations and authorizations persist across restarts in Better Auth's PostgreSQL volume. `./dev reference clean auth` removes that volume. The standalone OAuth server in [Local OAuth and MCP Inspector](../../backend/docs/local-mcp.md) has its own setup.
 
 ## End-to-end tests
 
@@ -124,7 +124,7 @@ E2E_BASE_URL=http://localhost:4200 pnpm e2e   # an app that is already running, 
 
 Each test fails if the API answers ≥ 400 or the browser logs an error where the test did not expect it (`failures.api(status, path)`, `failures.browser(message)`). Declare each expected failure in the test that causes it, as narrowly as possible (status and path), never globally. Run flows against the real API; stub a response with `page.route` only for what it cannot be made to answer on demand (a `5xx`, a header). Never fulfil the page itself (the HTML document) with `page.route`: Chrome's Local Network Access checks then block the page's requests to `localhost` (`ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS`). To change the page, use `page.addInitScript` (see `e2e/monitoring.spec.ts`). With `E2E_BASE_URL` the monitoring tests are skipped. On failure, `test-results/` keeps a trace (`pnpm exec playwright show-trace <file>`).
 
-CI lives at the wernyx-starter root: its workflow (`.github/workflows/ci.yml`) runs the template checks, the reference backend's checks, `pnpm check` here, and `./dev reference verify`, which runs the reference application's full checks and this suite on a fresh PostgreSQL.
+CI lives at the wernyx-starter root: its workflow (`.github/workflows/ci.yml`) runs the template checks, the reference backend's checks, `pnpm check` here, and `./dev reference verify --docker`, which runs the reference application's full checks and this suite on a fresh PostgreSQL.
 
 ## Staying in sync with the reference backend
 

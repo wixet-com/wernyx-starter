@@ -1,6 +1,6 @@
 # The harness's checks: the template and the reference backend (`just check`, `just features`,
 # `just msrv`, `just test-postgres`, `just deny`), the reference frontend (`pnpm check`), the
-# reference application end to end (`./dev reference verify`), an application created with
+# reference application end to end (`./dev reference verify --docker`), an application created with
 # `new-app`, and the authorship policy over the whole history (inside the reference frontend's
 # `pnpm check`).
 #
@@ -194,7 +194,7 @@ jobs:
       - uses: ./.github/actions/libraries
         with:
           token: ${{ secrets.WERNYX_LIBRARIES_TOKEN || github.token }}
-      - run: ./dev reference verify
+      - run: ./dev reference verify --docker
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -259,18 +259,25 @@ jobs:
           persist-credentials: false
       - run: ./new-app --api-only smoke-test "$RUNNER_TEMP/smoke-test"
       # The pinned commit of wernyx-starter comes from this checkout.
-      - run: ./dev verify
+      - run: ./dev verify --docker
         working-directory: ${{ runner.temp }}/smoke-test
         env:
           WERNYX_LIBRARIES_DIR: ${{ github.workspace }}/..
       - name: An agent outside Docker reaches the MCP server and its OAuth server
         run: |
-          ./dev up
+          trap './dev down --volumes' EXIT
+          ./dev up --docker
+          test "$(./dev exec pwd)" = /workspace
           api=$(./dev status | sed -n 's/^API: //p')
-          curl -fsS -H "Authorization: Bearer $(./dev token)" "$api/me"
+          token=$(./dev token)
+          user=$(curl -fsS -H "Authorization: Bearer $token" "$api/me" | jq -er '.id')
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$api/mcp")" = 401
           issuer=$(curl -fsS "$api/.well-known/oauth-protected-resource/mcp" | jq -er '.authorization_servers[0]')
           curl -fsS "$issuer/.well-known/oauth-authorization-server" | jq -e '.registration_endpoint'
+          ./dev down
+          ./dev up --docker
+          test "$(curl -fsS -H "Authorization: Bearer $token" "$api/me" | jq -er '.id')" = "$user"
+          test "$(curl -fsS -H "Authorization: Bearer $(./dev token)" "$api/me" | jq -er '.id')" = "$user"
         working-directory: ${{ runner.temp }}/smoke-test
         env:
           WERNYX_LIBRARIES_DIR: ${{ github.workspace }}/..
@@ -280,7 +287,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      WERNYX_NATIVE: 1
       WERNYX_LIBRARIES_DIR: ${{ github.workspace }}/..
     steps:
       - uses: actions/checkout@v7
@@ -306,6 +312,7 @@ jobs:
       - run: |
           ./dev doctor
           ./dev up
+          test "$(./dev exec pwd)" = "$PWD"
           api=$(./dev status | sed -n 's/^API: //p')
           curl -fsS -H "Authorization: Bearer $(./dev token)" "$api/me"
           ./dev verify

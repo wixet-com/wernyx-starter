@@ -1,6 +1,6 @@
 /*
- * Better Auth for the end-to-end suite (started by playwright.config.ts), equivalent to the one
- * `./dev up` starts (tooling/auth/server.mjs): email and password plus the jwt plugin with EdDSA/Ed25519 and `name`/`email`
+ * Better Auth for the end-to-end suite (started by playwright.config.ts). It shares the sign-in
+ * setup with `./dev up`: email and password plus the jwt plugin with EdDSA/Ed25519 and `name`/`email`
  * in the token, like the reference backend quickstart, and the OAuth server an MCP client needs
  * (reference/backend/docs/local-mcp.md). The database is in memory and the secret is new on every
  * start, so each run begins with no accounts and nothing is written to disk.

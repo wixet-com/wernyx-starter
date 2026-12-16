@@ -6,24 +6,27 @@ import {
   oauthProviderOpenIdConfigMetadata,
 } from '@better-auth/oauth-provider';
 import { betterAuth } from 'better-auth';
-import { memoryAdapter } from 'better-auth/adapters/memory';
+import { getMigrations } from 'better-auth/db/migration';
 import { toNodeHandler } from 'better-auth/node';
 import { jwt } from 'better-auth/plugins';
+import pg from 'pg';
 import { AUTHORIZATION_PAGE } from './pages.ts';
 
-// Local development only: accounts are in memory and any agent can register. The application's
+// Local development only: any agent can register. The application's
 // browser requests arrive through its same-origin proxy; an agent on the host reaches the OAuth
 // server directly (backend/docs/local-mcp.md).
 const url = new URL(process.env['AUTH_URL'] ?? 'http://localhost:3001');
 const mcpResource = process.env['MCP_RESOURCE_URL'] ?? 'http://localhost:3000/mcp';
-const tables = [
-  ...['user', 'session', 'account', 'verification', 'jwks', 'oauthClient', 'oauthClientAssertion'],
-  ...['oauthClientResource', 'oauthResource', 'oauthConsent', 'oauthAccessToken', 'oauthRefreshToken'],
-];
-const auth = betterAuth({
+const connectionString = process.env['AUTH_DATABASE_URL'];
+if (!connectionString) throw new Error('AUTH_DATABASE_URL is required');
+
+const database = new pg.Pool({ connectionString, connectionTimeoutMillis: 5000 });
+database.on('error', () => {
+  console.error('An idle Better Auth PostgreSQL connection closed unexpectedly.');
+});
+const authOptions = {
   baseURL: url.origin,
-  secret: randomBytes(32).toString('base64'),
-  database: memoryAdapter(Object.fromEntries(tables.map((table) => [table, []]))),
+  database,
   emailAndPassword: { enabled: true },
   plugins: [
     jwt({
@@ -49,8 +52,33 @@ const auth = betterAuth({
       customAccessTokenClaims: ({ user }) => (user ? { name: user.name, email: user.email } : {}),
     }),
   ],
-});
+};
 
+async function initializeAuth() {
+  const startup = await database.connect();
+  try {
+    // Serialize startup migrations and keep the encryption secret with the auth database.
+    await startup.query('SELECT pg_advisory_lock(1298192227)');
+    await startup.query(`CREATE TABLE IF NOT EXISTS local_auth_config (
+      singleton BOOLEAN PRIMARY KEY CHECK (singleton),
+      secret TEXT NOT NULL
+    )`);
+    await startup.query(
+      'INSERT INTO local_auth_config (singleton, secret) VALUES (TRUE, $1) ON CONFLICT DO NOTHING',
+      [randomBytes(32).toString('base64')],
+    );
+    const { rows } = await startup.query('SELECT secret FROM local_auth_config WHERE singleton');
+    const options = { ...authOptions, secret: rows[0].secret };
+    const { runMigrations } = await getMigrations(options);
+    await runMigrations();
+    return betterAuth(options);
+  } finally {
+    // Closing this connection releases the advisory lock even when startup fails.
+    startup.release(true);
+  }
+}
+
+const auth = await initializeAuth();
 const page = (_request, response) => {
   response.writeHead(200, {
     'Content-Type': 'text/html; charset=utf-8',

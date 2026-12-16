@@ -15,7 +15,7 @@ From a checkout of wernyx-starter:
 ```sh
 ./new-app tasks              # lowercase kebab-case; creates ../tasks
 cd ../tasks
-./dev doctor                 # fetches the pinned libraries into .wernyx/ and builds the tool image
+./dev doctor                 # fetches the pinned libraries and checks the local toolchain
 ./dev up                     # starts the stack and serves the initial page
 ```
 
@@ -34,9 +34,9 @@ just check
 just test-postgres 55419     # needs Docker; a disposable PostgreSQL 18
 ```
 
-If you have the toolchain installed, `export WERNYX_NATIVE=1` makes every `./dev` command use it, with only PostgreSQL and Better Auth in Docker.
+The runner uses the host toolchain by default and Docker for PostgreSQL and Better Auth. Use `./dev up --docker` to run the full stack in containers. The flag also works with `doctor`, `schema`, `generate` and `verify`.
 
-The `just` recipes are for focused work on the backend outside the container; they need Rust, `just`, `cargo-hack`, `cargo-deny` and, for `test-postgres`, `pg-schema-diff` and `cornucopia` 1.0.1. `just test-postgres` also checks that `crates/database` matches what Cornucopia generates from `sql/`, and that the schema converges with pg-schema-diff. `./dev verify` runs the same checks in the container, plus the frontend, if there is one, and its browser suite. Add Playwright tests for the screens you build.
+The `just` recipes are for focused work on the backend outside the container; they need Rust, `just`, `cargo-hack`, `cargo-deny` and, for `test-postgres`, `pg-schema-diff` and `cornucopia` 1.0.1. `just test-postgres` also checks that `crates/database` matches what Cornucopia generates from `sql/`, and that the schema converges with pg-schema-diff. `./dev verify` runs the same checks with the selected toolchain, plus the frontend, if there is one, and its browser suite. Add Playwright tests for the screens you build.
 
 ## 2. Add your first resource
 
@@ -150,7 +150,7 @@ When the application no longer needs the example resource, delete it in one chan
 - `description` in `backend/Cargo.toml`, if it still describes the template.
 - The notes references in the root `AGENTS.md`, `backend/AGENTS.md`, `backend/README.md` and `backend/docs/`.
 
-If `./dev up` already created the `notes` table in the local database, `up` refuses to delete it: `./dev down --volumes` starts again with an empty one.
+If `./dev up` already created the `notes` table in the local database, `up` refuses to delete it. Run `./dev clean data` to remove the application database before starting again. Better Auth accounts remain available.
 
 Then run `./dev generate`, and look for what is left:
 
@@ -181,6 +181,6 @@ Each pattern has a tested reference in the reference backend. Follow it, and rea
 
 ## 4. GitHub and CI
 
-`.github/workflows/verify.yml` runs `./dev verify` on a fresh PostgreSQL, the same command as locally. The libraries and the reference come from the commits in `tooling/dependencies.lock`: updating them is a change you make and verify, not one that arrives.
+`.github/workflows/verify.yml` runs `./dev verify --docker` on a fresh PostgreSQL. Local verification uses the host toolchain by default. The libraries and the reference come from the commits in `tooling/dependencies.lock`: updating them is a change you make and verify, not one that arrives.
 
 `just contract-compat <base>` (in `backend/`) fails on a breaking change to `contract/openapi.json` unless `Cargo.toml` has a new major version (minor in `0.x`): see [compatibility](../template/backend/docs/api.md#compatibility). Deployment (Lambda or HTTP), observability and Sentry are in [deployment and observability](../template/backend/docs/operations.md).

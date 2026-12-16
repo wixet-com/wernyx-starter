@@ -193,7 +193,7 @@ export const APP_EN = {
     seeProducts: 'See the result in Products',
     restartHeading: 'After restarting the local environment',
     restart:
-      'Its accounts and authorizations are kept in memory only. Create your account again, and then sign the agent in again.',
+      'With the development runner, your account and agent authorizations survive restarts. If you clear the authentication database, create your account again and reconnect the agent.',
   },
 };
 
@@ -384,7 +384,7 @@ export const APP_ES: Translation<typeof APP_EN> = {
     seeProducts: 'Ver el resultado en Productos',
     restartHeading: 'Si reinicias el entorno local',
     restart:
-      'Sus cuentas y autorizaciones solo se guardan en memoria. Crea otra vez tu cuenta y después vuelve a iniciar sesión en el agente.',
+      'Con el entorno de desarrollo, tu cuenta y las autorizaciones del agente se conservan al reiniciar. Si borras la base de autenticación, crea de nuevo tu cuenta y vuelve a conectar el agente.',
   },
 };
 

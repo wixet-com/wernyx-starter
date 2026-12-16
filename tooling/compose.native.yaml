@@ -1,4 +1,4 @@
-# Added to ../compose.yaml with WERNYX_NATIVE=1: the host runs the toolchain, and Docker only
+# Added to ../compose.yaml in the default mode: the host runs the toolchain, and Docker only
 # PostgreSQL and the local Better Auth, both published on loopback.
 services:
   postgres:
@@ -14,12 +14,16 @@ services:
     environment:
       AUTH_URL: http://localhost:${WERNYX_AUTH_PORT:-3001}
       AUTH_HOST: 0.0.0.0
+      AUTH_DATABASE_URL: postgres://postgres:local-development@auth-db:5432/better_auth
       MCP_RESOURCE_URL: http://localhost:${WERNYX_API_PORT:-3000}/mcp
     volumes:
       - ./tooling/auth:/auth:ro
     ports:
       - "127.0.0.1:${WERNYX_AUTH_PORT:-3001}:${WERNYX_AUTH_PORT:-3001}"
     command: ["node", "server.mjs"]
+    depends_on:
+      auth-db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch(process.env.AUTH_URL + '/api/auth/jwks').then(response => { if (!response.ok) process.exitCode = 1; }, () => process.exitCode = 1)"]
       start_period: 30s

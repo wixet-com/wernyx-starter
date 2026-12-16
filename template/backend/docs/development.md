@@ -2,7 +2,7 @@
 
 [← README](../README.md) · [Quick start](quickstart.md) · [Configuration](configuration.md)
 
-Run commands from the backend directory (the one with `Cargo.toml`). Run `./dev prepare` once from the root first: it fetches `wernyx` and `wernyx-resource` (crates of the Wernyx workspace, at the commit pinned in `tooling/dependencies.lock`) into `.wernyx/wernyx`, so they are at `../.wernyx/wernyx/crates/wernyx` and `../.wernyx/wernyx/crates/wernyx-resource` from here. Once the application has its frontend, `./dev verify` from the application root runs the full verification in Docker Compose on a fresh PostgreSQL.
+Run commands from the backend directory (the one with `Cargo.toml`). Run `./dev prepare` once from the root first: it fetches `wernyx` and `wernyx-resource` (crates of the Wernyx workspace, at the commit pinned in `tooling/dependencies.lock`) into `.wernyx/wernyx`, so they are at `../.wernyx/wernyx/crates/wernyx` and `../.wernyx/wernyx/crates/wernyx-resource` from here. Once the application has its frontend, `./dev verify` from the application root runs the full verification on a fresh PostgreSQL. Add `--docker` to run the checks in the workspace container.
 
 ## Routine checks
 
@@ -20,7 +20,7 @@ Install cargo-hack with `cargo install --locked cargo-hack`. If the quick start 
 
 Library checks (feature combinations, MSRV, rustdoc, cargo-semver-checks, CHANGELOG, and `just release-check`) run in the Wernyx repository, not here.
 
-CI lives at the repository root. In wernyx-starter, its CI (`.github/workflows/ci.yml`) runs the template checks and `./dev reference verify`; a generated application's workflow (`.github/workflows/verify.yml`) runs `./dev verify`.
+CI lives at the repository root. In wernyx-starter, its CI (`.github/workflows/ci.yml`) runs the template checks and `./dev reference verify --docker`; a generated application's workflow (`.github/workflows/verify.yml`) runs `./dev verify --docker`.
 
 Individual commands:
 

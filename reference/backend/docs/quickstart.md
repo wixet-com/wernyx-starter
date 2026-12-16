@@ -2,7 +2,7 @@
 
 [← README](../README.md) · Next: [OAuth and MCP](local-mcp.md)
 
-The quickest way to run the reference application is `./dev reference up` from the wernyx-starter root: it starts PostgreSQL, a local Better Auth, the API and the reference frontend in Docker Compose and prints the URL. This guide runs the API natively instead.
+Run `./dev reference up` from the wernyx-starter root to start the API and frontend on the host, with PostgreSQL and a local Better Auth in Docker. Add `--docker` to start the full stack in containers. The steps below run the API by itself from the backend directory.
 
 Run commands from `reference/backend` in Bash or Zsh. You need Docker running, Rust/Cargo (edition 2024), Git, OpenSSL, and Go to install `pg-schema-diff` if you do not have it. You do not need PostgreSQL or `psql` installed locally, or to regenerate Cornucopia: generated queries are already in the repository.
 

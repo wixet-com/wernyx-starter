@@ -6,7 +6,7 @@ The backend of wernyx-starter's reference application (package `wernyx-reference
 
 **[Quick start →](docs/quickstart.md)** — copy-and-paste commands to run PostgreSQL in Docker, apply the schema, set up local Better Auth, and try the API with a user account.
 
-The quickest way is `./dev reference up` from the wernyx-starter root: PostgreSQL, a local Better Auth, the API and the reference frontend in Docker Compose; `./dev reference verify` runs the full checks and the Playwright suite. To run the API natively you need Rust/Cargo (edition 2024), Docker, Git, OpenSSL, and `pg-schema-diff`, and `./dev prepare` once from the wernyx-starter root to fetch `wernyx` and `wernyx-resource` into `.wernyx/wernyx` at the commit pinned in `tooling/dependencies.lock`. The guide covers setup and the additional Better Auth requirements.
+Run `./dev reference up` from the wernyx-starter root to start the API and frontend on the host, with PostgreSQL and a local Better Auth in Docker. Add `--docker` to run the full stack in containers. `./dev reference verify` runs the full checks and the Playwright suite. To run the API natively you need Rust/Cargo (edition 2024), Docker, Git, OpenSSL, and `pg-schema-diff`, and `./dev prepare` once from the wernyx-starter root to fetch `wernyx` and `wernyx-resource` into `.wernyx/wernyx` at the commit pinned in `tooling/dependencies.lock`. The guide covers setup and the additional Better Auth requirements.
 
 > The API needs a reachable JWT/JWKS issuer to start. The quick start includes a local one. The public user CRUD endpoints are demonstrations: do not deploy them without deciding on an access policy.
 

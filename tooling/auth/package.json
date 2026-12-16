@@ -5,6 +5,7 @@
   "packageManager": "pnpm@11.10.0",
   "dependencies": {
     "@better-auth/oauth-provider": "1.7.29",
-    "better-auth": "1.7.29"
+    "better-auth": "1.7.29",
+    "pg": "8.23.1"
   }
 }
