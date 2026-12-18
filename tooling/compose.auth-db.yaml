@@ -1,0 +1,16 @@
+services:
+  auth-db:
+    image: postgres:18.3
+    environment:
+      POSTGRES_DB: better_auth
+      POSTGRES_PASSWORD: local-development
+    volumes:
+      - auth-database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "better_auth"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  auth-database:

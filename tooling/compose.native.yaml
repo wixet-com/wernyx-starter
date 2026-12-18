@@ -1,10 +1,5 @@
-# Added to ../compose.yaml in the default mode: the host runs the toolchain, and Docker only
-# PostgreSQL and the local Better Auth, both published on loopback.
+# Native Better Auth uses the workspace's cached fixture and is reachable on loopback.
 services:
-  postgres:
-    ports:
-      - "127.0.0.1:${WERNYX_DB_PORT:-5432}:5432"
-
   auth:
     # The Node.js of tooling/Dockerfile. `./dev` installs the dependencies with the host's pnpm.
     image: node:24.18.0-bookworm-slim
@@ -17,7 +12,7 @@ services:
       AUTH_DATABASE_URL: postgres://postgres:local-development@auth-db:5432/better_auth
       MCP_RESOURCE_URL: http://localhost:${WERNYX_API_PORT:-3000}/mcp
     volumes:
-      - ./tooling/auth:/auth:ro
+      - ./${WERNYX_AUTH_DIR:-tooling/auth}:/auth:ro
     ports:
       - "127.0.0.1:${WERNYX_AUTH_PORT:-3001}:${WERNYX_AUTH_PORT:-3001}"
     command: ["node", "server.mjs"]

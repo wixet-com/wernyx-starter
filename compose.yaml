@@ -1,58 +1,46 @@
 services:
-  postgres:
-    image: postgres:18.3
-    environment:
-      POSTGRES_DB: starter
-      POSTGRES_PASSWORD: local-development
-    volumes:
-      - database:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "starter"]
-      interval: 2s
-      timeout: 3s
-      retries: 30
-
-  auth-db:
-    image: postgres:18.3
-    environment:
-      POSTGRES_DB: better_auth
-      POSTGRES_PASSWORD: local-development
-    volumes:
-      - auth-database:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "better_auth"]
-      interval: 2s
-      timeout: 3s
-      retries: 30
-
   workspace:
     image: wernyx-starter-dev:${WERNYX_STARTER_IMAGE_TAG:-local}
     build:
-      context: .
-      dockerfile: tooling/Dockerfile
+      context: ${WERNYX_TOOLING_DIR:-tooling}
+      dockerfile: Dockerfile
     init: true
     user: "${WERNYX_STARTER_UID:-1000}:${WERNYX_STARTER_GID:-1000}"
     environment:
-      HOME: /workspace/.cache/home
-      CARGO_HOME: /workspace/.cache/cargo
-      XDG_DATA_HOME: /workspace/.cache/data
-      WERNYX_API_PORT: "${WERNYX_API_PORT:-3000}"
-      WERNYX_AUTH_PORT: "${WERNYX_AUTH_PORT:-3001}"
-      AUTH_DATABASE_URL: postgres://postgres:local-development@auth-db:5432/better_auth
+      - HOME=/workspace/.cache/home
+      - CARGO_HOME=/workspace/.cache/cargo
+      - XDG_DATA_HOME=/workspace/.cache/data
+      - WERNYX_API_PORT=${WERNYX_API_PORT:-3000}
+      - WERNYX_AUTH_PORT=${WERNYX_AUTH_PORT:-3001}
+      - WERNYX_TOOLING_DIR
+      - WERNYX_AUTH_DIR
+      - WERNYX_APP_POSTGRES
+      - WERNYX_APP_AUTH
+      - AUTH_DATABASE_URL=postgres://postgres:local-development@auth-db:5432/better_auth
+      - DATABASE_URL
+      - WERNYX_SCHEMA_DATABASE_URL
+      - AUTH_URL
+      - AUTH_PROVIDER
+      - AUTH_ISSUER
+      - AUTH_AUDIENCE
+      - AUTH_JWKS_URL
+      - AUTH_JWT_ALGORITHM
+      - AUTH_JWT_NAME_CLAIM
+      - AUTH_JWT_EMAIL_CLAIM
+      - AUTH_COGNITO_USER_POOL_ID
+      - AUTH_COGNITO_CLIENT_ID
+      - AUTH_COGNITO_TOKEN_USE
+      - AUTH_JWKS_CACHE_SECONDS
+      - AUTH_JWKS_MAX_STALE_SECONDS
+      - AUTH_HTTP_TIMEOUT_SECONDS
+      - MCP_RESOURCE_URL
+      - CURSOR_HMAC_KEY
     volumes:
       - .:/workspace
     ports:
       - "127.0.0.1::4200"
-      # Fixed, with the identity service on the same port inside and outside: its URL is the issuer
-      # for the API as well as for an agent on the host.
       - "127.0.0.1:${WERNYX_API_PORT:-3000}:3000"
-      - "127.0.0.1:${WERNYX_AUTH_PORT:-3001}:${WERNYX_AUTH_PORT:-3001}"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      auth-db:
-        condition: service_healthy
-    command: ["bash", "tooling/workspace", "serve", "${WERNYX_STARTER_MODE:-app}", "${WERNYX_APP_DIR:-.}"]
+    command: ["bash", "${WERNYX_TOOLING_DIR:-tooling}/workspace", "serve", "${WERNYX_STARTER_MODE:-app}", "${WERNYX_APP_DIR:-.}"]
     healthcheck:
       test: ["CMD", "node", "-e", "Promise.all(['${WERNYX_STARTER_READY:-http://127.0.0.1:4200/}', 'http://127.0.0.1:3000/health/ready'].map(async url => { if (!(await fetch(url)).ok) process.exitCode = 1; })).catch(() => process.exitCode = 1)"]
       start_period: 20m
@@ -60,7 +48,3 @@ services:
       interval: 15s
       timeout: 5s
       retries: 3
-
-volumes:
-  database:
-  auth-database:

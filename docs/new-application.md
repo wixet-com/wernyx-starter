@@ -10,20 +10,18 @@ Paths below are relative to the application's root. In the application, this gui
 
 ## 1. Create the application
 
-From a checkout of wernyx-starter:
+From a checkout of wernyx-starter, select the profile you want. This tutorial uses Angular, the local services, and the notes example:
 
 ```sh
-./new-app tasks              # lowercase kebab-case; creates ../tasks
+./new-app --no-interactive --frontend --postgres --better-auth --notes tasks
 cd ../tasks
 ./dev doctor                 # fetches the pinned libraries and checks the local toolchain
 ./dev up                     # starts the stack and serves the initial page
 ```
 
-For an API without a frontend, `./new-app --api-only tasks` leaves out `frontend/` and `wernyx-angular`; the `./dev` commands then skip Angular and the browser suite, and `./dev token` prints a token to call the API. Skip the Angular steps of this guide.
+The default project is an API with the native toolchain, external PostgreSQL and identity, and no example resource. See [the generator options](../README.md#create-a-project) to add Angular, the local services, the notes example, or OpenSpec. Skip the Angular steps for an API-only project. If you omitted the notes example, use the module in the pinned starter's `template/backend/` as the reference when implementing your own resource.
 
-Use `./new-app --openspec tasks` to include the OpenSpec layout and workflow. To opt in for an API-only project, use `./new-app --api-only --openspec tasks`.
-
-`new-app` copies the runner (`dev`, `compose.yaml`, `tooling/`), the rules (`AGENTS.md`, `CONTRIBUTING.md`, `.githooks`), the CI (`.github/workflows/verify.yml`) and the template's `backend/` and `frontend/`, renames the package `wernyx-app-template` to the application's name everywhere, and pins this commit of wernyx-starter in `tooling/dependencies.lock`. It refuses to run while the template or the runner has uncommitted changes, because the application must pin a commit that has them.
+The generator copies the selected application files, the CI workflow, the rules and a launcher. The launcher fetches the starter and libraries pinned in `tooling/dependencies.lock`. Shared tooling and guides are available in the ignored `.wernyx/` directory. Scaffold files must match the pinned commit, so `new-app` refuses to use uncommitted changes to them.
 
 Then describe the application in `backend/Cargo.toml`: `description` (it appears in the OpenAPI `info` and the MCP `serverInfo`), `version` and `license`, and regenerate what carries the name:
 
@@ -34,9 +32,9 @@ just check
 just test-postgres 55419     # needs Docker; a disposable PostgreSQL 18
 ```
 
-The runner uses the host toolchain by default and Docker for PostgreSQL and Better Auth. Use `./dev up --docker` to run the full stack in containers. The flag also works with `doctor`, `schema`, `generate` and `verify`.
+The runner uses the selected host or Docker toolchain. Use `./dev up --docker` or `./dev up --native` to override it for one run. The same flags work with `doctor`, `schema`, `generate` and `verify`. External databases must already have the desired schema. Export `WERNYX_SCHEMA_DATABASE_URL` to regenerate the queries and contracts against that database without applying DDL or provisioning a PostgreSQL container.
 
-The `just` recipes are for focused work on the backend outside the container; they need Rust, `just`, `cargo-hack`, `cargo-deny` and, for `test-postgres`, `pg-schema-diff` and `cornucopia` 1.0.1. `just test-postgres` also checks that `crates/database` matches what Cornucopia generates from `sql/`, and that the schema converges with pg-schema-diff. `./dev verify` runs the same checks with the selected toolchain, plus the frontend, if there is one, and its browser suite. Add Playwright tests for the screens you build.
+The `just` recipes are for focused work on the backend outside the container; they need Rust, `just`, `cargo-hack`, `cargo-deny` and, for `test-postgres`, `pg-schema-diff` and `cornucopia` 1.0.1. `just test-postgres` also checks that `crates/database` matches what Cornucopia generates from `sql/`, and that the schema converges with pg-schema-diff. `./dev verify --fixtures` runs the same checks with the selected toolchain, plus the frontend, if there is one, and its browser suite. Plain native `./dev verify` runs the Rust checks without starting services. Add Playwright tests for the screens you build.
 
 ## 2. Add your first resource
 
@@ -136,7 +134,7 @@ Regenerate the contract and the client, and run everything:
 ```sh
 ./dev generate
 git diff backend/contract/  # what clients and agents will see
-./dev verify
+./dev verify --fixtures
 ```
 
 ### 2.6 Remove `notes`
@@ -160,7 +158,7 @@ grep -rniE '\bnotes?\b|note_|_note|[a-z]Note|Note[A-Z]' AGENTS.md backend --excl
 
 `tests/architecture.rs` only uses the name as an example.
 
-`./dev verify` (or `just check` and `just test-postgres`) tells you if something still uses it.
+`./dev verify --fixtures` (or `just check` and `just test-postgres`) tells you if something still uses it.
 
 ## 3. Beyond an owned CRUD
 
@@ -181,6 +179,31 @@ Each pattern has a tested reference in the reference backend. Follow it, and rea
 
 ## 4. GitHub and CI
 
-`.github/workflows/verify.yml` runs `./dev verify --docker` on a fresh PostgreSQL. Local verification uses the host toolchain by default. The libraries and the reference come from the commits in `tooling/dependencies.lock`: updating them is a change you make and verify, not one that arrives.
+`.github/workflows/verify.yml` runs `./dev verify --docker --fixtures` on a fresh PostgreSQL. Local verification uses the host toolchain by default. The libraries and the reference come from the commits in `tooling/dependencies.lock`: updating them is a change you make and verify, not one that arrives.
 
 `just contract-compat <base>` (in `backend/`) fails on a breaking change to `contract/openapi.json` unless `Cargo.toml` has a new major version (minor in `0.x`): see [compatibility](../template/backend/docs/api.md#compatibility). Deployment (Lambda or HTTP), observability and Sentry are in [deployment and observability](../template/backend/docs/operations.md).
+
+## 5. Optional workspace layout for larger applications
+
+Consider extracting a module's use cases into a Rust library crate when they need to serve multiple entry points, such as a Wernyx API and a server-rendered Leptos UI. The template's existing module structure already places use cases behind the handlers and gives you a place to start. Extract the application-specific functionality when a second caller needs it.
+
+One possible layout for the notes example is a single Cargo workspace:
+
+```text
+backend/
+  Cargo.toml
+  src/main.rs               # Application startup and composition
+  crates/
+    notes-core/             # Note types, use cases, errors and repository traits
+    notes-postgres/         # PostgreSQL repository using the generated queries
+    notes-api/              # Axum routes, OpenAPI and MCP tools with Wernyx
+    notes-web/              # Optional Leptos pages and server-side form actions
+```
+
+`notes-core` is the application's reusable library. Define its inputs, results and repository traits in terms of the application. `notes-postgres`, `notes-api` and `notes-web` depend on it. The startup code constructs the repository, configures authentication and wires each entry point. Wernyx supplies authentication and local user resolution through the application's resolver, along with HTTP execution, OpenAPI and MCP support for the API.
+
+For example, the `create_note` use case accepts a trusted local actor and the note input. The REST handler, MCP tool and server-side form action resolve the actor from the authenticated session or credential and validate their input before calling the shared operation. The use case applies the business rules and passes the owner's identity to the repository, which scopes the database operation to that owner. Each entry point maps the result to its own response.
+
+The API crate can use `#[wernyx_resource::operation]` to expose one application operation over REST and MCP. Wernyx Resource's generic CRUD and repository traits are also available when you choose its conventions for your use cases. Using those traits in `notes-core` makes `wernyx-resource` a dependency of the reusable crate. Define application-specific traits and errors there if you want to reuse it independently of Wernyx.
+
+With one server process, the API and Leptos actions can call the same Rust use cases directly. In a separate deployment with the API owning the data, the Leptos server can call the API over HTTP. Keep the crates in one workspace while they share a release cycle. Extract `notes-core` to a separate repository when multiple projects need to depend on and version it independently.

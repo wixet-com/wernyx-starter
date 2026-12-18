@@ -1,38 +1,71 @@
 #!/usr/bin/env bash
 # Creates an application from wernyx-starter's template.
-# With --api-only it has no frontend/, and the runner serves and checks the API alone.
-# With --openspec it includes the OpenSpec layout and workflow.
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-api_only=
-with_openspec=
+frontend= docker= postgres= auth= notes= openspec= non_interactive=
+usage() {
+    printf '%s\n'         'Usage: ./new-app [--no-interactive] [--frontend|--api-only] [--docker] [--postgres] [--better-auth] [--notes] [--openspec] <name> [destination]'         'Press Enter to keep the minimal defaults. Without a terminal, only explicit options are enabled.'
+}
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --api-only) api_only=1 ;;
-        --openspec) with_openspec=1 ;;
+        --frontend) frontend=1 ;;
+        --api-only) frontend=0 ;;
+        --docker) docker=1 ;;
+        --postgres) postgres=1 ;;
+        --better-auth) auth=1 ;;
+        --notes) notes=1 ;;
+        --openspec) openspec=1 ;;
+        --no-interactive) non_interactive=1 ;;
+        --help|-h) usage; exit ;;
+        --) shift; break ;;
+        -*) usage >&2; exit 2 ;;
         *) break ;;
     esac
     shift
 done
 name="${1:-}"
 if [[ $# -lt 1 || $# -gt 2 || ! "$name" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ || "${#name}" -gt 48 ]]; then
-    printf 'Usage: ./new-app [--api-only] [--openspec] <lowercase-kebab-case-name> [destination]\n' >&2
+    usage >&2
     exit 2
 fi
+
+ask() {
+    local variable="$1" answer
+    [[ -z "${!variable}" ]] || return 0
+    while true; do
+        if ! read -r -p "$2 [y/N] " answer; then
+            exit 1
+        fi
+        case "$answer" in
+            y|Y|yes|YES) printf -v "$variable" 1; return ;;
+            n|N|no|NO|'') printf -v "$variable" 0; return ;;
+        esac
+    done
+}
+if [[ -z "$non_interactive" && -t 0 && -t 2 ]]; then
+    ask frontend 'Include an Angular frontend?'
+    ask docker 'Use Docker for the application toolchain?'
+    ask postgres 'Manage a local application PostgreSQL in Docker?'
+    ask auth 'Manage a local Better Auth service and its database in Docker?'
+    ask notes 'Include the notes example?'
+    ask openspec 'Include OpenSpec?'
+fi
+frontend=${frontend:-0} docker=${docker:-0} postgres=${postgres:-0}
+auth=${auth:-0} notes=${notes:-0} openspec=${openspec:-0}
 
 # Everything comes from the commit the application pins, never from the working tree (no build
 # outputs, no local changes). The runner and the rules travel with the application, and the
 # template's AGENTS.md becomes its own; the reference application and the guides stay in
 # wernyx-starter, pinned below and read at .wernyx/wernyx-starter.
-files=(.dockerignore .gitignore .githooks CONTRIBUTING.md LICENSE compose.yaml dev
-    tooling/Dockerfile tooling/dependencies tooling/dependencies.lock tooling/workspace
-    tooling/compose.native.yaml
-    tooling/auth/package.json tooling/auth/pnpm-lock.yaml tooling/auth/server.mjs
-    tooling/auth/pages.ts tooling/app-ci.yml template/AGENTS.md template/backend template/frontend)
+files=(.gitignore .githooks CONTRIBUTING.md LICENSE tooling/dependencies
+    tooling/dependencies.lock tooling/app-ci.yml template/AGENTS.md template/backend)
 guarded=(template tooling dev compose.yaml .githooks)
+if [[ "$frontend" == 1 ]]; then
+    files+=(template/frontend)
+fi
 openspec_fragment='[^<]*<!-- \/openspec -->'
-if [[ -n "$with_openspec" ]]; then
+if [[ "$openspec" == 1 ]]; then
     files+=(openspec)
     guarded+=(openspec)
     openspec_fragment=
@@ -42,31 +75,35 @@ if [[ -n $(git -C "$root" status --porcelain -- "${guarded[@]}") ]]; then
     exit 1
 fi
 
-destination="${2:-$(dirname "$root")/$name}"
-mkdir -- "$destination"
+destination="${2:-${WERNYX_NEW_APP_PARENT:-$(dirname "$root")}/$name}"
 revision=$(git -C "$root" rev-parse HEAD)
 staging=$(mktemp -d)
 trap 'rm -rf -- "$staging"' EXIT
 git -C "$root" archive --format=tar "$revision" -- "${files[@]}" | tar -xf - -C "$staging"
 mkdir -p "$staging/.github/workflows"
 mv -- "$staging/tooling/app-ci.yml" "$staging/.github/workflows/verify.yml"
-mv -- "$staging/template/AGENTS.md" "$staging/template/backend" "$staging/template/frontend" "$staging"
-rmdir -- "$staging/template"
-if [[ -n "$api_only" ]]; then
-    rm -r -- "$staging/frontend"
+mv -- "$staging/tooling/dependencies" "$staging/dev"
+chmod +x "$staging/dev"
+mv -- "$staging/template/AGENTS.md" "$staging/template/backend" "$staging"
+if [[ "$frontend" == 1 ]]; then
+    mv -- "$staging/template/frontend" "$staging"
+else
     sed -i.bak '/^wernyx-angular /d' "$staging/tooling/dependencies.lock"
     rm -- "$staging/tooling/dependencies.lock.bak"
 fi
+rmdir -- "$staging/template"
+printf 'WERNYX_APP_DOCKER=%s\nWERNYX_APP_POSTGRES=%s\nWERNYX_APP_AUTH=%s\n'     "$docker" "$postgres" "$auth" > "$staging/.wernyx-profile"
+git -C "$root" show "$revision:tooling/scaffold-app.py" | python3 - "$staging" "$notes"
 {
-    printf '# %s\n\nAn application on Wernyx, started from the wernyx-starter template. The rules for working on it are in [AGENTS.md](AGENTS.md).\n\n' "$name"
-    git -C "$root" show "$revision:README.md" | sed -n '/^## Commands$/,/^## /{/^## [^C]/!p}'
+    printf '# %s\n\nAn application on Wernyx. See [AGENTS.md](AGENTS.md) for the application conventions.\n\n' "$name"
+    git -C "$root" show "$revision:tooling/app-readme.md"
 } > "$staging/README.md"
 
 # What AGENTS.md and the README say only for one kind of application: a line ending in
 # `<!-- frontend-only -->` or `<!-- api-only -->`, or the text between `<!-- frontend -->` and
 # `<!-- /frontend -->` in a line. OpenSpec fragments follow its own option.
 keep=frontend-only drop=api-only fragment=
-if [[ -n "$api_only" ]]; then
+if [[ "$frontend" == 0 ]]; then
     keep=api-only drop=frontend-only fragment='[^<]*<!-- \/frontend -->'
 fi
 for file in AGENTS.md README.md; do
@@ -76,6 +113,7 @@ for file in AGENTS.md README.md; do
         "$staging/$file" > "$staging/$file.tmp"
     mv -- "$staging/$file.tmp" "$staging/$file"
 done
+mkdir -- "$destination"
 cp -a -- "$staging/." "$destination"
 
 # The template's package name, in every file of the application.

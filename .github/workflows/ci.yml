@@ -212,7 +212,7 @@ jobs:
       - uses: ./.github/actions/libraries
         with:
           token: ${{ secrets.WERNYX_LIBRARIES_TOKEN || github.token }}
-      - run: ./new-app smoke-test "$RUNNER_TEMP/smoke-test"
+      - run: ./new-app --no-interactive --frontend --notes smoke-test "$RUNNER_TEMP/smoke-test"
       - name: The template's name is gone
         run: '! grep -rI -e wernyx-app-template -e wernyx_app_template "$RUNNER_TEMP/smoke-test"'
       - name: OpenSpec is optional
@@ -221,10 +221,26 @@ jobs:
           if grep -qi openspec "$RUNNER_TEMP/smoke-test/AGENTS.md" "$RUNNER_TEMP/smoke-test/README.md"; then
             exit 1
           fi
-          ./new-app --openspec --api-only smoke-spec "$RUNNER_TEMP/smoke-spec"
+          ./new-app --no-interactive --openspec --api-only smoke-spec "$RUNNER_TEMP/smoke-spec"
           test -f "$RUNNER_TEMP/smoke-spec/openspec/config.yaml"
           test ! -e "$RUNNER_TEMP/smoke-spec/frontend"
           grep -q OpenSpec "$RUNNER_TEMP/smoke-spec/AGENTS.md"
+      - name: The default scaffold contains only the API and pinned toolkit launcher
+        run: |
+          ./new-app --no-interactive smoke-minimal "$RUNNER_TEMP/smoke-minimal"
+          cd "$RUNNER_TEMP/smoke-minimal"
+          test -x dev
+          test ! -e frontend
+          test ! -e openspec
+          test ! -e compose.yaml
+          test ! -e tooling/Dockerfile
+          test ! -e tooling/auth
+          test ! -e backend/docs
+          test ! -e backend/src/modules/notes
+          test ! -e backend/sql/queries/notes.sql
+          grep -qx WERNYX_APP_DOCKER=0 .wernyx-profile
+          grep -qx WERNYX_APP_POSTGRES=0 .wernyx-profile
+          grep -qx WERNYX_APP_AUTH=0 .wernyx-profile
       # The application's own `./dev prepare` would fetch this commit of wernyx-starter, which a
       # pull request's merge commit is not; it reads the same libraries from this checkout.
       - run: ln -s "$GITHUB_WORKSPACE/.wernyx" "$RUNNER_TEMP/smoke-test/.wernyx"
@@ -257,7 +273,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - run: ./new-app --api-only smoke-test "$RUNNER_TEMP/smoke-test"
+      - run: ./new-app --no-interactive --api-only --postgres --better-auth smoke-test "$RUNNER_TEMP/smoke-test"
       # The pinned commit of wernyx-starter comes from this checkout.
       - run: ./dev verify --docker
         working-directory: ${{ runner.temp }}/smoke-test
@@ -308,13 +324,13 @@ jobs:
         with:
           tool: cornucopia@1.0.1
       - run: npm install --global pnpm@11.10.0
-      - run: ./new-app --api-only smoke-test "$RUNNER_TEMP/smoke-test"
+      - run: ./new-app --no-interactive --api-only --postgres --better-auth smoke-test "$RUNNER_TEMP/smoke-test"
       - run: |
           ./dev doctor
           ./dev up
           test "$(./dev exec pwd)" = "$PWD"
           api=$(./dev status | sed -n 's/^API: //p')
           curl -fsS -H "Authorization: Bearer $(./dev token)" "$api/me"
-          ./dev verify
+          ./dev verify --fixtures
           ./dev down --volumes
         working-directory: ${{ runner.temp }}/smoke-test

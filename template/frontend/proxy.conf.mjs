@@ -1,4 +1,4 @@
-const auth = process.env.AUTH_URL ?? 'http://127.0.0.1:3001';
+const auth = process.env.AUTH_URL;
 
 export default {
   '/api': {
@@ -6,10 +6,12 @@ export default {
     pathRewrite: { '^/api': '' },
     changeOrigin: true,
   },
-  '/auth': {
-    target: auth,
-    pathRewrite: { '^/auth': '/api/auth' },
-    changeOrigin: true,
-    headers: { origin: new URL(auth).origin },
-  },
+  ...(auth && {
+    '/auth': {
+      target: auth,
+      pathRewrite: { '^/auth': '/api/auth' },
+      changeOrigin: true,
+      headers: { origin: new URL(auth).origin },
+    },
+  }),
 };

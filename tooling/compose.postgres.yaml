@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:18.3
+    environment:
+      POSTGRES_DB: starter
+      POSTGRES_PASSWORD: local-development
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "starter"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  database:

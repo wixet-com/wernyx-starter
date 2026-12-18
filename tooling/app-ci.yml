@@ -1,4 +1,4 @@
-# The application's CI: `./dev verify --docker` on a fresh PostgreSQL, and the
+# The application's CI: `./dev verify --docker --fixtures` on a fresh PostgreSQL, and the
 # compatibility of the published contract (`just contract-compat` in backend/).
 name: Verify
 
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - run: ./dev verify --docker
+      - run: ./dev verify --docker --fixtures
       - uses: actions/upload-artifact@v4
         if: always()
         with:

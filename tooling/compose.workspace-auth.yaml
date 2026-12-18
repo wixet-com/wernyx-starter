@@ -1,0 +1,5 @@
+services:
+  workspace:
+    ports:
+      # The issuer URL uses the same port inside and outside the container.
+      - "127.0.0.1:${WERNYX_AUTH_PORT:-3001}:${WERNYX_AUTH_PORT:-3001}"

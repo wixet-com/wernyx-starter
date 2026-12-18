@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-cd "$root"
+root=$PWD
+tooling=${WERNYX_TOOLING_DIR:-tooling}
+local_postgres=${WERNYX_APP_POSTGRES:-1}
+local_auth=${WERNYX_APP_AUTH:-1}
 
 # `app` (an application, or wernyx-starter's template) or `reference` (wernyx-starter's reference
 # application, which keeps its own contract layout, identity fixture and end-to-end suite).
@@ -33,12 +35,16 @@ has_frontend() { [[ -d "$frontend" ]]; }
 has_openspec() { [[ -d openspec ]]; }
 
 export CI=true
-export DATABASE_URL="postgres://postgres:local-development@$database/starter?sslmode=disable"
-export AUTH_URL="http://localhost:$auth_port" API_URL="http://127.0.0.1:$api_port"
-export WERNYX_APP_URL="http://127.0.0.1:$app_port"
-export AUTH_PROVIDER=better-auth-jwt AUTH_ISSUER="$AUTH_URL" AUTH_AUDIENCE="$AUTH_URL"
-export AUTH_JWKS_URL="$AUTH_URL/api/auth/jwks" MCP_RESOURCE_URL="$mcp_url"
-export AUTH_HOST="$auth_host" WERNYX_RUNTIME=http LOG_FORMAT=text
+export API_URL="http://127.0.0.1:$api_port" WERNYX_APP_URL="http://127.0.0.1:$app_port"
+export MCP_RESOURCE_URL="${MCP_RESOURCE_URL:-$mcp_url}" WERNYX_RUNTIME=http LOG_FORMAT=text
+if [[ "$local_postgres" == 1 ]]; then
+    export DATABASE_URL="postgres://postgres:local-development@$database/starter?sslmode=disable"
+fi
+if [[ "$local_auth" == 1 ]]; then
+    export AUTH_URL="http://localhost:$auth_port"
+    export AUTH_PROVIDER=better-auth-jwt AUTH_ISSUER="$AUTH_URL" AUTH_AUDIENCE="$AUTH_URL"
+    export AUTH_JWKS_URL="$AUTH_URL/api/auth/jwks" MCP_RESOURCE_URL="$mcp_url" AUTH_HOST="$auth_host"
+fi
 
 step() {
     printf '\n== %s ==\n' "$*"
@@ -100,21 +106,31 @@ launch_api() {
     trap stop_children EXIT
     trap 'exit 143' TERM
     trap 'exit 130' INT
+    if [[ -z "${CURSOR_HMAC_KEY:-}" ]]; then
+        CURSOR_HMAC_KEY=$(node -p "require('node:crypto').randomBytes(32).toString('base64')")
+    fi
     export CURSOR_HMAC_KEY
-    CURSOR_HMAC_KEY=$(node -p "require('node:crypto').randomBytes(32).toString('base64')")
 
-    if [[ -z "$native" ]]; then
+    if [[ -z "$native" && "$local_auth" == 1 ]]; then
         step "Start local authentication"
-        pnpm --dir tooling/auth install --frozen-lockfile
-        node --dns-result-order=ipv4first "$root/tooling/auth/server.mjs" &
+        mkdir -p "$WERNYX_AUTH_DIR"
+        cp -- "$tooling"/auth/{package.json,pnpm-lock.yaml,pages.ts,server.mjs} "$WERNYX_AUTH_DIR/"
+        pnpm --dir "$WERNYX_AUTH_DIR" install --frozen-lockfile
+        node --dns-result-order=ipv4first "$root/$WERNYX_AUTH_DIR/server.mjs" &
         children+=("$!")
         wait_for "$AUTH_JWKS_URL" 45 "$!"
     fi
 
-    # The provider of the local identity service: the template's `auth-better-auth-jwt` feature.
+    local auth_feature
+    case "${AUTH_PROVIDER:-}" in
+        better-auth-jwt) auth_feature=auth-better-auth-jwt ;;
+        jwt) auth_feature=auth-jwt ;;
+        cognito) auth_feature=auth-cognito ;;
+        *) printf 'Choose AUTH_PROVIDER from better-auth-jwt, jwt or cognito.\n' >&2; return 2 ;;
+    esac
     step "Build and start the API"
     PORT="$api_port" RUST_LOG=info,wernyx::observability=warn,tower_http=warn \
-        cargo run --locked --manifest-path "$backend/Cargo.toml" --features auth-better-auth-jwt &
+        cargo run --locked --manifest-path "$backend/Cargo.toml" --features "$auth_feature" &
     api_pid=$!
     children+=("$api_pid")
 }
@@ -209,6 +225,21 @@ console.log((await response.json()).token);
 JS
 }
 
+check_backend() {
+    step "Backend formatting, lint and tests"
+    cargo fmt --manifest-path "$backend/Cargo.toml" --all --check
+    cargo clippy --locked --manifest-path "$backend/Cargo.toml" --workspace --all-targets -- -D warnings
+    cargo test --locked --manifest-path "$backend/Cargo.toml" --workspace
+}
+
+check_openspec() {
+    if has_openspec && [[ -n $(find openspec/specs openspec/changes -path openspec/changes/archive \
+        -prune -o -name '*.md' -print -quit) ]]; then
+        step "OpenSpec validation"
+        OPENSPEC_TELEMETRY=0 openspec validate --all --strict
+    fi
+}
+
 case "$1" in
     token)
         print_token "${4:-developer@example.test}"
@@ -223,7 +254,9 @@ case "$1" in
     doctor)
         if [[ -n "$native" ]]; then
             missing=()
-            tools=(git rustc cargo cargo-clippy cargo-fmt node pnpm pg-schema-diff cornucopia)
+            tools=(git rustc cargo cargo-clippy cargo-fmt node)
+            if has_frontend || [[ "$local_auth" == 1 ]]; then tools+=(pnpm); fi
+            if [[ "$local_postgres" == 1 ]]; then tools+=(pg-schema-diff cornucopia); fi
             if has_openspec; then
                 tools+=(openspec)
             fi
@@ -231,16 +264,18 @@ case "$1" in
                 command -v "$tool" >/dev/null || missing+=("$tool")
             done
             if [[ ${#missing[@]} -gt 0 ]]; then
-                printf 'Missing on this machine: %s. tooling/Dockerfile has the versions and how to install them.\n' \
+                printf 'Missing on this machine: %s. The pinned starter Dockerfile has the versions and how to install them.\n' \
                     "${missing[*]}" >&2
                 exit 1
             fi
         fi
         rustc --version
         node --version
-        pnpm --version
-        pg-schema-diff version
-        cornucopia --version
+        if has_frontend || [[ "$local_auth" == 1 || -z "$native" ]]; then pnpm --version; fi
+        if [[ "$local_postgres" == 1 || -z "$native" ]]; then
+            pg-schema-diff version
+            cornucopia --version
+        fi
         if has_openspec; then
             OPENSPEC_TELEMETRY=0 openspec --version
         fi
@@ -248,7 +283,7 @@ case "$1" in
         [[ -n "$native" ]] || playwright --version
         ;;
     serve)
-        apply_schema
+        if [[ "$local_postgres" == 1 ]]; then apply_schema; fi
         launch_api
         prepare_frontend
         start_frontend
@@ -266,9 +301,13 @@ case "$1" in
             printf 'The reference application regenerates its artifacts with its own commands (reference/*/AGENTS.md).\n' >&2
             exit 2
         fi
-        apply_schema
+        schema_database="${WERNYX_SCHEMA_DATABASE_URL:-}"
+        if [[ -z "$schema_database" ]]; then
+            apply_schema
+            schema_database=$DATABASE_URL
+        fi
         step "Generate Cornucopia queries"
-        (cd "$backend" && cornucopia live "$DATABASE_URL")
+        (cd "$backend" && cornucopia live "$schema_database")
         if [[ -f "$backend/src/main.rs" ]]; then
             # A column type can add a dependency to the generated crate, and Cargo.toml may have new
             # ones: adds what Cargo.lock lacks and keeps the locked versions.
@@ -276,17 +315,18 @@ case "$1" in
             cargo metadata --manifest-path "$backend/Cargo.toml" --format-version 1 >/dev/null
         fi
         if [[ "$1" == generate ]]; then
-            prepare_frontend
-            start_api
-            step "Generate OpenAPI and its clients"
-            write_contract "$backend/contract/openapi.json"
+            step "Generate the OpenAPI and MCP contracts"
+            UPDATE_CONTRACT=1 cargo test --locked --manifest-path "$backend/Cargo.toml" \
+                contract_tests::
             if has_frontend; then
+                prepare_frontend
                 pnpm --dir "$frontend" api:generate
             fi
-            step "Generate the MCP contract"
-            UPDATE_CONTRACT=1 cargo test --locked --manifest-path "$backend/Cargo.toml" \
-                contract_tests::mcp_tools_match_the_published_contract
         fi
+        ;;
+    check)
+        check_backend
+        check_openspec
         ;;
     verify)
         apply_schema
@@ -305,20 +345,13 @@ case "$1" in
             exit
         fi
         check_sql
-        step "Backend formatting, lint and tests"
-        cargo fmt --manifest-path "$backend/Cargo.toml" --all --check
-        cargo clippy --locked --manifest-path "$backend/Cargo.toml" --workspace --all-targets -- -D warnings
-        cargo test --locked --manifest-path "$backend/Cargo.toml" --workspace
+        check_backend
         # Owner scopes in SQL, query plans, column limits and the generated crate: each test
         # builds the schema in a schema of its own in the Compose database.
         step "Backend tests against PostgreSQL"
         TEST_DATABASE_URL="$DATABASE_URL" \
             cargo test --locked --manifest-path "$backend/Cargo.toml" --workspace -- --ignored
-        if has_openspec && [[ -n $(find openspec/specs openspec/changes -path openspec/changes/archive \
-            -prune -o -name '*.md' -print -quit) ]]; then
-            step "OpenSpec validation"
-            OPENSPEC_TELEMETRY=0 openspec validate --all --strict
-        fi
+        check_openspec
         start_api
         check_api
         has_frontend || exit 0

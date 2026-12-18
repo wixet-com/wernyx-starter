@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-locks=(tooling/dependencies.lock)
+launcher=
+if [[ "${0##*/}" == dev ]]; then
+    cd -- "$(dirname -- "$0")"
+    launcher=1
+fi
 
 mkdir -p .wernyx
 # In wernyx-starter itself, the starter is this checkout: an application reads the reference
@@ -15,19 +19,27 @@ trap 'rm -rf -- "$temporary"' EXIT
 
 while read -r name remote revision; do
     [[ -n "$name" && "$name" != \#* ]] || continue
+    if [[ -n "$launcher" && "$name" != wernyx-starter ]]; then
+        continue
+    fi
     destination=".wernyx/$name"
     marker="$destination/.git/starter-revision"
     if [[ -f "$destination/.starter-revision" ]]; then
         marker="$destination/.starter-revision"
     fi
     if [[ -f "$marker" && "$(<"$marker")" == "$revision" ]]; then
-        printf '%s %s\n' "$name" "$revision"
+        if [[ -z "$launcher" ]]; then
+            printf '%s %s\n' "$name" "$revision"
+        fi
         continue
     fi
 
     source="${WERNYX_LIBRARIES_DIR:-$(dirname "$PWD")}/$name"
     if ! git -C "$source" cat-file -e "$revision^{commit}" 2>/dev/null; then
-        source="$remote"
+        source="${XDG_DATA_HOME:-$HOME/.local/share}/wernyx/libraries/$name"
+        if ! git -C "$source" cat-file -e "$revision^{commit}" 2>/dev/null; then
+            source="$remote"
+        fi
     fi
 
     git init -q "$temporary/$name"
@@ -44,4 +56,9 @@ while read -r name remote revision; do
     rm -rf -- "$destination"
     mv -- "$temporary/$name" "$destination"
     printf '%s %s\n' "$name" "$revision"
-done < <(cat "${locks[@]}")
+done < tooling/dependencies.lock
+
+if [[ -n "$launcher" ]]; then
+    rm -rf -- "$temporary"
+    WERNYX_GENERATED_APP=1 exec bash .wernyx/wernyx-starter/dev "$@"
+fi
