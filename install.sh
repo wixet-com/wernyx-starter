@@ -1,13 +1,21 @@
-#!/usr/bin/env bash
+#!/bin/sh
+
+if ! command -v bash >/dev/null 2>&1; then
+    printf '%s\n' 'Bash is required to install and update Wernyx.' >&2
+    exit 1
+fi
+
+# Read the full installer before passing it to Bash, including when invoked through a pipe.
+installer=$(cat <<'WERNYX_INSTALLER'
 set -euo pipefail
 
 if [[ $# -eq 1 && ( "$1" == -h || "$1" == --help ) ]]; then
-    printf '%s\n' 'Usage: bash install.sh' \
+    printf '%s\n' 'Usage: sh install.sh' \
         'Install or update the shared Wernyx starter and the wernyx-new command for the current user.'
     exit 0
 fi
 if [[ $# -ne 0 ]]; then
-    printf '%s\n' 'Usage: bash install.sh' >&2
+    printf '%s\n' 'Usage: sh install.sh' >&2
     exit 2
 fi
 
@@ -89,3 +97,7 @@ case ":$PATH:" in
     *":$bin:"*) ;;
     *) printf 'Add %s to your PATH to use wernyx-new by name.\n' "$bin" ;;
 esac
+WERNYX_INSTALLER
+) || exit 1
+
+exec bash -c "$installer" install.sh "$@"

@@ -96,15 +96,22 @@ You can keep shared Git clones in `${XDG_DATA_HOME:-$HOME/.local/share}/wernyx/l
 
 ### Install or update the shared tooling
 
-The installer stores the starter checkout under `${XDG_DATA_HOME:-$HOME/.local/share}/wernyx/libraries/` and creates `$HOME/.local/bin/wernyx-new`. It runs as your user, requires Git, and leaves shell startup files alone. Run the same installer again to advance the checkout to the latest upstream `main`. Updates preserve existing application pins. The installer asks you to resolve local changes or a branch that has diverged before updating.
+The installer stores the starter checkout under `${XDG_DATA_HOME:-$HOME/.local/share}/wernyx/libraries/` and creates `$HOME/.local/bin/wernyx-new`. It runs as your user, requires Git and Bash, and leaves shell startup files alone. Run the same installer again to advance the checkout to the latest upstream `main`. Updates preserve existing application pins. The installer asks you to resolve local changes or a branch that has diverged before updating.
+
+```sh
+curl --proto '=https' --tlsv1.2 -fsS \
+  https://raw.githubusercontent.com/wixet-com/wernyx-starter/main/install.sh | sh
+```
+
+To inspect the installer before running it, download it to a file:
 
 ```sh
 curl --proto '=https' --tlsv1.2 -fsSLo wernyx-install.sh \
   https://raw.githubusercontent.com/wixet-com/wernyx-starter/main/install.sh
-bash wernyx-install.sh
+sh wernyx-install.sh
 ```
 
-From a checkout, run `bash install.sh`. With `$HOME/.local/bin` on your `PATH`, run `wernyx-new` from the directory where you want to create the project. You can also call the launcher by absolute path. Set `WERNYX_BIN_DIR` to an absolute path if you keep user commands in a different directory.
+From a checkout, run `sh install.sh`. With `$HOME/.local/bin` on your `PATH`, run `wernyx-new` from the directory where you want to create the project. You can also call the launcher by absolute path. Set `WERNYX_BIN_DIR` to an absolute path if you keep user commands in a different directory.
 
 ```sh
 wernyx-new inventory
