@@ -1,8 +1,8 @@
-# The libraries pinned in tooling/dependencies.lock, fetched into .wernyx/ as `./dev prepare` does.
+# Angular is pinned in tooling/dependencies.lock and fetched as in `./dev prepare`.
 # For private library repositories, create the `WERNYX_LIBRARIES_TOKEN` secret with read access to
 # them (a fine-grained token with "Contents: read") and pass it as `token`.
 name: Pinned libraries
-description: Fetches the libraries pinned in tooling/dependencies.lock into .wernyx/.
+description: Fetches the Angular libraries pinned in tooling/dependencies.lock into .wernyx/.
 inputs:
   token:
     description: A token with read access to the library repositories.

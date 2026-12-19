@@ -12,6 +12,11 @@ members = [".", "crates/database"]
 default-members = ["."]
 resolver = "3"
 
+[workspace.dependencies]
+# Both libraries must come from the same Git revision.
+wernyx = { git = "https://github.com/wixet-com/wernyx.git", rev = "67942711769b908004e8b07113dafad090404d5c", default-features = false, features = ["mcp"] }
+wernyx-resource = { git = "https://github.com/wixet-com/wernyx.git", rev = "67942711769b908004e8b07113dafad090404d5c" }
+
 [features]
 default = []
 auth-jwt = ["wernyx/auth-jwt"]
@@ -35,12 +40,10 @@ anyhow = "1.0.105"
 # Application spans (`#[tracing::instrument]`). With `otel` and `OTEL_TRACES_EXPORTER=otlp`,
 # wernyx exports them as traces; without them, they cost almost nothing.
 tracing = "0.1.44"
-# wernyx and wernyx-resource come from one checkout of their repository, pinned in
-# tooling/dependencies.lock and fetched into .wernyx/ by `./dev prepare`.
-wernyx = { path = "../.wernyx/wernyx/crates/wernyx", default-features = false, features = ["mcp"] }
+wernyx = { workspace = true }
 # Operations defined once for REST and MCP (`#[wernyx_resource::operation]`), built only on
 # wernyx's public API.
-wernyx-resource = { path = "../.wernyx/wernyx/crates/wernyx-resource" }
+wernyx-resource = { workspace = true }
 # Errors to Sentry, only when `SENTRY_DSN` is set (src/bootstrap/sentry.rs). TLS with rustls,
 # like the rest of the stack; `tracing` for the layer added with `Components::tracing_layer`.
 sentry = { version = "0.49.6", default-features = false, features = ["backtrace", "contexts", "reqwest", "rustls", "tracing"] }
@@ -49,9 +52,9 @@ schemars = { version = "1.2.3", features = ["uuid1"] }
 
 [dev-dependencies]
 base64 = "0.23.1"
-wernyx = { path = "../.wernyx/wernyx/crates/wernyx", default-features = false, features = ["mcp", "test-util"] }
+wernyx = { workspace = true, features = ["test-util"] }
 # The owned-resource contract checks (`wernyx_resource::testing`).
-wernyx-resource = { path = "../.wernyx/wernyx/crates/wernyx-resource", features = ["test-util"] }
+wernyx-resource = { workspace = true, features = ["test-util"] }
 tower = { version = "0.5.3", features = ["util"] }
 # Captures the events sent to Sentry in tests, without a DSN or network.
 sentry = { version = "0.49.6", default-features = false, features = ["test", "tracing"] }

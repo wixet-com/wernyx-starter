@@ -2,7 +2,7 @@
 
 [← README](../README.md) · [Quick start](quickstart.md) · [Configuration](configuration.md)
 
-Run commands from the backend directory (the one with `Cargo.toml`). Run `./dev prepare` once from the root first: it fetches `wernyx` and `wernyx-resource` (crates of the Wernyx workspace, at the commit pinned in `tooling/dependencies.lock`) into `.wernyx/wernyx`, so they are at `../.wernyx/wernyx/crates/wernyx` and `../.wernyx/wernyx/crates/wernyx-resource` from here. Once the application has its frontend, `./dev verify` from the application root runs the full verification on a fresh PostgreSQL. Add `--docker` to run the checks in the workspace container.
+Run commands from the backend directory (the one with `Cargo.toml`). Cargo fetches the Wernyx revision declared in `Cargo.toml` when it first needs it. Once the application has its frontend, `./dev verify` from the application root runs the full verification on a fresh PostgreSQL. Add `--docker` to run the checks in the workspace container.
 
 ## Routine checks
 
@@ -76,6 +76,6 @@ To locate a `500`, start with `RUST_LIB_BACKTRACE=1`; technical error details ar
 - [Application architecture](ai/engineering-decisions.md): module structure and composition.
 - [Authentication](ai/authentication.md) and [pagination](ai/pagination.md).
 - [Declarative schema](ai/database-schema.md): regenerate Cornucopia, review the plan, and authorize only agreed hazards.
-- [Canonical core guides](../../.wernyx/wernyx/crates/wernyx/README.md): generic contracts, components, transactions, errors, metrics, and MCP.
+- [Canonical core guides](https://github.com/wixet-com/wernyx/blob/main/crates/wernyx/README.md): generic contracts, components, transactions, errors, metrics, and MCP.
 - [Project rules](../AGENTS.md) and [contributing](../../CONTRIBUTING.md) (at the repository root).
 - The reference application, [`.wernyx/wernyx-starter/reference/backend`](../../.wernyx/wernyx-starter/reference/backend/docs/capabilities.md): nested resources, custom operations, hybrid search, and a model evaluation task.

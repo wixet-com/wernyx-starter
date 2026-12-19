@@ -12,7 +12,7 @@ The application's Rust backend, started from the wernyx-starter template, on [`w
 
 **[Quick start →](docs/quickstart.md)**: PostgreSQL in Docker, the schema, a local Better Auth, and the API with a user account.
 
-`./dev up` from the application root starts the API and any configured frontend on the host, with PostgreSQL and a local Better Auth in Docker. Use `./dev up --docker` for the full containerized stack. It prints the URLs of the API and of its MCP server, ready for an agent to connect, and `./dev token` prints a token to call the API. To run the API natively you need Rust/Cargo (edition 2024), Docker, Git, OpenSSL and `pg-schema-diff`, and `./dev prepare` once to fetch `wernyx` and `wernyx-resource` into `.wernyx/wernyx` at the commit pinned in `tooling/dependencies.lock`.
+`./dev up` from the application root starts the API and any configured frontend on the host, with PostgreSQL and a local Better Auth in Docker. Use `./dev up --docker` for the full containerized stack. It prints the URLs of the API and of its MCP server, ready for an agent to connect, and `./dev token` prints a token to call the API. To run the API natively you need Rust/Cargo (edition 2024), Docker, Git, OpenSSL and `pg-schema-diff`. Cargo fetches the Wernyx revision declared in `Cargo.toml`.
 
 > The API needs a reachable JWT/JWKS issuer to start. The quick start includes a local one.
 
@@ -39,7 +39,7 @@ just test-postgres  # tests with a disposable PostgreSQL 18 Docker container
 Architecture: handler → use case → repository, with `domain/`, `application/`, `infrastructure/`, and `features/` modules. `wernyx` provides shared infrastructure, `wernyx-resource` the CRUD conventions; this application owns its entities, SQL, and composition in `bootstrap::build_app`.
 
 - [Application architecture](docs/ai/engineering-decisions.md), [authentication](docs/ai/authentication.md), [pagination](docs/ai/pagination.md), and [declarative schema, without migrations](docs/ai/database-schema.md).
-- [wernyx core guides](../.wernyx/wernyx/crates/wernyx/README.md) (also in `wernyx::guides` in rustdoc) and [wernyx-resource guides](../.wernyx/wernyx/crates/wernyx-resource/README.md) (`wernyx_resource::guides`).
+- [wernyx core guides](https://github.com/wixet-com/wernyx/blob/main/crates/wernyx/README.md) (also in `wernyx::guides` in rustdoc) and [wernyx-resource guides](https://github.com/wixet-com/wernyx/blob/main/crates/wernyx-resource/README.md) (`wernyx_resource::guides`).
 - [Project rules](AGENTS.md) and [contributing and authorship](../CONTRIBUTING.md) (at the repository root, with the CI workflow and the authorship hook: `git config core.hooksPath .githooks` once per clone).
 
 ## License

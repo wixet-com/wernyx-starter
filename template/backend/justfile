@@ -1,6 +1,6 @@
 # Checks for the application's backend. `just` without arguments lists the recipes.
 #
-# Requires `./dev prepare` once (wernyx and wernyx-resource in ../.wernyx), cargo-hack and cargo-deny
+# Requires cargo-hack and cargo-deny
 # (`cargo install --locked cargo-hack cargo-deny`), Docker for `test-postgres` and
 # `contract-compat`, and jq. The libraries' checks are in their own repository.
 

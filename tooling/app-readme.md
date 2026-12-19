@@ -1,9 +1,9 @@
 ## Run locally
 
-Run `./dev doctor`, then `./dev up`. The first run fetches the exact toolkit and library revisions in `tooling/dependencies.lock`. The application profile is stored in `.wernyx-profile`. Set `WERNYX_APP_DOCKER`, `WERNYX_APP_POSTGRES` or `WERNYX_APP_AUTH` to `1` there to opt into each component.
+Run `./dev doctor`, then `./dev up`. The runner fetches the starter and any Angular revisions from `tooling/dependencies.lock`. Cargo fetches the Wernyx libraries from the revision declared in `backend/Cargo.toml` and recorded in `backend/Cargo.lock`. The application profile is stored in `.wernyx-profile`. Set `WERNYX_APP_DOCKER`, `WERNYX_APP_POSTGRES` or `WERNYX_APP_AUTH` to `1` there to opt into each component.
 
 - **External PostgreSQL**. Export `DATABASE_URL` for your development database and provision it from `backend/sql/schema/schema.sql`. The runner applies the schema automatically only to its own PostgreSQL.
-- **External identity**. Export `AUTH_PROVIDER` and the variables for that provider. For Better Auth, set `AUTH_PROVIDER=better-auth-jwt`, `AUTH_ISSUER`, `AUTH_AUDIENCE` and `AUTH_JWKS_URL`. See the [provider configuration](.wernyx/wernyx/crates/wernyx/docs/configuration.md#jwt-verifier) after `./dev prepare`. For MCP, the provider must issue MCP OAuth tokens for the printed resource URL, or for the canonical `MCP_RESOURCE_URL` you supply.
+- **External identity**. Export `AUTH_PROVIDER` and the variables for that provider. For Better Auth, set `AUTH_PROVIDER=better-auth-jwt`, `AUTH_ISSUER`, `AUTH_AUDIENCE` and `AUTH_JWKS_URL`. See the [provider configuration](https://github.com/wixet-com/wernyx/blob/main/crates/wernyx/docs/configuration.md#jwt-verifier). For MCP, the provider must issue MCP OAuth tokens for the printed resource URL, or for the canonical `MCP_RESOURCE_URL` you supply.
 - **Local fixtures**. The opted-in application PostgreSQL and Better Auth run in Docker with separate persistent volumes. With local Better Auth, `./dev token` prints a development token. The frontend proxy uses `AUTH_URL` when you configure an external Better Auth service. <!-- frontend-only -->
 - **Local fixtures**. The opted-in application PostgreSQL and Better Auth run in Docker with separate persistent volumes. With local Better Auth, `./dev token` prints a development token. <!-- api-only -->
 

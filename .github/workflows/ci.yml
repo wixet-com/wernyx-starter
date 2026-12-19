@@ -4,8 +4,8 @@
 # `new-app`, and the authorship policy over the whole history (inside the reference frontend's
 # `pnpm check`).
 #
-# Every job that builds code fetches the libraries pinned in tooling/dependencies.lock into
-# .wernyx/ (.github/actions/libraries).
+# Cargo resolves the Rust libraries from each backend manifest. Frontend jobs use
+# .github/actions/libraries to fetch Angular into .wernyx/.
 name: CI
 
 on:
@@ -41,9 +41,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./.github/actions/libraries
-        with:
-          token: ${{ secrets.WERNYX_LIBRARIES_TOKEN || github.token }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -70,9 +67,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./.github/actions/libraries
-        with:
-          token: ${{ secrets.WERNYX_LIBRARIES_TOKEN || github.token }}
       # `just msrv` installs the toolchain declared in `rust-version`.
       - uses: Swatinem/rust-cache@v2
         with:
@@ -111,9 +105,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./.github/actions/libraries
-        with:
-          token: ${{ secrets.WERNYX_LIBRARIES_TOKEN || github.token }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -141,9 +132,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./.github/actions/libraries
-        with:
-          token: ${{ secrets.WERNYX_LIBRARIES_TOKEN || github.token }}
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           manifest-path: ${{ matrix.app }}/backend/Cargo.toml

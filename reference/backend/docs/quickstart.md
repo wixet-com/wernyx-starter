@@ -10,7 +10,7 @@ The API downloads JWT keys at startup: it needs a reachable Better Auth service 
 
 ## 1. Prepare dependencies (once)
 
-`./dev prepare`, run from the wernyx-starter root, fetches `wernyx` and `wernyx-resource`, crates of the Wernyx workspace, into `.wernyx/wernyx` at the commit pinned in `tooling/dependencies.lock`. The backend uses them as `path` dependencies (`../.wernyx/wernyx/crates/wernyx` and `../.wernyx/wernyx/crates/wernyx-resource`).
+Cargo fetches `wernyx` and `wernyx-resource` from the revision declared in the backend's `Cargo.toml` and recorded in `Cargo.lock`.
 
 ```sh
 (cd ../.. && ./dev prepare)

@@ -151,7 +151,7 @@ EOF
 npm run db:setup && npm run dev
 ```
 
-The recipe keeps `/api/auth/token` for REST testing. **Do not use this recipe as a production OAuth server**: anonymous client registration is open and the pages are minimal. For a real deployment, review pre-registered clients or CIMD, the pages, and session JWT handling as described in the [core guide](../../.wernyx/wernyx/crates/wernyx/docs/mcp.md#authorization-server-with-better-auth).
+The recipe keeps `/api/auth/token` for REST testing. **Do not use this recipe as a production OAuth server**: anonymous client registration is open and the pages are minimal. For a real deployment, review pre-registered clients or CIMD, the pages, and session JWT handling as described in the [core guide](https://github.com/wixet-com/wernyx/blob/main/crates/wernyx/docs/mcp.md#authorization-server-with-better-auth).
 
 ## 3. Check discovery
 

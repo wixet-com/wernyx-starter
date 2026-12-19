@@ -2,7 +2,7 @@
 
 [← README](../README.md) · [Quick start](quickstart.md) · [Configuration](configuration.md)
 
-Run commands from `reference/backend`. Run `./dev prepare` once from the wernyx-starter root first: it fetches `wernyx` and `wernyx-resource` (crates of the Wernyx workspace, at the commit pinned in `tooling/dependencies.lock`) into `.wernyx/wernyx`, so they are at `../.wernyx/wernyx/crates/wernyx` and `../.wernyx/wernyx/crates/wernyx-resource` from here. `./dev reference verify` runs the full checks plus the reference frontend's Playwright suite on a fresh PostgreSQL. Pass `--docker` to use the containerized toolchain.
+Run commands from `reference/backend`. Cargo fetches the Wernyx revision declared in `Cargo.toml` when it first needs it. `./dev reference verify` runs the full checks plus the reference frontend's Playwright suite on a fresh PostgreSQL. Pass `--docker` to use the containerized toolchain.
 
 ## Routine checks
 

@@ -18,3 +18,6 @@ confidence-threshold = 0.93
 # Crates of this workspace with `publish = false` are not checked.
 [licenses.private]
 ignore = true
+
+[sources]
+allow-git = ["https://github.com/wixet-com/wernyx"]

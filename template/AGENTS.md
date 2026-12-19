@@ -16,7 +16,7 @@ This application was created from the wernyx-starter template. It has a launcher
 
 ## Start from a product request
 
-1. Run `./dev doctor`. It fetches the libraries and the wernyx-starter commit pinned in `tooling/dependencies.lock` into `.wernyx/` and checks the local toolchain. Use `./dev doctor --docker` to prepare the containerized toolchain.
+1. Run `./dev doctor`. It fetches the starter and any Angular revisions in `tooling/dependencies.lock` and checks the local toolchain. Cargo fetches the Wernyx revision in `backend/Cargo.toml` when needed. Use `./dev doctor --docker` to prepare the containerized toolchain.
 2. Record the product behavior and observable acceptance scenarios.<!-- openspec --> Use one OpenSpec change under `openspec/`. In its `tasks.md`, list the work in integration order and how to verify each scenario.<!-- /openspec -->
 3. Read [the new application guide](.wernyx/wernyx-starter/docs/new-application.md), the guides it names, and the reference module that matches each need before writing the feature.
 4. Implement the smallest complete product flow in the backend: add the product's resources next to `notes` as the guide shows, then remove `notes`. Run `./dev schema` after changing the SQL schema or queries, and `./dev generate` after changing the API or `backend/Cargo.toml`<!-- frontend -->, before using its generated Angular client<!-- /frontend -->. They also update `backend/Cargo.lock`. In native mode you can call `cargo`<!-- frontend --> and `pnpm`<!-- /frontend --> directly on the host. Use `./dev up --docker` to run the application in the workspace container. With that container running, `./dev exec cargo <arguments> --manifest-path backend/Cargo.toml` runs Cargo there.
@@ -30,8 +30,8 @@ All paths exist after `./dev prepare` (or `./dev doctor`).
 
 | Need | Source |
 | --- | --- |
-| Rust composition, settings, authentication, and HTTP | `.wernyx/wernyx/crates/wernyx/docs/` (`components.md`, `configuration.md`, `authentication.md`) and `backend/src/bootstrap/`. |
-| Owned CRUD and shared REST/MCP operations | `.wernyx/wernyx/crates/wernyx-resource/docs/` (`resources.md`, `operations.md`), `backend/src/modules/notes/`, and `.wernyx/wernyx-starter/reference/backend/src/modules/products/` for custom operations and nested variants. |
+| Rust composition, settings, authentication, and HTTP | [Wernyx guides](https://github.com/wixet-com/wernyx/tree/main/crates/wernyx/docs) (also available in `wernyx::guides` in rustdoc) and `backend/src/bootstrap/`. |
+| Owned CRUD and shared REST/MCP operations | [Wernyx Resource guides](https://github.com/wixet-com/wernyx/tree/main/crates/wernyx-resource/docs), `backend/src/modules/notes/`, and `.wernyx/wernyx-starter/reference/backend/src/modules/products/` for custom operations and nested variants. |
 | Patterns beyond an owned CRUD | The table in [the new application guide](.wernyx/wernyx-starter/docs/new-application.md#3-beyond-an-owned-crud) and `.wernyx/wernyx-starter/reference/backend/docs/capabilities.md`. |
 | PostgreSQL and typed queries | `.wernyx/wernyx-starter/template/backend/docs/ai/database-schema.md`, `backend/sql/schema/` and `backend/sql/queries/`. |
 | Angular providers, sign-in, lists and forms | `.wernyx/wernyx-angular/docs/` and `.wernyx/wernyx-starter/reference/frontend/src/app/`. Follow the reference's application configuration and the screens that match the product need. | <!-- frontend-only -->
@@ -51,4 +51,4 @@ Read the reference as a reference: implement the domains, data and screens reque
 
 `./dev verify --fixtures` locally and `./dev verify --docker --fixtures` in CI (`.github/workflows/verify.yml`) run the same checks: generated SQL bindings, Rust formatting, lint and tests (also against PostgreSQL), and the live API contract on a fresh database.<!-- frontend --> It also checks the generated Angular client, the Angular build and the browser suite.<!-- /frontend --><!-- openspec --> It validates OpenSpec changes and specifications.<!-- /openspec --> Give each worker a writable scope and acceptance evidence; keep independent changes in separate worktrees, and run verification again on the integrated result.
 
-To update the libraries or the reference, change their commits in `tooling/dependencies.lock` (wernyx and wernyx-resource are one repository and one commit) and run `./dev verify --fixtures`. Follow [CONTRIBUTING.md](CONTRIBUTING.md) for commits and publication.
+To update Wernyx, set both crates to the same Git revision in `backend/Cargo.toml` and refresh `backend/Cargo.lock` with `cargo metadata --manifest-path backend/Cargo.toml --format-version 1`. Update the Angular or starter checkout in `tooling/dependencies.lock`. Run `./dev verify --fixtures` after an update. Follow [CONTRIBUTING.md](CONTRIBUTING.md) for commits and publication.

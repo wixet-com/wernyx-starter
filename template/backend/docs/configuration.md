@@ -28,7 +28,7 @@ The runtime is selected with `WERNYX_RUNTIME=http|lambda` or, if unset, by detec
 | Always | `LOG_FORMAT`, `RUST_LOG`, `WERNYX_RUNTIME`, `PORT`, `REQUEST_TIMEOUT_SECONDS`, `CORS_ALLOWED_ORIGINS`, `OTEL_*` |
 | Application (`bootstrap::sentry`) | Optional `SENTRY_DSN` (without it, nothing is sent to Sentry), `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE` (default `wernyx-app-template@<version>`); see "Errors to Sentry" in [operations](operations.md) |
 
-**`.env` is not loaded automatically.** Export variables or inject them through your execution tool. All options and limits are in the [core configuration guide](../../.wernyx/wernyx/crates/wernyx/docs/configuration.md).
+**`.env` is not loaded automatically.** Export variables or inject them through your execution tool. All options and limits are in the [core configuration guide](https://github.com/wixet-com/wernyx/blob/main/crates/wernyx/docs/configuration.md).
 
 ## PostgreSQL connection and schema
 
@@ -38,7 +38,7 @@ PostgreSQL **18 or later** is required; primary keys use `uuidv7()`. For a remot
 export DATABASE_URL='postgres://user:password@server.example/database?sslmode=require'
 ```
 
-Without `sslmode`, there is no TLS; `require` validates the certificate and hostname without falling back to plaintext. See [PostgreSQL and TLS](../../.wernyx/wernyx/crates/wernyx/docs/configuration.md#postgresql-and-tls). Keep credentials out of Git and shared logs.
+Without `sslmode`, there is no TLS; `require` validates the certificate and hostname without falling back to plaintext. See [PostgreSQL and TLS](https://github.com/wixet-com/wernyx/blob/main/crates/wernyx/docs/configuration.md#postgresql-and-tls). Keep credentials out of Git and shared logs.
 
 The schema is declarative and **there are no migrations**. The [quick start](quickstart.md#3-configure-and-apply-the-schema) prepares a local database. For later changes, follow the full [schema, hazards, and existing-data workflow](ai/database-schema.md); do not apply unreviewed plans.
 
@@ -64,4 +64,4 @@ For another port, change both `PORT` **and** the public `MCP_RESOURCE_URL`. With
 
 For secrets loaded at startup from SSM, Secrets Manager, or Vault, use `database_with` / `cursors_with` in `main`, without `std::env::set_var` or bootstrap changes. Unspecified values use library defaults, not environment values. For a custom provider, construct `AuthService` in `build_app` without declaring `.auth()`.
 
-Canonical recipes are in [Components](../../.wernyx/wernyx/crates/wernyx/docs/components.md) and [Authentication](../../.wernyx/wernyx/crates/wernyx/docs/authentication.md); generic implementations are not duplicated here.
+Canonical recipes are in [Components](https://github.com/wixet-com/wernyx/blob/main/crates/wernyx/docs/components.md) and [Authentication](https://github.com/wixet-com/wernyx/blob/main/crates/wernyx/docs/authentication.md); generic implementations are not duplicated here.

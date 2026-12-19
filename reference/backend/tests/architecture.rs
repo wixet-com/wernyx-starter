@@ -11,6 +11,8 @@
 use std::{
     fs,
     path::{Path, PathBuf},
+    process::Command,
+    sync::OnceLock,
 };
 
 use quote::ToTokens as _;
@@ -19,14 +21,11 @@ use syn::{
     visit::{self, Visit},
 };
 
-const STRUCTURE_GUIDE: &str = "wernyx::guides::application_structure (../.wernyx/wernyx/crates/wernyx/docs/application-structure.md)";
-const ERRORS_GUIDE: &str =
-    "wernyx::guides::errors (../.wernyx/wernyx/crates/wernyx/docs/errors.md)";
-const METRICS_GUIDE: &str =
-    "wernyx::guides::metrics (../.wernyx/wernyx/crates/wernyx/docs/metrics.md)";
+const STRUCTURE_GUIDE: &str = "wernyx::guides::application_structure";
+const ERRORS_GUIDE: &str = "wernyx::guides::errors";
+const METRICS_GUIDE: &str = "wernyx::guides::metrics";
 const SCHEMA_GUIDE: &str = "docs/ai/database-schema.md";
-const PAGINATION_GUIDE: &str =
-    "wernyx::guides::pagination (../.wernyx/wernyx/crates/wernyx/docs/pagination.md)";
+const PAGINATION_GUIDE: &str = "wernyx::guides::pagination";
 
 // ---------------------------------------------------------------------------------------------
 // Module structure
@@ -190,17 +189,45 @@ fn removed_layouts_do_not_come_back() {
 // Public API dependencies of wernyx
 // ---------------------------------------------------------------------------------------------
 
-const DEPENDENCIES_GUIDE: &str = "wernyx::guides::application_structure (../.wernyx/wernyx/crates/wernyx/docs/application-structure.md), 'Public API dependencies'";
+const DEPENDENCIES_GUIDE: &str = "wernyx::guides::application_structure, 'Public API dependencies'";
 
-/// wernyx directory, from the `path` dependency in `Cargo.toml` (`../.wernyx/wernyx/crates/wernyx`).
-fn wernyx_dir() -> PathBuf {
-    let manifest = read(&root().join("Cargo.toml"));
-    let path = section(&manifest, "dependencies")
-        .find(|line| line.split(['=', ' ', '.']).next() == Some("wernyx"))
-        .and_then(|line| line.split("path = \"").nth(1))
-        .and_then(|rest| rest.split('"').next())
-        .expect("Cargo.toml must declare `wernyx = { path = \"…\" }` in [dependencies]");
-    root().join(path)
+/// Source of the wernyx dependency selected by Cargo.
+fn wernyx_dir() -> &'static Path {
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| {
+        let output = Command::new(env!("CARGO"))
+            .args(["metadata", "--locked", "--format-version", "1"])
+            .current_dir(root())
+            .output()
+            .expect("run cargo metadata to find wernyx");
+        assert!(
+            output.status.success(),
+            "cargo metadata failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let metadata: serde_json::Value =
+            serde_json::from_slice(&output.stdout).expect("parse Cargo metadata");
+        let matches: Vec<_> = metadata["packages"]
+            .as_array()
+            .expect("Cargo metadata contains packages")
+            .iter()
+            .filter(|package| package["name"] == "wernyx")
+            .collect();
+        let [wernyx] = matches.as_slice() else {
+            panic!(
+                "expected one wernyx package in Cargo metadata, found {}",
+                matches.len()
+            );
+        };
+        Path::new(
+            wernyx["manifest_path"]
+                .as_str()
+                .expect("wernyx manifest path"),
+        )
+        .parent()
+        .expect("wernyx crate directory")
+        .to_owned()
+    })
 }
 
 /// Crates that `wernyx` reexports (`pub use <crate>;` in wernyx's `src/lib.rs`) because their
@@ -244,7 +271,7 @@ fn public_api_dependencies_have_the_version_of_wernyx() {
     ] {
         assert!(
             reexported.iter().any(|name| name == expected),
-            "wernyx must reexport `{expected}`: the test cannot read wernyx's src/lib.rs (../.wernyx/wernyx/crates/wernyx)"
+            "wernyx must reexport `{expected}`: check the resolved crate's src/lib.rs"
         );
     }
 
@@ -395,7 +422,7 @@ const LAYER_RULES: &[LayerRule] = &[
 // Between modules
 // ---------------------------------------------------------------------------------------------
 
-const CROSS_MODULE_GUIDE: &str = "wernyx::guides::application_structure (../.wernyx/wernyx/crates/wernyx/docs/application-structure.md), 'Between modules'";
+const CROSS_MODULE_GUIDE: &str = "wernyx::guides::application_structure, 'Between modules'";
 
 /// Module path of a file in `src/` (`src/modules/users/mod.rs` → `modules::users`).
 fn module_path_of(file: &Path) -> Vec<String> {
@@ -567,7 +594,7 @@ fn cross_module_paths_are_resolved() {
     );
 }
 
-const COMPONENTS_GUIDE: &str = "wernyx::guides::components (../.wernyx/wernyx/crates/wernyx/docs/components.md), 'Configuration from code'";
+const COMPONENTS_GUIDE: &str = "wernyx::guides::components, 'Configuration from code'";
 
 /// Functions that would change configuration or the subscriber behind `wernyx::run`'s back.
 const FORBIDDEN_CONFIGURATION_CALLS: &[(&str, &str)] = &[
@@ -665,7 +692,7 @@ fn layers_only_depend_on_what_they_may() {
 // Routes
 // ---------------------------------------------------------------------------------------------
 
-const ROUTES_GUIDE: &str = "wernyx::guides::components (../.wernyx/wernyx/crates/wernyx/docs/components.md), 'Routes and OpenAPI, declared once'";
+const ROUTES_GUIDE: &str = "wernyx::guides::components, 'Routes and OpenAPI, declared once'";
 
 /// In `router.rs`, the method and path of each handler come only from its `#[utoipa::path]`:
 /// registering a route or listing OpenAPI paths by hand lets the router and `/openapi.json`
@@ -726,7 +753,7 @@ fn handlers_extract_input_with_the_common_error_envelope() {
     violations.assert_none("input extractors");
 }
 
-const DTO_GUIDE: &str = "wernyx::guides::components (../.wernyx/wernyx/crates/wernyx/docs/components.md), 'Input declared once'";
+const DTO_GUIDE: &str = "wernyx::guides::components, 'Input declared once'";
 
 #[test]
 fn validated_inputs_document_their_rules_with_dto() {
@@ -771,7 +798,7 @@ fn listing_dtos_take_page_parameters_from_list_query() {
     violations.assert_none("listing DTOs");
 }
 
-const ENDPOINT_GUIDE: &str = "wernyx::guides::components (../.wernyx/wernyx/crates/wernyx/docs/components.md), 'Operation derived from the signature'";
+const ENDPOINT_GUIDE: &str = "wernyx::guides::components, 'Operation derived from the signature'";
 
 #[test]
 fn handler_security_is_derived_from_the_signature() {

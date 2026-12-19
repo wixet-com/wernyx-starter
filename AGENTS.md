@@ -1,11 +1,11 @@
 # wernyx-starter: the harness for building applications on Wernyx
 
-This repository is read by agents, not run as a product. It holds the golden path for a new application, the reference application with every pattern, the instructions, and the runner that both use. The libraries are in other repositories, pinned in `tooling/dependencies.lock`:
+This repository is read by agents, not run as a product. It holds the golden path for a new application, the reference application with every pattern, the instructions, and the runner that both use. The libraries are in separate repositories:
 
-- Wernyx (`wixet-com/wernyx`): the Rust workspace with the crates `wernyx` (core: configuration, authentication, validation, pagination, errors, MCP, observability) and `wernyx-resource` (one definition for a REST operation and its MCP tool, owned CRUD, contract tests). Both crates always come from the same commit.
-- `wernyx-angular`: the Angular libraries `@wernyx/ui`, `@wernyx/api`, `@wernyx/auth` and `@wernyx/monitoring`.
+- Wernyx (`wixet-com/wernyx`): the Rust workspace with the crates `wernyx` (core: configuration, authentication, validation, pagination, errors, MCP, observability) and `wernyx-resource` (one definition for a REST operation and its MCP tool, owned CRUD, contract tests). Cargo fetches both crates from the same revision declared in each backend's `Cargo.toml`.
+- `wernyx-angular`: the Angular libraries `@wernyx/ui`, `@wernyx/api`, `@wernyx/auth` and `@wernyx/monitoring`, pinned in `tooling/dependencies.lock`.
 
-`./dev prepare` fetches them into `.wernyx/` (ignored), preferring a local clone of the same commit in `WERNYX_LIBRARIES_DIR` (default: the parent directory), named like its line in the lock (`wernyx`, `wernyx-angular`: clone them with that name, for example `git clone https://github.com/wixet-com/wernyx.git wernyx`; a clone with another name is ignored and the remote is used). In this checkout, `.wernyx/wernyx-starter` points to the checkout itself, so the paths the template uses (`.wernyx/wernyx-starter/reference/...`) resolve here and in an application.
+`./dev prepare` fetches `wernyx-angular` into the ignored `.wernyx/` directory. It prefers a checkout named `wernyx-angular` in `WERNYX_LIBRARIES_DIR` (default: the parent directory) that contains the pinned commit. In this checkout, `.wernyx/wernyx-starter` points to the checkout itself, so the paths the template uses (`.wernyx/wernyx-starter/reference/...`) resolve here and in an application.
 
 ## Map
 
@@ -29,10 +29,12 @@ When asked to build an application, do not build it here. Run `./new-app --no-in
 - `template/AGENTS.md` and `tooling/app-readme.md` (the application's README) serve both kinds of application: `new-app` drops the lines ending in `<!-- frontend-only -->` and the text between `<!-- frontend -->` and `<!-- /frontend -->` from an API-only one, and the lines ending in `<!-- api-only -->` from a full one. The text between `<!-- openspec -->` and `<!-- /openspec -->` is included with `--openspec`. Keep both generated variants readable.
 - The reference application covers every pattern and every operation of its contract on both sides (`pnpm api:coverage`). Keep reference-only policies (the public user CRUD) out of the template.
 - Generated applications pin `tooling/`, `dev` and `compose.yaml` through the starter revision in their dependency lock. The copied launcher is `tooling/dependencies`. Keep their behaviour the same in an application (`./dev <command>`) and here (`./dev template <command>`, `./dev reference <command>`), and on the host and in Docker (`--docker`).
-- Library changes go to their repositories (Wernyx and `wernyx-angular`, cloned as `../wernyx` and `../wernyx-angular`, each with its own `AGENTS.md`), not here. To take a new library commit, change `tooling/dependencies.lock` and verify the template and the reference against it. wernyx and wernyx-resource are one line, one commit.
+- Library changes go to their repositories (Wernyx and `wernyx-angular`, cloned as `../wernyx` and `../wernyx-angular`, each with its own `AGENTS.md`), not here. To update Wernyx, change the shared Git revision of both Rust crates in both backends' `Cargo.toml` files and refresh each `Cargo.lock` with `cargo metadata --format-version 1`. Update the Angular revision in `tooling/dependencies.lock`. Verify the template and the reference after an update.
 - The rules for each part are in `template/backend/AGENTS.md`, `reference/backend/AGENTS.md` and `reference/frontend/AGENTS.md`; read the one for the part you change.
 
 ## Verify
+
+To verify a change in a local Wernyx checkout before publishing it, use a disposable copy of the backend. In its `Cargo.toml`, replace `git` and `rev` for both Wernyx entries in `[workspace.dependencies]` with the corresponding absolute `path` values from that checkout. Refresh the disposable `Cargo.lock` with `cargo metadata --format-version 1` before running the checks.
 
 | Part | Command |
 | --- | --- |
@@ -42,7 +44,7 @@ When asked to build an application, do not build it here. Run `./new-app --no-in
 | The reference application end to end | `./dev reference verify --docker` (schema, contract, Playwright suite on a fresh database) |
 | The runner and `new-app` | `./new-app smoke-test "$(mktemp -d)/smoke-test"` on a commit, then `./dev doctor` in the result (it fetches that commit from GitHub: push it first, or set `WERNYX_LIBRARIES_DIR` to the parent of this checkout) |
 
-`.github/workflows/ci.yml` runs the same checks. Run `./dev prepare` first: the `just` and `pnpm` commands read the libraries from `.wernyx/`.
+`.github/workflows/ci.yml` runs the same checks. Run `./dev prepare` before the frontend checks to fetch the Angular libraries.
 
 ## Language
 

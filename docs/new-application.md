@@ -21,7 +21,7 @@ cd ../tasks
 
 The default project is an API with the native toolchain, external PostgreSQL and identity, and no example resource. See [the generator options](../README.md#create-a-project) to add Angular, the local services, the notes example, or OpenSpec. Skip the Angular steps for an API-only project. If you omitted the notes example, use the module in the pinned starter's `template/backend/` as the reference when implementing your own resource.
 
-The generator copies the selected application files, the CI workflow, the rules and a launcher. The launcher fetches the starter and libraries pinned in `tooling/dependencies.lock`. Shared tooling and guides are available in the ignored `.wernyx/` directory. Scaffold files must match the pinned commit, so `new-app` refuses to use uncommitted changes to them.
+The generator copies the selected application files, the CI workflow, the rules and a launcher. The launcher fetches the starter and any Angular revisions pinned in `tooling/dependencies.lock`. Cargo resolves the Rust libraries from the revision declared in `backend/Cargo.toml` and recorded in `backend/Cargo.lock`. Shared tooling and guides are available in the ignored `.wernyx/` directory. Scaffold files must match the pinned commit, so `new-app` refuses to use uncommitted changes to them.
 
 Then describe the application in `backend/Cargo.toml`: `description` (it appears in the OpenAPI `info` and the MCP `serverInfo`), `version` and `license`, and regenerate what carries the name:
 
@@ -90,7 +90,7 @@ Each file of the copy has one job; change the fields in each and leave the struc
 | `application/use_cases.rs`, `api.rs` | Nothing for a plain CRUD; rules beyond ownership go here as `UseCases` methods. |
 | `router.rs` | Nothing. |
 
-`resource!` generates every operation it lists, REST and MCP, from that one declaration: there are no handler files for a plain CRUD. Read `wernyx_resource::guides::resources` (`.wernyx/wernyx/crates/wernyx-resource/docs/resources.md`) for what it accepts.
+`resource!` generates every operation it lists, REST and MCP, from that one declaration: there are no handler files for a plain CRUD. Read `wernyx_resource::guides::resources` for what it accepts.
 
 ### 2.4 Compose it
 
@@ -179,7 +179,7 @@ Each pattern has a tested reference in the reference backend. Follow it, and rea
 
 ## 4. GitHub and CI
 
-`.github/workflows/verify.yml` runs `./dev verify --docker --fixtures` on a fresh PostgreSQL. Local verification uses the host toolchain by default. The libraries and the reference come from the commits in `tooling/dependencies.lock`: updating them is a change you make and verify, not one that arrives.
+`.github/workflows/verify.yml` runs `./dev verify --docker --fixtures` on a fresh PostgreSQL. Local verification uses the host toolchain by default. Update both Rust dependencies to the same Git revision in `backend/Cargo.toml` and refresh `backend/Cargo.lock`. The starter and Angular revisions are updated in `tooling/dependencies.lock`.
 
 `just contract-compat <base>` (in `backend/`) fails on a breaking change to `contract/openapi.json` unless `Cargo.toml` has a new major version (minor in `0.x`): see [compatibility](../template/backend/docs/api.md#compatibility). Deployment (Lambda or HTTP), observability and Sentry are in [deployment and observability](../template/backend/docs/operations.md).
 

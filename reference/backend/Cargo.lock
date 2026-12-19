@@ -3877,6 +3877,7 @@ dependencies = [
 [[package]]
 name = "wernyx"
 version = "0.2.0"
+source = "git+https://github.com/wixet-com/wernyx.git?rev=67942711769b908004e8b07113dafad090404d5c#67942711769b908004e8b07113dafad090404d5c"
 dependencies = [
  "anyhow",
  "axum",
@@ -3920,6 +3921,7 @@ dependencies = [
 [[package]]
 name = "wernyx-macros"
 version = "0.2.0"
+source = "git+https://github.com/wixet-com/wernyx.git?rev=67942711769b908004e8b07113dafad090404d5c#67942711769b908004e8b07113dafad090404d5c"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3955,6 +3957,7 @@ dependencies = [
 [[package]]
 name = "wernyx-resource"
 version = "0.1.0"
+source = "git+https://github.com/wixet-com/wernyx.git?rev=67942711769b908004e8b07113dafad090404d5c#67942711769b908004e8b07113dafad090404d5c"
 dependencies = [
  "serde",
  "serde_json",
@@ -3966,6 +3969,7 @@ dependencies = [
 [[package]]
 name = "wernyx-resource-macros"
 version = "0.1.0"
+source = "git+https://github.com/wixet-com/wernyx.git?rev=67942711769b908004e8b07113dafad090404d5c#67942711769b908004e8b07113dafad090404d5c"
 dependencies = [
  "proc-macro2",
  "quote",

@@ -1,6 +1,6 @@
 # Note pagination
 
-The engine contract, HMAC tokens, limits, and generic integration are documented in the [wernyx pagination guide](../../../.wernyx/wernyx/crates/wernyx/docs/pagination.md). [Shared configuration](../../../.wernyx/wernyx/crates/wernyx/docs/configuration.md) defines `CURSOR_HMAC_KEY`. These guides are canonical and ship with the crate.
+The engine contract, HMAC tokens, limits, and generic integration are documented in the [wernyx pagination guide](https://github.com/wixet-com/wernyx/blob/main/crates/wernyx/docs/pagination.md). [Shared configuration](https://github.com/wixet-com/wernyx/blob/main/crates/wernyx/docs/configuration.md) defines `CURSOR_HMAC_KEY`. These guides are canonical and ship with the crate.
 
 ## Application-specific contracts
 
@@ -18,13 +18,13 @@ The owner is included in the signed context and every SQL query, without being a
 
 ## SQL and validation
 
-Concrete queries live in `sql/queries/`; they are selected with closed enums and exhaustive matches, never columns or SQL interpolated from input. Every `list_*` query follows one of the guide's two templates, according to the [solution selection table](../../../.wernyx/wernyx/crates/wernyx/docs/pagination.md#which-solution-to-use):
+Concrete queries live in `sql/queries/`; they are selected with closed enums and exhaustive matches, never columns or SQL interpolated from input. Every `list_*` query follows one of the guide's two templates, according to the [solution selection table](https://github.com/wixet-com/wernyx/blob/main/crates/wernyx/docs/pagination.md#which-solution-to-use):
 
 | Resource | Template | Reason |
 |---|---|---|
-| Notes | [Stable plans](../../../.wernyx/wernyx/crates/wernyx/docs/pagination.md#sql-with-stable-plans), `strpos` inside the CTE | The filter is owner-scoped by the `(user_id, id)` and `(user_id, title, id)` indexes |
+| Notes | [Stable plans](https://github.com/wixet-com/wernyx/blob/main/crates/wernyx/docs/pagination.md#sql-with-stable-plans), `strpos` inside the CTE | The filter is owner-scoped by the `(user_id, id)` and `(user_id, title, id)` indexes |
 
-A listing over a global table, where a rare term would scan the whole table, uses the [hybrid search template](../../../.wernyx/wernyx/crates/wernyx/docs/pagination.md#hybrid-search-template) with `pg_trgm` instead; the reference application shows it in its `list_users_*` queries ([its pagination](../../../.wernyx/wernyx-starter/reference/backend/docs/ai/pagination.md), in `.wernyx/wernyx-starter/reference/backend`). Cornucopia validates against the schema during generation; Cargo does not check whether a deployed database has the current schema. Do not edit generated code manually.
+A listing over a global table, where a rare term would scan the whole table, uses the [hybrid search template](https://github.com/wixet-com/wernyx/blob/main/crates/wernyx/docs/pagination.md#hybrid-search-template) with `pg_trgm` instead; the reference application shows it in its `list_users_*` queries ([its pagination](../../../.wernyx/wernyx-starter/reference/backend/docs/ai/pagination.md), in `.wernyx/wernyx-starter/reference/backend`). Cornucopia validates against the schema during generation; Cargo does not check whether a deployed database has the current schema. Do not edit generated code manually.
 
 ```sh
 TEST_DATABASE_URL='postgres://...' cargo test postgres_notes -- --ignored

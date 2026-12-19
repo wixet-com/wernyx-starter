@@ -90,7 +90,9 @@ The generated `.wernyx-profile` records the toolchain and local services. Use `.
 
 ### Shared tooling
 
-Generated projects keep their code, SQL, contracts, tests, CI and a small `dev` launcher. The launcher fetches the exact toolkit and library revisions in `tooling/dependencies.lock` into the ignored `.wernyx/` directory. Dockerfiles, Compose configuration, the Better Auth fixture and the backend guides are read from the pinned starter instead of being copied into application source.
+Generated projects keep their code, SQL, contracts, tests, CI and a small `dev` launcher. The launcher fetches the starter and any Angular libraries pinned in `tooling/dependencies.lock` into the ignored `.wernyx/` directory. Cargo fetches `wernyx` and `wernyx-resource` from the revision declared in `backend/Cargo.toml` and recorded in `backend/Cargo.lock`. Dockerfiles, Compose configuration, the Better Auth fixture and the backend guides are read from the pinned starter instead of being copied into application source.
+
+- [ ] Prioritize publishing the `@wernyx/*` Angular packages so the template and reference can declare them in `package.json` and pin their resolution in `pnpm-lock.yaml`. Once both builds and their checks pass with the published packages, remove the Angular checkout from the tooling lock and runner.
 
 You can keep shared Git clones in `${XDG_DATA_HOME:-$HOME/.local/share}/wernyx/libraries/` or point `WERNYX_LIBRARIES_DIR` at a directory containing them. The launcher uses a local clone if it contains the pinned commit, and otherwise fetches the exact commit from the remote. A local installation can serve several projects while each project chooses its own version.
 
@@ -144,7 +146,7 @@ Open the loopback URL printed by `up`, then use **Create one** with a test addre
 
 | Command | Result |
 | --- | --- |
-| `./dev prepare` / `./dev doctor` | Fetches the pinned libraries into `.wernyx/`. With `--docker`, it also prepares the tool image. `doctor` validates Compose and reports tool versions. |
+| `./dev prepare` / `./dev doctor` | Fetches the starter and any Angular checkout into `.wernyx/`. With `--docker`, it also prepares the tool image. `doctor` validates Compose and reports tool versions. |
 | `./dev schema` | Applies the desired schema to a disposable database, generates the Cornucopia crate and adds new dependencies to `backend/Cargo.lock`. |
 | `./dev generate` | Does the same as `schema`, then regenerates the OpenAPI document and the MCP tools in `backend/contract/`<!-- frontend -->, and the Angular client, list and form metadata<!-- /frontend -->. Run it after changing the API or `backend/Cargo.toml`. |
 | `./dev up` | Starts the application on the host with PostgreSQL and Better Auth in Docker. Add `--docker` to run the application in Docker too. Prints the URLs once the services are ready. |
@@ -206,7 +208,7 @@ The application and Better Auth use separate PostgreSQL volumes. Better Auth's v
 
 Cleaning only `auth` leaves application records on disk. A newly registered account gets a new identity, even with the same email, so it cannot access records owned by its old identity.
 
-`tooling/dependencies.lock` pins each dependency to an exact Git commit. The runner prefers a local clone with that commit in `WERNYX_LIBRARIES_DIR` (default: the parent directory), then fetches it from its remote. Work in progress in a local clone is never used: only the pinned commit.
+`tooling/dependencies.lock` pins the starter and Angular checkouts to exact Git commits. The runner prefers a local clone with that commit in `WERNYX_LIBRARIES_DIR` (default: the parent directory), then fetches it from its remote. Work in progress in a local clone is never used: only the pinned commit.
 
 The local database, identity provider and development proxy are development fixtures. Configure the product's identity provider, database and secrets for deployment.
 
